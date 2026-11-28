@@ -1637,8 +1637,11 @@ class ProposalController extends Controller
         // staf selain admin) melihat SEMUA proposal di sini karena
         // tidak ada cabang else.
         if (in_array($user->role, self::ROLE_STAF_MONITORING, true)) {
-            // Staf bisa melihat semua yang perlu diplot atau sedang direview
-            $query->whereIn('status', ['Dikirim', 'Perlu Direview', 'Sedang Direview', 'Hasil Revisi']);
+            // Staf bisa melihat semua yang perlu diplot atau sedang direview.
+            // 'Lolos Administrasi' wajib ada: endpoint assignReviewer hanya
+            // menerima proposal berstatus itu, jadi tanpa status ini form
+            // plotting di halaman ini tidak pernah terisi (uji ke-5d butir 8).
+            $query->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Administrasi', 'Sedang Direview', 'Hasil Revisi']);
         } elseif ($user->role === 'reviewer') {
             // Reviewer HANYA melihat proposal yang ditugaskan kepadanya
             $query->where('status', 'Sedang Direview')
