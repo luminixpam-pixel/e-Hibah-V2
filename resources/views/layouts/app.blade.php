@@ -1716,13 +1716,11 @@ body.sidebar-collapsed .sidebar-toggle {
     @yield('content')
 </div>
 
-<datalist id="dosenList">
-    @isset($all_dosen)
-        @foreach($all_dosen as $dosen)
-            <option value="{{ $dosen->name }}">
-        @endforeach
-    @endisset
-</datalist>
+{{-- Datalist dosen TIDAK lagi di sini: sebelumnya dirender di layout
+     global sehingga nama semua dosen bocor ke HTML setiap halaman
+     (mis. /admin/reviewer, merusak assertion pagination).
+     Masing-masing form pengajuan kini punya datalist sendiri:
+     create → "dosen-list", edit → "user-list". --}}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -1744,35 +1742,28 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 2. LOGIKA TAMBAH/HAPUS ANGGOTA
-    const addBtn = document.getElementById('addAnggotaBtn');
-    const container = document.getElementById('anggota-container');
-
-    if (addBtn && container) {
-        addBtn.addEventListener('click', function() {
-            const count = container.querySelectorAll('input').length + 1;
-            const div = document.createElement('div');
-            div.className = 'd-flex gap-2 mb-2';
-            div.innerHTML = `
-                <input type="text" name="anggota[]" class="form-control"
-                    list="dosenList" placeholder="Nama Anggota ${count}">
-                <button type="button" class="btn btn-danger btn-sm remove-anggota">
-                    <i class="bi bi-trash"></i>
-                </button>
-            `;
-            container.appendChild(div);
-        });
-    }
+    // (Dulu ada handler "Tambah Anggota" di sini yang membuat input
+    // dengan list ke datalist global — dihapus: form edit punya handler
+    // sendiri yang benar (list="user-list"), dan form create punya
+    // tambahAnggota() sendiri (list="dosen-list"). Handler ganda di
+    // layout ini menambah DUA baris tiap klik di halaman edit.)
 });
 
 // Script untuk mendeteksi pilihan dari datalist (hanya di halaman yang
 // punya input nama_ketua — sebelumnya melempar TypeError di semua halaman
-// lain karena querySelector mengembalikan null).
+// lain karena querySelector mengembalikan null). Datalist kini tinggal
+// di form pengajuannya masing-masing (create: "dosen-list", edit:
+// "user-list"), jadi cari keduanya dan jangan throw bila tidak ada.
 const namaKetuaInput = document.querySelector('input[name="nama_ketua"]');
 if (namaKetuaInput) {
     namaKetuaInput.addEventListener('input', function(e) {
         const val = e.target.value;
-        const options = document.getElementById('dosenList').childNodes;
+        const datalist = document.getElementById('dosen-list')
+            || document.getElementById('user-list');
+        if (!datalist) {
+            return;
+        }
+        const options = datalist.querySelectorAll('option');
 
         for (let i = 0; i < options.length; i++) {
             if (options[i].value === val) {
@@ -1865,39 +1856,14 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
     if(closeBtn && popup) closeBtn.addEventListener("click",()=>popup.classList.remove("active"));
 
-    // ✅ LOGIKA TAMBAH/HAPUS ANGGOTA (VERSI KONSISTEN)
-    const addBtn = document.getElementById("addAnggotaBtn");
-    const anggotaContainer = document.getElementById("anggota-container");
-
-    if (addBtn && anggotaContainer) {
-        addBtn.onclick = function() {
-            const div = document.createElement("div");
-            div.className = "input-group mb-2";
-
-            div.innerHTML = `
-                <input type="text" name="anggota[]" class="form-control" list="dosenList" placeholder="Nama anggota">
-                <button type="button" class="btn btn-danger remove-anggota" style="width: 45px;">
-                    <i class="bi bi-trash"></i>
-                </button>
-            `;
-            anggotaContainer.appendChild(div);
-        };
-    }
-
-    // Delegasi hapus yang benar
-    document.addEventListener("click", function(e) {
-        if (e.target.closest(".remove-anggota")) {
-            e.target.closest(".input-group").remove();
-        }
-    });
-
-    // Delegasi klik untuk tombol hapus
-    document.addEventListener("click", e => {
-        const btn = e.target.closest(".remove-anggota");
-        if (btn) {
-            btn.closest(".input-group").remove();
-        }
-    });
+    // (Dulu ada handler "Tambah Anggota" kedua di sini (onclick, membuat
+    // input dengan list ke datalist global) plus dua delegasi hapus
+    // yang sama persis — semuanya dihapus: form edit punya handler
+    // tambah/hapus sendiri yang benar (list="user-list", hapus via
+    // .anggota-row), form create punya tambahAnggota()/hapusAnggota()
+    // sendiri. Handler ganda di layout ini menambah baris ganda tiap
+    // klik di halaman edit, dan delegasi hapusnya melempar TypeError
+    // karena baris edit tidak punya leluhur .input-group.)
 
 
     // ==========================================

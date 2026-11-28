@@ -15,6 +15,7 @@
 // yang punya PHP.
 
 use App\Models\Fakultas;
+use App\Models\HibahPeriod;
 use App\Models\Proposal;
 use App\Models\Skema;
 use App\Models\User;
@@ -36,6 +37,15 @@ function ub5cSkema(array $attrs = []): Skema
         'deskripsi' => 'Skema pembinaan.',
         'syarat' => 'Dosen aktif.',
     ], $attrs));
+}
+
+function ub5cPeriodeAktif(): HibahPeriod
+{
+    return HibahPeriod::create([
+        'nama' => 'Periode 2026',
+        'start_date' => now()->subMonth(),
+        'end_date' => now()->addMonth(),
+    ]);
 }
 
 function ub5cProposal(User $user, Skema $skema, array $attrs = []): Proposal
@@ -252,4 +262,35 @@ test('ub5c: tombol Hapus Reviewer tetap berfungsi dengan pagination', function (
 
     $response->assertRedirect();
     $this->assertSame('pengaju', $reviewer->fresh()->role);
+});
+
+// --- Regresi: datalist dosen tidak bocor ke halaman lain ---
+// Datalist global di layout dulu me-render nama SEMUA dosen di setiap
+// halaman, sehingga assertion pagination di atas gagal (nama "Pengguna 20"
+// ada di HTML halaman 1 meski bukan baris tabel). Datalist kini hanya
+// ada di form pengajuan proposal (create: "dosen-list", edit: "user-list").
+
+test('ub5c: datalist dosen tidak dirender di halaman admin reviewer', function () {
+    $admin = ub5cUser('admin', ['name' => 'Admin Uji']);
+    for ($i = 1; $i <= 25; $i++) {
+        ub5cUser('pengaju', ['name' => 'Pengguna '.str_pad((string) $i, 2, '0', STR_PAD_LEFT)]);
+    }
+
+    $response = $this->actingAs($admin)->get(route('admin.reviewer.index'));
+
+    $response->assertOk();
+    $response->assertDontSee('<datalist', false);
+    $response->assertDontSee('dosenList', false);
+    $response->assertDontSee('Pengguna 20');
+});
+
+test('ub5c: datalist dosen dirender di form buat proposal', function () {
+    $pengaju = ub5cUser('pengaju', ['name' => 'Dosen Pengusul']);
+    ub5cPeriodeAktif();
+
+    $response = $this->actingAs($pengaju)->get(route('proposal.create'));
+
+    $response->assertOk();
+    $response->assertSee('<datalist id="dosen-list"', false);
+    $response->assertSee('Dosen Pengusul');
 });

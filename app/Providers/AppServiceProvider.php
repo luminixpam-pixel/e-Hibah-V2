@@ -35,18 +35,13 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('list_fakultas', Fakultas::all());
             }
 
-            // 2. Cek tabel users
-            if (Schema::hasTable('users')) {
-                $view->with('all_dosen', User::whereIn('role', ['reviewer', 'pengaju'])->get());
-            }
-
-            // 3. Cek tabel templates
+            // 2. Cek tabel templates
             if (Schema::hasTable('templates')) {
                 $view->with('template_kemajuan', Template::where('jenis', 'laporan_kemajuan')->first());
                 $view->with('template_akhir', Template::where('jenis', 'laporan_akhir')->first());
             }
 
-            // 4. Notifikasi (badge bell)
+            // 3. Notifikasi (badge bell)
             $notifUnread = 0;
             $notifTotal = 0;
 
@@ -63,6 +58,17 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('notif_unread_count', $notifUnread);
             $view->with('notif_total_count', $notifTotal);
+        });
+
+        // Daftar dosen untuk autocomplete anggota — HANYA untuk form
+        // pengajuan proposal. Sebelumnya dibagikan ke SEMUA view lewat
+        // composer '*' di atas, sehingga <datalist id="dosenList"> di
+        // layout global me-render nama semua dosen di setiap halaman
+        // (mis. /admin/reviewer), yang merusak assertion pagination.
+        view()->composer(['proposal.create', 'proposal.edit-proposal'], function ($view) {
+            if (Schema::hasTable('users')) {
+                $view->with('all_dosen', User::whereIn('role', ['reviewer', 'pengaju'])->get());
+            }
         });
     }
 }
