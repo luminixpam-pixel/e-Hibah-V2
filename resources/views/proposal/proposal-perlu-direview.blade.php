@@ -170,7 +170,24 @@
                                             @endforeach
                                         </div>
                                     @else
-                                        <div class="mb-2"><span class="status-badge bg-waiting">Menunggu Pemilihan</span></div>
+                                        {{-- Proposal belum ditugaskan reviewer (mis. masih
+                                             "Lolos Administrasi"): tombol toggle tetap dirender
+                                             di samping badge. Sebelumnya tombol hanya ada di
+                                             cabang $isAssigned, padahal assignReviewer langsung
+                                             mengubah status menjadi "Sedang Direview" — jadi
+                                             kombinasi "Lolos Administrasi" + reviewer >= 2 tidak
+                                             pernah terjadi dan tombol "Ubah Tenggat & Reviewer"
+                                             tidak pernah muncul untuk proposal yang menunggu
+                                             di-plot. Form plotting di bawah sudah terlihat
+                                             secara default untuk cabang ini, jadi tombol ini
+                                             men-toggle-nya (menutup saat diklik). --}}
+                                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                                            <span class="status-badge bg-waiting">Menunggu Pemilihan</span>
+                                            <button class="btn btn-sm btn-link p-0 text-decoration-none small fw-bold"
+                                                    onclick="document.getElementById('form-{{ $proposal->id }}').classList.toggle('d-none')">
+                                                {{ $proposal->status === 'Sedang Direview' ? 'Perpanjang Tenggat' : 'Ubah Tenggat & Reviewer' }}
+                                            </button>
+                                        </div>
                                     @endif
 
                                     {{-- Proposal "Sedang Direview": reviewer sudah ditugaskan dan
