@@ -154,8 +154,19 @@
         </div>
         @endif
 
-        {{-- FORM UNGGAH (KHUSUS PENGAJU/USER) --}}
-        @if(Auth::user()->role !== 'admin')
+        {{-- FORM UNGGAH (KHUSUS PENGAJU) — Temuan 3 uji manual
+             regresi #10 (29 Nov 2026): form ini sebelumnya tampil
+             untuk semua peran non-admin (lppm, verifikator, dekan,
+             reviewer, kepala_lppm) padahal mereka tidak mengunggah
+             laporan kemajuan — canUpload() hanya pemilik/anggota
+             Diterima. Dropdown mereka kosong sehingga tampil pesan
+             "Belum ada proposal yang disetujui pendanaannya." yang
+             menyesatkan (ada proposal Disetujui, hanya bukan milik
+             mereka). Kini form hanya untuk pengaju; peran lain
+             memantau lewat tabel di bawah. Pesan empty state di
+             dalam form tetap jujur untuk pengaju yang memang belum
+             punya proposal Disetujui. --}}
+        @if(Auth::user()->role === 'pengaju')
         <div class="form-section mb-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan kemajuan</h5>

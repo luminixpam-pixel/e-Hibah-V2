@@ -137,8 +137,14 @@ class LaporanKemajuanController extends Controller
         // sebaliknya tabel (tanpa filter status) menampilkan proposal
         // itu sehingga form terlihat kosong padahal tabel menampilkan
         // proposal yang "sudah Disetujui" (uji manual ke-4, bug #10).
+        // Temuan 3 uji manual regresi #10 (29 Nov 2026): reviewer
+        // dikeluarkan dari sini — reviewer tidak mengunggah laporan
+        // kemajuan (canUpload() hanya pemilik/anggota Diterima) dan
+        // form unggah di blade kini hanya tampil untuk pengaju,
+        // sehingga data dropdown untuk reviewer tidak terpakai dan
+        // hanya menyamarkan siapa yang boleh mengunggah.
         $myProposals = collect();
-        if (in_array($user->role, ['pengaju', 'reviewer'], true)) {
+        if ($user->role === 'pengaju') {
             $myProposals = Proposal::where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhereHas('members', function ($m) use ($user) {

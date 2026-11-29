@@ -196,8 +196,16 @@
         </div>
         @endif
 
-        {{-- USER : FORM UPLOAD --}}
-        @if(Auth::user()->role !== 'admin')
+        {{-- USER : FORM UPLOAD (KHUSUS PENGAJU) — Temuan 3 uji manual
+             regresi #10 (29 Nov 2026): form ini sebelumnya tampil
+             untuk semua peran non-admin (lppm, verifikator, dekan,
+             reviewer, kepala_lppm) padahal mereka tidak mengunggah
+             laporan akhir — canUpload() hanya pemilik/anggota
+             Diterima (+ admin lewat formnya sendiri di atas).
+             Dropdown mereka kosong padahal ada proposal Disetujui.
+             Kini form hanya untuk pengaju; peran lain memantau lewat
+             tabel di bawah. --}}
+        @if(Auth::user()->role === 'pengaju')
         <div class="form-section mb-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan Akhir</h5>
