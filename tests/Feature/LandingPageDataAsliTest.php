@@ -64,3 +64,13 @@ test('landing tanpa skema di database menampilkan pesan jujur, bukan kartu dummy
     $response->assertSee('Skema belum tersedia');
     $response->assertDontSee('Hibah Kategori A');
 });
+
+test('landing tanpa pengumuman menampilkan empty state dengan ikon info', function () {
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertSee('Belum ada pengumuman.');
+    $response->assertSee('Saat ini belum ada pengumuman hibah yang');
+    // Ikon "i" di dalam lingkaran (SVG inline) di atas teks empty state.
+    $response->assertSee('announcement-empty-icon');
+});

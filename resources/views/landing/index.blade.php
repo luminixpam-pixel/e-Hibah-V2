@@ -648,6 +648,17 @@
             margin-bottom: 14px;
         }
 
+        .announcement-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 48px 25px;
+        }
+
+        .announcement-empty-icon {
+            display: block;
+            margin: 0 auto 18px;
+        }
+
         /* KEUNGGULAN */
         .advantages-section {
             background: #EAF7ED;
@@ -1530,8 +1541,12 @@
                         </p>
                     </div>
                 @empty
-                    <div class="announcement-card">
-                        <span class="announcement-tag">Informasi</span>
+                    <div class="announcement-card announcement-empty">
+                        <svg class="announcement-empty-icon" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                            <circle cx="32" cy="32" r="30" stroke="#087A36" stroke-width="3"/>
+                            <circle cx="32" cy="20" r="3.5" fill="#087A36"/>
+                            <rect x="28.5" y="28" width="7" height="18" rx="3.5" fill="#087A36"/>
+                        </svg>
                         <h3>Belum ada pengumuman.</h3>
                         <p>
                             Saat ini belum ada pengumuman hibah yang
