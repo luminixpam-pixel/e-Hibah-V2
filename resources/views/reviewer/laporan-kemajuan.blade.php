@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', Auth::user()->role === 'admin' ? 'Laporan Kemajuan' : 'Unggah Laporan Kemajuan Final')
+@section('title', Auth::user()->role === 'pengaju' ? 'Unggah Laporan Kemajuan Final' : 'Laporan Kemajuan')
 
 @section('content')
 <style>
@@ -114,7 +114,11 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h4 class="fw-extrabold text-dark mb-1">
-                    {{ Auth::user()->role === 'admin' ? 'Monitoring Laporan Kemajuan' : 'Unggah Laporan Kemajuan' }}
+                    {{-- Minor B (uji #11): judul "Unggah..." hanya
+                         untuk pengaju yang memang mengunggah; admin
+                         memantau, peran lain (lppm/verifikator/dekan/
+                         reviewer/kepala LPPM) hanya meninjau. --}}
+                    {{ Auth::user()->role === 'pengaju' ? 'Unggah Laporan Kemajuan' : (Auth::user()->role === 'admin' ? 'Monitoring Laporan Kemajuan' : 'Laporan Kemajuan') }}
                 </h4>
                 <p class="text-muted small">Kelola dan tinjau progres pelaksanaan penelitian/pengabdian.</p>
             </div>

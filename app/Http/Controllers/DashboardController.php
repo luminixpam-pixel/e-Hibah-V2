@@ -131,6 +131,11 @@ class DashboardController extends Controller
         $search = $request->get('search');
 
         $riwayatDosen = User::whereIn('role', ['pengaju', 'reviewer']) // Menampilkan keduanya
+            // Temuan 3 (uji #11): muat relasi fakultas untuk kolom
+            // "Fakultas" — tanpa ini `getRelationValue('fakultas')`
+            // di blade mengembalikan null dan sel jatuh ke string
+            // penempatan (nama prodi).
+            ->with('fakultas')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -158,7 +163,7 @@ class DashboardController extends Controller
      */
     public function detailDosen($id)
     {
-        $dosen = User::where('role', 'pengaju')->findOrFail($id);
+        $dosen = User::with('fakultas')->where('role', 'pengaju')->findOrFail($id);
 
         $proposals = Proposal::with(['fakultas'])
             ->where('user_id', $dosen->id)

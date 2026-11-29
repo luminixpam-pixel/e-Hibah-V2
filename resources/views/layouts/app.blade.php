@@ -24,8 +24,12 @@
     {{-- Font --}}
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 
-    {{-- FullCalendar --}}
-    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css' rel='stylesheet' />
+    {{-- FullCalendar TIDAK dimuat di layout: paket v6 tidak punya
+         `main.min.css`/`main.min.js` (keduanya 404 — v6 memakai
+         `index.global.min.js` dan CSS-nya sudah termasuk di dalam
+         bundle JS itu). Halaman kalender yang aktif memuat bundle
+         itu sendiri lewat @push('scripts') (monitoring-data;
+         halaman admin/calendar tidak punya route). --}}
 
    <style>
     /* =========================================================
@@ -1375,6 +1379,17 @@ body.sidebar-collapsed .sidebar-toggle {
         'monitoring.daftarReview',
         'monitoring.reviewSelesai',
     ]);
+
+    // Temuan 4 (uji #11): pola F7 yang sama untuk Pelaporan —
+    // sebelumnya tidak ada variabelnya, jadi submenu Pelaporan
+    // selalu dirender tertutup di /laporan-kemajuan dan
+    // /laporan-akhir. Monev termasuk karena tautannya ada di
+    // submenu ini (untuk dekan/kepala LPPM/admin).
+    $isPelaporanMenuActive = in_array($routeName, [
+        'laporan.kemajuan.index',
+        'laporan.akhir.index',
+        'monev.index',
+    ]);
 @endphp
 
 {{-- =========================
@@ -1601,14 +1616,15 @@ body.sidebar-collapsed .sidebar-toggle {
 
         {{-- PELAPORAN --}}
         <div class="sidebar-group">
-            <a class="main-nav-link dropdown-toggle"
+            <a class="main-nav-link dropdown-toggle{{ $isPelaporanMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
-               href="#menuPelaporan">
+               href="#menuPelaporan"
+               aria-expanded="{{ $isPelaporanMenuActive ? 'true' : 'false' }}">
                 <i class="bi bi-file-earmark-bar-graph"></i>
                 <span>Pelaporan</span>
             </a>
 
-            <div class="collapse sidebar-submenu" id="menuPelaporan">
+            <div class="collapse sidebar-submenu{{ $isPelaporanMenuActive ? ' show' : '' }}" id="menuPelaporan">
                 <a href="{{ route('laporan.kemajuan.index') }}">
                     <i class="bi bi-file-earmark-arrow-up"></i> Laporan Kemajuan
                 </a>
@@ -1884,13 +1900,12 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 {{-- Scripts (bundle Bootstrap sudah dimuat di <head>, lihat atas).
-     FullCalendar TIDAK lagi dimuat di sini: skrip sinkron itu menunda
-     SEMUA skrip akhir body — termasuk pengikat klik lonceng (D5, uji
-     regresi 29 Nov 2026) — sampai CDN selesai diunduh. FullCalendar
-     kini dimuat tepat sebelum @stack('scripts') di bawah; kedua
-     pemakainya (monitoring-data, admin/calendar) berjalan di
-     DOMContentLoaded/@push('scripts'), jadi tetap melihat global
-     FullCalendar. --}}
+     FullCalendar TIDAK dimuat di sini: paket v6 tidak punya
+     `main.min.js` (404 — v6 memakai `index.global.min.js`, yang
+     dimuat tiap halaman kalender lewat @push('scripts')). Skrip
+     sinkron yang 404 itu juga menunda SEMUA skrip akhir body —
+     termasuk pengikat klik lonceng (D5, uji regresi 29 Nov 2026)
+     — sampai CDN menjawab. --}}
 
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
@@ -2222,10 +2237,6 @@ document.addEventListener("DOMContentLoaded",()=>{
     window.ehibahUpdateNotifCount = updateNotifCount;
 })();
 </script>
-
-{{-- FullCalendar (lihat catatan di atas: sengaja dimuat setelah
-     handler lonceng agar klik pertama lonceng tidak menunggu CDN). --}}
-<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.js'></script>
 
 @stack('scripts')
 

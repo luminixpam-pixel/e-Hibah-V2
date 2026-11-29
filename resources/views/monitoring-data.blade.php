@@ -192,7 +192,6 @@
 @endsection
 
 @push('styles')
-<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet">
 <style>
 .card-custom { border-radius: 18px; padding: 25px; background:#fff; box-shadow:0 8px 30px rgba(0,0,0,0.08); }
 .table-bordered td, .table-bordered th { vertical-align: middle; }
@@ -209,6 +208,13 @@
 .fc .fc-timeGridWeek-button { background:#1f2937; } .fc .fc-timeGridWeek-button:hover { background:#232f3e; }
 .fc .fc-timeGridDay-button { background:#263447; } .fc .fc-timeGridDay-button:hover { background:#2c3e50; }
 .fc .fc-button-primary.fc-button-active { background:#020617; }
+/* Temuan 2 (uji #11): toolbar kalender meluap di kontainer sempit —
+   label tombol Indonesia panjang ("Jadwal Bulan ini" dsb.) + judul
+   1.75em membuat judul "November 2026" tertutup tombol dan
+   kontainer memunculkan scrollbar horizontal. Biarkan toolbar
+   melipat ke baris berikut dan kecilkan judul. */
+.fc .fc-toolbar.fc-header-toolbar { flex-wrap: wrap; gap: .5rem .75rem; }
+.fc .fc-toolbar-title { font-size: 1.25rem; }
 </style>
 @endpush
 
@@ -299,14 +305,32 @@ document.addEventListener("DOMContentLoaded", function () {
         locale:'id',
         headerToolbar:{ left:"prev,next today", center:"title", right:"dayGridMonth,timeGridWeek,timeGridDay" },
         buttonText:{ today:'Hari ini', dayGridMonth:'Jadwal Bulan ini', timeGridWeek:'Jadwal Minggu ini', timeGridDay:'Jadwal Hari ini' },
-        events: buildEvents(currentUsulanYear, currentAjaranStartYear),
+        events: function(fetchInfo, successCallback) {
+            // Temuan 1 (uji #11): event HANYA lewat event source
+            // function. Sebelumnya `events` statis + `datesSet`
+            // menghapus lalu menambah ulang semua event satu per
+            // satu. Dengan `locale:'id'` yang disetel, tiap
+            // penambahan event memicu ulang `datesSet`
+            // (FullCalendar issue #7701) sehingga handler itu
+            // re-entrant — saat render awal, grid bulan selesai
+            // dalam keadaan kosong dan klik event tertutup. Event
+            // source function dipanggil FullCalendar sendiri setiap
+            // kali ia butuh event (render awal, ganti view/tanggal),
+            // tanpa mutasi dari `datesSet`. Tahun diambil dari awal
+            // rentang yang diminta — sama dengan `currentStart`
+            // yang dipakai `datesSet` sebelumnya, jadi perilaku
+            // tahun tidak berubah.
+            const viewYear = fetchInfo.start.getFullYear();
+            successCallback(buildEvents(viewYear, viewYear));
+        },
         datesSet: info=>{
+            // Hanya label tahun (efek samping ke DOM luar, bukan
+            // mutasi kalender) — inilah yang semestinya dilakukan
+            // `datesSet` menurut dokumentasi FullCalendar.
             const viewYear = info.view.currentStart.getFullYear();
             currentUsulanYear=viewYear;
             currentAjaranStartYear=viewYear;
             setYearLabels(currentUsulanYear,currentAjaranStartYear);
-            calendar.removeAllEvents();
-            buildEvents(currentUsulanYear,currentAjaranStartYear).forEach(e=>calendar.addEvent(e));
         },
         eventClick: info=>{
             document.getElementById("eventTitle").innerText=info.event.title;

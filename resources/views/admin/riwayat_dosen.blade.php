@@ -90,7 +90,18 @@
                                     </div>
                                 </a>
                             </td>
-                            <td><span class="small text-secondary">{{ $dosen->fakultas ?? '-' }}</span></td>
+                            {{-- Temuan 3 (uji #11): JANGAN pakai
+                                 `$dosen->fakultas` langsung — atribut
+                                 string itu menyimpan PENEMPATAN
+                                 (nama prodi, mis. "S1 - Kedokteran")
+                                 untuk dosen SISTER, sementara akun
+                                 tes berisi nama fakultas. Nama
+                                 fakultas sungguhan diambil dari
+                                 relasi fakultas_id (pola F12);
+                                 string lama hanya fallback bila
+                                 relasi kosong (mis. fakultas_id
+                                 NULL di DB live). --}}
+                            <td><span class="small text-secondary">{{ $dosen->getRelationValue('fakultas')?->nama_fakultas ?? $dosen->fakultas ?? '-' }}</span></td>
                             <td class="text-center fw-bold">{{ number_format($dosen->total_pengajuan, 0, ',', '.') }}</td>
                             <td class="text-center">
                                 <span class="badge bg-success-subtle text-success border border-success-subtle px-3">

@@ -37,8 +37,15 @@
                     @if(!empty($dosen->program_studi))
                         • Prodi: <span class="fw-semibold">{{ $dosen->program_studi }}</span>
                     @endif
-                    @if(!empty($dosen->fakultas))
-                        • Fakultas: <span class="fw-semibold">{{ $dosen->fakultas }}</span>
+                    @php
+                        // Temuan 3 (uji #11): pola yang sama dengan
+                        // tabel /riwayat-dosen — `$dosen->fakultas`
+                        // adalah string penempatan, bukan nama
+                        // fakultas. Pakai relasi fakultas_id.
+                        $fakultasTampil = $dosen->getRelationValue('fakultas')?->nama_fakultas ?? $dosen->fakultas;
+                    @endphp
+                    @if(!empty($fakultasTampil))
+                        • Fakultas: <span class="fw-semibold">{{ $fakultasTampil }}</span>
                     @endif
                 </div>
             </div>
