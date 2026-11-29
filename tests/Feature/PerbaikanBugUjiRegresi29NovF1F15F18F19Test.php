@@ -140,7 +140,13 @@ test('f1: form isi-review menampilkan rentang tanpa celah dan rumus normalisasi'
 test('f15: dashboard reviewer menampilkan Lihat Review untuk tugas yang sudah dinilai', function () {
     $pengaju = f1rUser('pengaju', ['name' => 'Dr. Andi']);
     $reviewer = f1rUser('reviewer', ['name' => 'Sinta']);
-    $proposal = f1rProposal($pengaju, ['status' => 'Review Selesai']);
+    // Status SENGAJA 'Sedang Direview', bukan 'Review Selesai': dashboard
+    // reviewer (F10, RoleDashboardController::reviewer) hanya memuat
+    // tugas AKTIF — proposal 'Review Selesai' tidak pernah masuk daftar,
+    // jadi tombol "Lihat Review" tidak akan ter-render. Keadaan yang
+    // dimaksud F15: reviewer ini sudah mengirim review-nya sementara
+    // proposal masih menunggu reviewer lain/keputusan.
+    $proposal = f1rProposal($pengaju, ['status' => 'Sedang Direview']);
     $proposal->reviewers()->sync([$reviewer->id]);
     $review = Review::create(array_merge(
         f1rPayloadReview(),
