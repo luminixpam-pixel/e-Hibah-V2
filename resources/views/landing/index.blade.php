@@ -672,12 +672,30 @@
             width: 100%;
             max-width: 520px;
             max-height: 90vh;
-            overflow-y: auto;
+            /* Minor (a) uji manual regresi #9: panel dulunya SATU wadah
+               scroll — header dan footer (Tutup/Ajukan Proposal) ikut
+               ter-scroll keluar bila isi melebihi viewport. Kini panel
+               flex column: hanya badan yang scroll, header + footer
+               selalu terlihat tanpa scroll internal. */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
             padding: 28px;
             background: white;
             border: 1px solid var(--border);
             border-radius: 18px;
             box-shadow: 0 25px 60px rgba(6,78,43,.25);
+        }
+
+        .scheme-modal-head,
+        .scheme-modal-footer {
+            flex-shrink: 0;
+        }
+
+        .scheme-modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
         }
 
         .scheme-modal-head {
@@ -1947,6 +1965,7 @@
                 </div>
                 <button type="button" class="scheme-modal-close" id="scheme-modal-close" aria-label="Tutup">&times;</button>
             </div>
+            <div class="scheme-modal-body">
             <dl>
                 <div class="scheme-modal-row">
                     <dt>Pagu Maksimum</dt>
@@ -1983,6 +2002,7 @@
             <p class="scheme-modal-note">
                 Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI (27 November 2026).
             </p>
+            </div>
             <div class="scheme-modal-footer">
                 <button type="button" class="btn-outline" id="scheme-modal-dismiss">Tutup</button>
                 <a href="{{ route('login') }}" class="btn-primary">Ajukan Proposal</a>

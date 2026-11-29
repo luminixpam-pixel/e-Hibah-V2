@@ -132,6 +132,20 @@
                 value="{{ old('rekomendasi_biaya') }}"
                 placeholder="Contoh: 4500000">
             <div class="form-text">Biaya yang direkomendasikan untuk proposal ini (opsional, kosongkan bila tidak ada rekomendasi).</div>
+            {{-- Minor (b) uji manual regresi #9: rekomendasi di atas
+                 total RAB (mis. Rp12jt vs RAB Rp5jt) diterima server
+                 tanpa peringatan — validasi server memang hanya min:0,
+                 jadi ini peringatan tampilan saja; submit tetap
+                 diizinkan. Total RAB = kolom biaya (total RAB saat
+                 submit). Ditampilkan JS di bawah bila nilai melebihi. --}}
+            @php $totalRab = (float) ($proposal->biaya ?? 0); @endphp
+            <div id="peringatan-biaya" class="alert alert-warning py-2 mt-2 d-none" role="alert"
+                 data-total-rab="{{ (int) $totalRab }}">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                Rekomendasi biaya <strong class="nilai-rekomendasi"></strong> melebihi total RAB proposal
+                (<strong>Rp {{ number_format($totalRab, 0, ',', '.') }}</strong>).
+                Periksa kembali sebelum mengirim — nilai ini tetap bisa disimpan.
+            </div>
         </div>
 
         {{-- TOTAL NILAI --}}
@@ -243,8 +257,25 @@
     });
 
     const inputBiaya = document.getElementById("rekomendasi_biaya");
+    const peringatanBiaya = document.getElementById("peringatan-biaya");
+    // Minor (b) uji manual regresi #9: tampilkan peringatan bila
+    // rekomendasi melebihi total RAB (data-total-rab di atas).
+    // Hanya peringatan — server tidak menolak nilai di atas RAB.
+    function cekBiaya() {
+        if (!inputBiaya || !peringatanBiaya) return;
+        const totalRab = parseFloat(peringatanBiaya.dataset.totalRab || '0') || 0;
+        if (!totalRab) return;
+        const nilai = parseFloat(inputBiaya.value.replace(/[^0-9.]/g, '')) || 0;
+        const melebihi = nilai > totalRab;
+        peringatanBiaya.classList.toggle('d-none', !melebihi);
+        if (melebihi) {
+            peringatanBiaya.querySelector('.nilai-rekomendasi').textContent =
+                'Rp ' + new Intl.NumberFormat('id-ID').format(nilai);
+        }
+    }
     if (inputBiaya) {
-        inputBiaya.addEventListener("input", () => batasiBiaya(inputBiaya));
+        inputBiaya.addEventListener("input", () => { batasiBiaya(inputBiaya); cekBiaya(); });
+        cekBiaya();
     }
 </script>
 

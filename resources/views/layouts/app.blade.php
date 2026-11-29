@@ -2285,7 +2285,21 @@ document.addEventListener('DOMContentLoaded', function () {
     var messageEl = document.getElementById('ehibahConfirmMessage');
     var cancelBtn = document.getElementById('ehibahConfirmCancel');
     var okBtn = document.getElementById('ehibahConfirmOk');
-    var modal = new bootstrap.Modal(modalEl);
+    // Temuan 1 (uji manual regresi #9, 29 Nov 2026): SEMUA alur
+    // konfirmasi aplikasi bergantung pada `bootstrap` global dari CDN
+    // di <head> (bootstrap.bundle.min.js). Bila CDN itu gagal
+    // dimuat, baris `new bootstrap.Modal(...)` di bawah melempar
+    // ReferenceError SEBELUM window.ehibahConfirm sempat terdefinisi
+    // — lalu pemanggilnya (mis. handler change select keputusan
+    // pendanaan di /proposal-selesai) ikut melempar: modal tidak
+    // pernah tampil, form tidak pernah terkirim, dan tidak ada pesan
+    // apa pun, sehingga keputusan tampak "tidak tersimpan" walau
+    // endpoint-nya sehat (dibuktikan test bb6 + kp). Karena itu
+    // modal dibuat null-tolerant: tanpa Bootstrap, konfirmasi jatuh
+    // ke dialog bawaan browser (confirm/alert) dan toast tetap
+    // tampil sebagai alert biasa — degradasi yang terlihat, bukan
+    // kegagalan diam-diam.
+    var modal = (typeof bootstrap !== 'undefined' && modalEl) ? new bootstrap.Modal(modalEl) : null;
     var resolveCurrent = null;
 
     function showModal(title, message, okLabel, okClass, showOk) {
@@ -2307,6 +2321,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // Konfirmasi dua pilihan; resolve(true) bila tombol aksi ditekan.
     window.ehibahConfirm = function (options) {
         var opts = typeof options === 'string' ? { message: options } : (options || {});
+        // Tanpa Bootstrap (lihat catatan di atas): pakai confirm()
+        // bawaan browser agar alur tetap jalan.
+        if (!modal) {
+            return Promise.resolve(window.confirm((opts.title ? opts.title + '\n\n' : '') + (opts.message || '')));
+        }
         return new Promise(function (resolve) {
             resolveCurrent = resolve;
             showModal(opts.title, opts.message, opts.okLabel, opts.okClass, true);
@@ -2315,6 +2334,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Info satu tombol (pengganti alert()/Swal yang tidak termuat).
     window.ehibahAlert = function (title, message) {
+        if (!modal) {
+            window.alert((title ? title + '\n\n' : '') + (message || ''));
+            return;
+        }
         resolveCurrent = null;
         showModal(title, message, '', '', false);
     };
@@ -2328,14 +2351,19 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.querySelector('.alert').textContent = message;
         wrapper.querySelector('.alert').insertAdjacentHTML('beforeend', '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
         holder.appendChild(wrapper);
-        setTimeout(function () {
-            var alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));
-            alert.close();
-        }, 5000);
+        // Tanpa Bootstrap, toast tetap tampil sebagai alert biasa
+        // (tombol tutupnya tidak berfungsi) — lebih baik daripada
+        // tidak ada umpan balik sama sekali.
+        if (typeof bootstrap !== 'undefined') {
+            setTimeout(function () {
+                var alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));
+                alert.close();
+            }, 5000);
+        }
     };
 
     okBtn.addEventListener('click', function () {
-        modal.hide();
+        if (modal) modal.hide();
         if (resolveCurrent) { var r = resolveCurrent; resolveCurrent = null; r(true); }
     });
     modalEl.addEventListener('hidden.bs.modal', function () {
@@ -2409,10 +2437,19 @@ document.addEventListener('DOMContentLoaded', function () {
     var frameEl = document.getElementById('ehibahPreviewFrame');
     var titleEl = document.getElementById('ehibahPreviewTitle');
     var downloadEl = document.getElementById('ehibahPreviewDownload');
-    var modal = new bootstrap.Modal(modalEl);
+    // Sama seperti IIFE ehibahConfirm di atas (Temuan 1, uji manual
+    // regresi #9): tanpa Bootstrap, `new bootstrap.Modal` melempar
+    // sebelum window.ehibahPreview terdefinisi DAN sebelum handler
+    // klik delegated di bawah terpasang — tombol preview mati total
+    // tanpa pesan. Fallback: buka berkas di tab baru.
+    var modal = (typeof bootstrap !== 'undefined' && modalEl) ? new bootstrap.Modal(modalEl) : null;
 
     // Tampilkan pratinjau dokumen di modal bersama.
     window.ehibahPreview = function (url, title, downloadUrl) {
+        if (!modal) {
+            window.open(url, '_blank');
+            return;
+        }
         // textContent (bukan innerHTML): judul berisi nama dari database.
         titleEl.textContent = title || 'Pratinjau Dokumen';
         downloadEl.href = downloadUrl || url;

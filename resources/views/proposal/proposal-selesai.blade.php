@@ -300,6 +300,16 @@
             var label = select.options[select.selectedIndex]
                 ? select.options[select.selectedIndex].textContent.trim()
                 : pilihan;
+            // Temuan 1 (uji manual regresi #9, 29 Nov 2026): bila
+            // ehibahConfirm tidak tersedia (mis. skrip layout gagal
+            // dimuat), JANGAN diam — kirim form langsung. Pilihan di
+            // select ini sudah merupakan niat admin; modal konfirmasi
+            // hanya pengaman tambahan, bukan syarat tersimpannya
+            // keputusan.
+            if (typeof window.ehibahConfirm !== 'function') {
+                select.form.submit();
+                return;
+            }
             ehibahConfirm({
                 title: 'Simpan Keputusan',
                 message: 'Simpan keputusan pendanaan "' + label + '" untuk proposal ini?',
