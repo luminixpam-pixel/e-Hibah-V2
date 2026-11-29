@@ -1,14 +1,17 @@
 <?php
 
+use App\Http\Controllers\ProposalReviewerController;
 use App\Models\Fakultas;
 use App\Models\HibahPeriod;
 use App\Models\Proposal;
+use App\Models\ProposalMember;
 use App\Models\Review;
 use App\Models\Skema;
 use App\Models\User;
 use Database\Seeders\AkunRoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -218,7 +221,7 @@ test('bug 6: unggah laporan kemajuan untuk proposal Disetujui berhasil', functio
     expect($disetujui->fresh()->file_laporan)->not->toBeNull();
 });
 
-// --- Bug 2 (seeder): AkunRoleSeeder membuat reviewer kedua ---
+// --- Bug 2 (seeder): AkunRoleSeeder membuat reviewer kedua dan ketiga ---
 
 test('bug 2: seeder membuat akun reviewer kedua agar plotting 2 reviewer berbeda mungkin', function () {
     Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
@@ -227,7 +230,48 @@ test('bug 2: seeder membuat akun reviewer kedua agar plotting 2 reviewer berbeda
 
     $this->assertDatabaseHas('users', ['username' => 'reviewer', 'role' => 'reviewer']);
     $this->assertDatabaseHas('users', ['username' => 'reviewer2', 'role' => 'reviewer']);
-    expect(User::where('role', 'reviewer')->count())->toBe(2);
+    $this->assertDatabaseHas('users', ['username' => 'reviewer3', 'role' => 'reviewer']);
+    // Reviewer ketiga ditambahkan 29 Nov 2026 (kasus EH-2026-0011):
+    // bila satu reviewer menjadi anggota tim, kandidat plotting tinggal 2.
+    expect(User::where('role', 'reviewer')->count())->toBe(3);
+});
+
+// --- Akun reviewer ketiga (plotting EH-2026-0011) ---
+
+test('seeder membuat akun reviewer ketiga agar plotting tetap punya 2 kandidat bila satu reviewer menjadi anggota tim', function () {
+    Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+
+    (new AkunRoleSeeder)->run();
+
+    $this->assertDatabaseHas('users', [
+        'username' => 'reviewer3',
+        'name' => 'Reviewer Proposal 3',
+        'email' => 'reviewer3@yarsi.ac.id',
+        'role' => 'reviewer',
+    ]);
+    $reviewer3 = User::where('username', 'reviewer3')->firstOrFail();
+    expect(Hash::check('password123', $reviewer3->password))->toBeTrue()
+        ->and(User::where('role', 'reviewer')->count())->toBe(3);
+});
+
+test('plotting proposal yang anggotanya Reviewer Proposal tetap punya 2 kandidat berkat reviewer3', function () {
+    $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
+    $skema = pbSkema();
+    $proposal = pbProposal($pengaju, $skema, ['judul' => 'Proposal uji EH-2026-0011', 'status' => 'Lolos Administrasi']);
+
+    (new AkunRoleSeeder)->run();
+
+    $reviewer = User::where('username', 'reviewer')->firstOrFail();
+    ProposalMember::create([
+        'proposal_id' => $proposal->id,
+        'user_id' => $reviewer->id,
+        'peran' => 'Anggota',
+        'status_konfirmasi' => 'Diterima',
+    ]);
+
+    $kandidat = (new ProposalReviewerController)->candidatesFor($proposal->fresh());
+
+    expect($kandidat->pluck('user.username')->all())->toBe(['reviewer2', 'reviewer3']);
 });
 
 // --- Akun dekan Sekolah Pascasarjana (proposal MARS) ---

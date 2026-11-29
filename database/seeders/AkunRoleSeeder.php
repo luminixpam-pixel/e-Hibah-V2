@@ -9,12 +9,16 @@ use Illuminate\Database\Seeder;
 class AkunRoleSeeder extends Seeder
 {
     /**
-     * Membuat 1 akun tes untuk setiap role (7 role) + 1 reviewer kedua
+     * Membuat 1 akun tes untuk setiap role (7 role) + 2 reviewer tambahan
      * + 1 dekan kedua (Sekolah Pascasarjana, agar proposal MARS terlihat
      * oleh dekan fakultasnya).
      * Reviewer kedua dibutuhkan karena penugasan plotting wajib 2 reviewer
      * berbeda (assignReviewer menolak reviewer 1 = reviewer 2), sementara
      * sebelumnya hanya ada 1 akun reviewer di sistem.
+     * Reviewer ketiga (29 Nov 2026) dibutuhkan agar plotting tetap punya
+     * 2 kandidat bila satu reviewer menjadi anggota tim suatu proposal
+     * (kasus EH-2026-0011: Reviewer Proposal anggota tim, tersaring dari
+     * kandidat) — tanpa reviewer ketiga, proposal itu tidak bisa di-plot.
      * Aman dijalankan berulang kali (updateOrCreate berdasarkan username).
      * Password default semua akun (kecuali admin): password123
      */
@@ -50,6 +54,13 @@ class AkunRoleSeeder extends Seeder
                 'username' => 'reviewer2',
                 'name' => 'Reviewer Proposal 2',
                 'email' => 'reviewer2@yarsi.ac.id',
+                'password' => 'password123',
+                'role' => 'reviewer',
+            ],
+            [
+                'username' => 'reviewer3',
+                'name' => 'Reviewer Proposal 3',
+                'email' => 'reviewer3@yarsi.ac.id',
                 'password' => 'password123',
                 'role' => 'reviewer',
             ],
