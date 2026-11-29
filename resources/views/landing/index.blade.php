@@ -569,6 +569,206 @@
             margin-bottom: 8px;
         }
 
+        .scheme-card[role="button"] {
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scheme-card[role="button"]:focus-visible {
+            outline: 3px solid var(--green);
+            outline-offset: 3px;
+        }
+
+        .scheme-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--green);
+        }
+
+        .scheme-card--kompetisi::before { background: #12883C; }
+        .scheme-card--pembinaan::before { background: #0D9488; }
+        .scheme-card--khusus::before { background: #D97706; }
+
+        .scheme-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 17px;
+        }
+
+        .scheme-card-head .scheme-number {
+            margin-bottom: 0;
+        }
+
+        .scheme-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .scheme-badge--kompetisi {
+            background: var(--soft);
+            color: var(--dark);
+        }
+
+        .scheme-badge--pembinaan {
+            background: #CCFBF1;
+            color: #0F766E;
+        }
+
+        .scheme-badge--khusus {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+        .scheme-card p.scheme-detail-hint {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 16px;
+            margin-bottom: 0;
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .scheme-card:hover p.scheme-detail-hint {
+            color: #12883C;
+            text-decoration: underline;
+        }
+
+        /* POPUP DETAIL SKEMA */
+        .scheme-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(6,78,43,.55);
+        }
+
+        .scheme-modal.open {
+            display: flex;
+        }
+
+        .scheme-modal-panel {
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: 0 25px 60px rgba(6,78,43,.25);
+        }
+
+        .scheme-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .scheme-modal-head .scheme-badge {
+            margin-bottom: 10px;
+        }
+
+        .scheme-modal-head h3 {
+            color: var(--dark);
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        .scheme-modal-close {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            background: var(--soft);
+            border: none;
+            border-radius: 50%;
+            color: var(--dark);
+            font-family: inherit;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .scheme-modal-close:hover {
+            background: var(--border);
+        }
+
+        .scheme-modal-row {
+            margin-bottom: 14px;
+        }
+
+        .scheme-modal-row dt {
+            margin-bottom: 4px;
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        .scheme-modal-row dd {
+            margin: 0;
+            color: var(--dark);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .scheme-modal-steps {
+            margin: 0;
+            padding-left: 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
+        .scheme-modal-note {
+            margin: 0 0 14px;
+            padding: 12px 15px;
+            border-left: 4px solid var(--green);
+            border-radius: 9px;
+            background: #EFF8F1;
+            color: #345A40;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .scheme-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .scheme-modal-footer .btn-outline {
+            font-family: inherit;
+            cursor: pointer;
+        }
+
         .info-note {
             display: flex;
             align-items: flex-start;
@@ -1392,8 +1592,27 @@
             <div class="feature-grid">
 
                 @forelse ($skemaLanding as $skema)
-                    <div class="scheme-card">
-                        <div class="scheme-number">{{ $loop->iteration }}</div>
+                    @php
+                        // Teks rinci komposisi tim untuk popup detail.
+                        $timRinci = $skema->kategori === 'Kompetisi'
+                            ? 'Total 3 orang per proposal — 2 ketua + 1 anggota, atau 1 ketua + 2 anggota.'
+                            : ($skema->kategori === 'Khusus'
+                                ? '1 orang sebagai ketua, tanpa anggota.'
+                                : 'Jumlah anggota tidak dibatasi.');
+                        $kuotaTeks = $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan';
+                    @endphp
+                    <div class="scheme-card scheme-card--{{ strtolower($skema->kategori) }}"
+                        role="button" tabindex="0"
+                        aria-label="Lihat detail skema {{ $skema->label() }}"
+                        data-scheme-label="{{ $skema->label() }}"
+                        data-scheme-kategori="{{ $skema->kategori }}"
+                        data-scheme-plafon="Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}"
+                        data-scheme-tim="{{ $timRinci }}"
+                        data-scheme-kuota="{{ $kuotaTeks }}">
+                        <div class="scheme-card-head">
+                            <div class="scheme-number">{{ $loop->iteration }}</div>
+                            <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
+                        </div>
                         <h3>{{ $skema->label() }}</h3>
                         <p class="scheme-plafon">Pagu maks. Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}</p>
                         <p>
@@ -1406,6 +1625,7 @@
                             @endif
                             Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
                         </p>
+                        <p class="scheme-detail-hint">Lihat Detail <i class="bi bi-arrow-right-circle"></i></p>
                     </div>
                 @empty
                     <div class="scheme-card">
@@ -1713,6 +1933,61 @@
 </footer>
 
 
+    <!-- POPUP DETAIL SKEMA (satu modal bersama, diisi dari data-attribute kartu yang diklik) -->
+    <div class="scheme-modal" id="scheme-detail-modal" role="dialog" aria-modal="true"
+        aria-labelledby="scheme-modal-title" aria-hidden="true">
+        <div class="scheme-modal-panel">
+            <div class="scheme-modal-head">
+                <div>
+                    <span class="scheme-badge" id="scheme-modal-badge"></span>
+                    <h3 id="scheme-modal-title"></h3>
+                </div>
+                <button type="button" class="scheme-modal-close" id="scheme-modal-close" aria-label="Tutup">&times;</button>
+            </div>
+            <dl>
+                <div class="scheme-modal-row">
+                    <dt>Pagu Maksimum</dt>
+                    <dd id="scheme-modal-plafon"></dd>
+                </div>
+                <div class="scheme-modal-row">
+                    <dt>Komposisi Tim</dt>
+                    <dd id="scheme-modal-tim"></dd>
+                </div>
+                <div class="scheme-modal-row">
+                    <dt>Kuota</dt>
+                    <dd id="scheme-modal-kuota"></dd>
+                </div>
+                <div class="scheme-modal-row">
+                    <dt>Persyaratan</dt>
+                    <dd>Persyaratan tiap skema belum ditetapkan.</dd>
+                </div>
+                <div class="scheme-modal-row">
+                    <dt>Alur Pengajuan</dt>
+                    <dd>
+                        <ol class="scheme-modal-steps">
+                            <li>Pengajuan</li>
+                            <li>Verifikasi Administrasi</li>
+                            <li>Plotting Reviewer</li>
+                            <li>Penilaian Reviewer</li>
+                            <li>Keputusan Pendanaan</li>
+                            <li>Pelaksanaan</li>
+                            <li>Laporan Akhir</li>
+                            <li>Monitoring &amp; Evaluasi</li>
+                        </ol>
+                    </dd>
+                </div>
+            </dl>
+            <p class="scheme-modal-note">
+                Pagu pendanaan di atas adalah angka resmi LPPM
+                Universitas YARSI (27 November 2026).
+            </p>
+            <div class="scheme-modal-footer">
+                <button type="button" class="btn-outline" id="scheme-modal-dismiss">Tutup</button>
+                <a href="{{ route('login') }}" class="btn-primary">Ajukan Proposal</a>
+            </div>
+        </div>
+    </div>
+
     <!-- JAVASCRIPT ANIMASI -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -1781,6 +2056,77 @@
                     }
                 });
             });
+
+            // Popup detail skema: satu modal bersama, diisi dari
+            // data-attribute kartu yang diklik.
+            const schemeModal = document.getElementById('scheme-detail-modal');
+
+            if (schemeModal) {
+                const modalBadge = document.getElementById('scheme-modal-badge');
+                const modalTitle = document.getElementById('scheme-modal-title');
+                const modalPlafon = document.getElementById('scheme-modal-plafon');
+                const modalTim = document.getElementById('scheme-modal-tim');
+                const modalKuota = document.getElementById('scheme-modal-kuota');
+                const modalClose = document.getElementById('scheme-modal-close');
+                const modalDismiss = document.getElementById('scheme-modal-dismiss');
+                let lastFocusedCard = null;
+
+                function openSchemeModal(card) {
+                    const kategori = (card.dataset.schemeKategori || '').toLowerCase();
+
+                    modalBadge.textContent = card.dataset.schemeKategori || '';
+                    modalBadge.className = 'scheme-badge scheme-badge--' + kategori;
+                    modalTitle.textContent = card.dataset.schemeLabel || '';
+                    modalPlafon.textContent = 'Pagu maks. ' + (card.dataset.schemePlafon || '');
+                    modalTim.textContent = card.dataset.schemeTim || '';
+                    modalKuota.textContent = 'Kuota: ' + (card.dataset.schemeKuota || '');
+
+                    lastFocusedCard = card;
+                    schemeModal.classList.add('open');
+                    schemeModal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                    modalClose.focus();
+                }
+
+                function closeSchemeModal() {
+                    schemeModal.classList.remove('open');
+                    schemeModal.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+
+                    if (lastFocusedCard) {
+                        lastFocusedCard.focus();
+                        lastFocusedCard = null;
+                    }
+                }
+
+                document.querySelectorAll('.scheme-card[role="button"]').forEach(card => {
+                    card.addEventListener('click', function () {
+                        openSchemeModal(card);
+                    });
+
+                    card.addEventListener('keydown', function (event) {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openSchemeModal(card);
+                        }
+                    });
+                });
+
+                modalClose.addEventListener('click', closeSchemeModal);
+                modalDismiss.addEventListener('click', closeSchemeModal);
+
+                schemeModal.addEventListener('click', function (event) {
+                    if (event.target === schemeModal) {
+                        closeSchemeModal();
+                    }
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && schemeModal.classList.contains('open')) {
+                        closeSchemeModal();
+                    }
+                });
+            }
 
         });
     </script>

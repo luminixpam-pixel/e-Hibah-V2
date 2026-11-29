@@ -74,3 +74,21 @@ test('landing tanpa pengumuman menampilkan empty state dengan ikon info', functi
     // Ikon "i" di dalam lingkaran (SVG inline) di atas teks empty state.
     $response->assertSee('announcement-empty-icon');
 });
+
+test('landing menampilkan pemicu popup detail skema di tiap kartu', function () {
+    (new SkemaSeeder)->run();
+
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    // Satu modal bersama untuk semua kartu skema.
+    $response->assertSee('scheme-detail-modal');
+    // Kartu bisa diklik dan memberi petunjuk detail.
+    $response->assertSee('data-scheme-label');
+    $response->assertSee('scheme-card--kompetisi');
+    $response->assertSee('Lihat Detail');
+    // Konten detail yang ditampilkan modal (statis di markup).
+    $response->assertSee('Persyaratan tiap skema belum ditetapkan');
+    $response->assertSee('angka resmi LPPM Universitas YARSI (27 November 2026)');
+    $response->assertSee('Ajukan Proposal');
+});
