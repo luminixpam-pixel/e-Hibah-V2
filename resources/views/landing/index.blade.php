@@ -1646,7 +1646,7 @@
             <div class="info-note">
                 <i class="bi bi-info-circle-fill"></i>
                 <span>
-                    Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI (27 November 2026). Kuota tiap
+                    Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI. Kuota tiap
                     skema belum ditetapkan; jadwal mengikuti pengumuman
                     resmi.
                 </span>
