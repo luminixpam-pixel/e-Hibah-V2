@@ -126,9 +126,12 @@
                                     <div id="rab-container">
                                         @foreach($rabRows as $i => $item)
                                             <div class="d-flex gap-2 mb-2 rab-row">
-                                                <input type="text" name="rab[{{ $i }}][nama_komponen]" class="form-control border-0 shadow-sm"
-                                                       list="komponen-rab-list"
-                                                       value="{{ $item['nama_komponen'] ?? '' }}" placeholder="Nama komponen" style="border-radius: 10px;">
+                                                <div class="position-relative flex-grow-1" style="min-width: 0;">
+                                                    <input type="text" name="rab[{{ $i }}][nama_komponen]" class="form-control border-0 shadow-sm rab-nama-search"
+                                                           autocomplete="off"
+                                                           value="{{ $item['nama_komponen'] ?? '' }}" placeholder="Nama komponen" style="border-radius: 10px;">
+                                                    <div class="autocomplete-box d-none"></div>
+                                                </div>
                                                 <input type="number" name="rab[{{ $i }}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
                                                        value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
                                                 <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm"
@@ -167,8 +170,12 @@
                                     <div id="anggota-container">
                                         @foreach($anggota as $a)
                                             <div class="d-flex gap-2 mb-2 anggota-row animate__animated animate__fadeIn">
-                                                <input type="text" name="anggota[]" class="form-control border-0 shadow-sm"
-                                                       value="{{ $a }}" list="user-list" placeholder="Nama anggota..." style="border-radius: 10px;">
+                                                <div class="position-relative flex-grow-1" style="min-width: 0;">
+                                                    <input type="text" name="anggota[]" class="form-control border-0 shadow-sm anggota-search"
+                                                           autocomplete="off"
+                                                           value="{{ $a }}" placeholder="Nama anggota..." style="border-radius: 10px;">
+                                                    <div class="autocomplete-box d-none"></div>
+                                                </div>
                                                 <button type="button" class="btn btn-danger-soft remove-anggota"
                                                         style="border-radius: 10px; width: 45px;">
                                                     <i class="bi bi-trash3-fill"></i>
@@ -242,19 +249,10 @@
     </div>
 </div>
 
-{{-- Data List --}}
-<datalist id="user-list">
-    @foreach($users as $user)
-        <option value="{{ $user->name }}">
-    @endforeach
-</datalist>
-
-{{-- Daftar komponen RAB (bawaan + kustom dari setelan admin) untuk pilihan nama komponen --}}
-<datalist id="komponen-rab-list">
-    @foreach($daftarKomponenRab as $komponen)
-        <option value="{{ $komponen }}">
-    @endforeach
-</datalist>
+{{-- Datalist anggota + komponen RAB DIHAPUS (F4 uji manual 29 Nov
+     2026): diganti kotak saran yang dirender JS (lihat script di bawah),
+     mekanisme yang sama dengan pencarian reviewer di
+     /proposal-perlu-direview. --}}
 
 <style>
     /* Custom Styling Nuansa Soft */
@@ -274,6 +272,23 @@
         color: white;
     }
     .animate__animated { --animate-duration: 0.5s; }
+    /* Kotak saran autocomplete anggota + RAB (F4) — pola yang sama
+       dengan /proposal-perlu-direview. */
+    .autocomplete-box {
+        border: 1px solid #e2e8f0;
+        max-height: 200px;
+        overflow-y: auto;
+        position: absolute;
+        z-index: 1050;
+        background: #fff;
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        margin-top: 2px;
+        text-align: left;
+    }
+    .autocomplete-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+    .autocomplete-item:hover { background: #f8fafc; }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -361,9 +376,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const div = document.createElement('div');
         div.className = 'd-flex gap-2 mb-2 rab-row';
         div.innerHTML = `
-            <input type="text" name="rab[${rabIndex}][nama_komponen]" class="form-control border-0 shadow-sm"
-                   list="komponen-rab-list"
-                   placeholder="Nama komponen" style="border-radius: 10px;">
+            <div class="position-relative flex-grow-1" style="min-width: 0;">
+                <input type="text" name="rab[${rabIndex}][nama_komponen]" class="form-control border-0 shadow-sm rab-nama-search"
+                       autocomplete="off"
+                       placeholder="Nama komponen" style="border-radius: 10px;">
+                <div class="autocomplete-box d-none"></div>
+            </div>
             <input type="number" name="rab[${rabIndex}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
                    placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
             <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm"
@@ -407,8 +425,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const div = document.createElement('div');
         div.className = 'd-flex gap-2 mb-2 anggota-row animate__animated animate__fadeIn';
         div.innerHTML = `
-            <input type="text" name="anggota[]" class="form-control border-0 shadow-sm"
-                   list="user-list" placeholder="Nama anggota..." style="border-radius: 10px;">
+            <div class="position-relative flex-grow-1" style="min-width: 0;">
+                <input type="text" name="anggota[]" class="form-control border-0 shadow-sm anggota-search"
+                       autocomplete="off" placeholder="Nama anggota..." style="border-radius: 10px;">
+                <div class="autocomplete-box d-none"></div>
+            </div>
             <button type="button" class="btn btn-danger-soft remove-anggota" style="border-radius: 10px; width: 45px;">
                 <i class="bi bi-trash3-fill"></i>
             </button>
@@ -420,6 +441,121 @@ document.addEventListener('DOMContentLoaded', function() {
     container.addEventListener('click', function(e) {
         if (e.target.closest('.remove-anggota')) {
             e.target.closest('.anggota-row').remove();
+        }
+    });
+
+    // 7. Autocomplete anggota + nama komponen RAB (F4 uji manual 29 Nov
+    // 2026): datalist native diganti kotak saran yang dirender JS —
+    // mekanisme yang sama dengan pencarian reviewer di
+    // /proposal-perlu-direview, yang terbukti menampilkan saran di
+    // browser penguji. Datalist di form ini tidak pernah menampilkan
+    // saran di uji itu, padahal wiring server-nya benar (D1). Validasi
+    // server (Rule::in daftar komponen RAB) tidak berubah; input tetap
+    // mengirim teks nama seperti dulu.
+    const ANGGOTA_SEARCH_URL = "{{ route('admin.proposal.search-reviewer') }}";
+    const DAFTAR_KOMPONEN_RAB = @json($daftarKomponenRab);
+
+    function buatItemSaran(nama, sub, onPilih) {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        const namaEl = document.createElement('div');
+        namaEl.className = 'fw-bold';
+        namaEl.style.fontSize = '12px';
+        namaEl.textContent = nama;
+        div.appendChild(namaEl);
+        if (sub) {
+            const subEl = document.createElement('div');
+            subEl.className = 'text-muted';
+            subEl.style.fontSize = '10px';
+            subEl.textContent = sub;
+            div.appendChild(subEl);
+        }
+        div.addEventListener('click', onPilih);
+        return div;
+    }
+
+    function isiKotakSaran(box, items, onPilih) {
+        box.innerHTML = '';
+        if (items.length === 0) {
+            const kosong = document.createElement('div');
+            kosong.className = 'autocomplete-item text-muted small text-center';
+            kosong.textContent = 'Tidak ditemukan';
+            box.appendChild(kosong);
+        } else {
+            items.forEach(function (item) {
+                box.appendChild(buatItemSaran(item.nama, item.sub, function () { onPilih(item); }));
+            });
+        }
+        box.classList.remove('d-none');
+    }
+
+    // Anggota: cari nama lewat endpoint yang sama dengan pencarian
+    // reviewer (ProposalReviewerController@search) dengan
+    // roles=pengaju,reviewer — populasi anggota tim menurut
+    // resolveAnggota. Delegasi supaya baris dinamis ikut jalan.
+    container.addEventListener('input', function (e) {
+        const input = e.target.closest('.anggota-search');
+        if (!input) return;
+        const box = input.parentElement.querySelector('.autocomplete-box');
+        const query = input.value.trim();
+        if (query.length < 2) {
+            box.classList.add('d-none');
+            return;
+        }
+        fetch(ANGGOTA_SEARCH_URL + '?q=' + encodeURIComponent(query) + '&roles=pengaju,reviewer')
+            .then(function (res) {
+                if (!res.ok) {
+                    box.classList.add('d-none');
+                    return [];
+                }
+                return res.json();
+            })
+            .then(function (data) {
+                isiKotakSaran(box, data.map(function (u) {
+                    return { nama: u.name, sub: u.penempatan || null, nilai: u.name };
+                }), function (item) {
+                    input.value = item.nilai;
+                    box.classList.add('d-none');
+                });
+            })
+            .catch(function () { box.classList.add('d-none'); });
+    });
+
+    // Nama komponen RAB: daftarnya tetap (bawaan + kustom dari setelan),
+    // jadi difilter lokal — tanpa fetch. Cocokkan substring tanpa peduli
+    // huruf besar/kecil ("honor" → "Honorarium"). focusin menampilkan
+    // semua pilihan supaya nama yang diizinkan bisa ditemukan tanpa
+    // menebak (Rule::in menolak nama di luar daftar).
+    function saranRab(input) {
+        const box = input.parentElement.querySelector('.autocomplete-box');
+        const query = input.value.trim().toLowerCase();
+        const cocok = DAFTAR_KOMPONEN_RAB.filter(function (nama) {
+            return nama.toLowerCase().indexOf(query) !== -1;
+        });
+        isiKotakSaran(box, cocok.map(function (nama) {
+            return { nama: nama, sub: null, nilai: nama };
+        }), function (item) {
+            input.value = item.nilai;
+            box.classList.add('d-none');
+        });
+    }
+    rabContainer.addEventListener('input', function (e) {
+        const input = e.target.closest('.rab-nama-search');
+        if (input) saranRab(input);
+    });
+    rabContainer.addEventListener('focusin', function (e) {
+        const input = e.target.closest('.rab-nama-search');
+        if (input) saranRab(input);
+    });
+
+    // Tutup semua kotak saran saat klik di luar input/kotak.
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.autocomplete-box')
+            && !e.target.classList.contains('anggota-search')
+            && !e.target.classList.contains('rab-nama-search')) {
+            document.querySelectorAll('.autocomplete-box').forEach(function (box) {
+                box.classList.add('d-none');
+            });
         }
     });
 });

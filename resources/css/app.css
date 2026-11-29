@@ -9,3 +9,76 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* =========================================================
+   CATATAN PENTING — file ini hanya dimuat lewat @vite di
+   layouts/guest.blade.php (halaman login). layouts/app.blade.php
+   (dipakai SEMUA halaman setelah login) TIDAK pernah
+   me-include file ini — layout itu hanya memuat Bootstrap 5.3
+   dari CDN + <style> inline sendiri (lihat komentar pagination
+   di admin/users/index.blade.php). Jadi aturan di bawah ini
+   BARU berlaku di halaman login sampai layouts/app.blade.php
+   ikut memuat bundle Vite (@vite(['resources/css/app.css',
+   'resources/js/app.js']) di <head> + `npm run build`).
+   ========================================================= */
+
+/* F5 (uji manual 29 Nov 2026) — tabel lebar tidak boleh membuat
+   HALAMAN overflow horizontal di layar ~1341px (dan ~894px CSS
+   pada scaling Windows 150%). Aturan ini melengkapi, bukan
+   menggantikan, perbaikan L1/UB5 di <style> layouts/app.blade.php.
+   Prinsipnya: scroll horizontal WAJIB tertahan di dalam wadah
+   tabel sendiri, bukan di halaman. `table-layout: fixed` tetap
+   TIDAK dipakai (pernah memecah kata per huruf), dan lebar
+   minimum inline di <th> tidak di-override (anggaran lebar
+   per halaman sudah dihitung di L1/UB5; menimpa semuanya dengan
+   !important akan memampatkan kolom). */
+#mainContent .table-responsive {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Wadah tabel harus boleh menyusut: tanpa min-width: 0, kolom
+   flex/grid (.row > .col-*) dan .card menahan lebar minimum
+   otomatisnya sehingga .table-responsive ikut meluber keluar
+   kartu dan halaman ikut bergeser. */
+#mainContent .card,
+#mainContent .card-body,
+#mainContent .main-card,
+#mainContent .row > * {
+    min-width: 0;
+}
+
+/* Tabel yang TIDAK dibungkus .table-responsive (mis. tabel master
+   admin/skema, periode, pengumuman, fakultas, error-report):
+   jadikan tabel itu sendiri wadah scroll-nya. display: block +
+   overflow-x: auto membuat tabel bisa di-scroll di dalam kartu
+   tanpa memaksa halaman melebar; layout kolom di dalamnya tetap
+   dihitung algoritma tabel lewat anonymous table box. Hanya
+   berlaku di dalam #mainContent, jadi tabel PDF/print di luar
+   layout ini tidak tersentuh. */
+#mainContent table:not(.table-responsive table) {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+/* Kata panjang yang tidak bisa melipat (email, nama dokumen)
+   boleh patah HANYA bila kata utuhnya tidak muat di kolomnya —
+   overflow-wrap: break-word + word-break: normal, BUKAN
+   break-all/anywhere (lihat peringatan .email-wrap di
+   admin/users/index.blade.php). */
+#mainContent .table td,
+#mainContent .table th {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+/* Jaring pengaman terakhir: halaman sendiri tidak pernah
+   bergeser horizontal walau ada elemen yang lolos dari aturan
+   di atas. `clip` (bukan `hidden`) supaya tidak membuat scroll
+   container baru dan tidak merusak `position: sticky` pada
+   #topHeader. */
+body {
+    overflow-x: clip;
+}

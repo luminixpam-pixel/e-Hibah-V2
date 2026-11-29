@@ -91,7 +91,7 @@
             <form action="{{ route('admin.dokumen.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="row align-items-end">
-                    <div class="col-md-5 mb-2">
+                    <div class="col-md-4 mb-2">
                         <label class="small fw-bold text-muted">Judul Dokumen</label>
                         <input type="text" name="judul" class="form-control" placeholder="Contoh: Panduan Hibah 2024" required style="border-radius: 8px;">
                     </div>
@@ -99,8 +99,21 @@
                         <label class="small fw-bold text-muted">Pilih File (PDF/DOCX)</label>
                         <input type="file" name="file" class="form-control" required style="border-radius: 8px;">
                     </div>
-                    <div class="col-md-3 mb-2">
-                        <button type="submit" class="btn btn-warning w-100 fw-bold shadow-sm" style="border-radius: 8px; height: 42px;">
+                    <div class="col-md-4 mb-2">
+                        {{-- F16 (uji manual 29 Nov 2026): teks "Publikasikan"
+                             meluber keluar tepi bawah tombol. Akar masalah:
+                             tombol memakai `height: 42px` tetap, sementara
+                             kolomnya (col-md-3) terlalu sempit pada lebar
+                             CSS ~894px (layar 1341px + scaling Windows
+                             150%) sehingga label + ikon melipat ke baris
+                             kedua dan baris itu keluar dari tombol.
+                             Perbaikan: kolom dilebarkan (3 -> 4, judul
+                             5 -> 4 supaya total tetap 12), `height` tetap
+                             diganti `min-height` agar tombol boleh tumbuh,
+                             `white-space: nowrap` supaya label tidak
+                             pernah melipat, dan inline-flex supaya ikon +
+                             teks tetap di tengah secara vertikal. --}}
+                        <button type="submit" class="btn btn-warning w-100 fw-bold shadow-sm" style="border-radius: 8px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 14px;">
                             <i class="bi bi-upload me-1"></i> Publikasikan
                         </button>
                     </div>

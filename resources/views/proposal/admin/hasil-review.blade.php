@@ -87,10 +87,14 @@
             <strong>Hasil Klasifikasi:</strong>
             @php
                 $score = $r->total_score;
-                if($score >= 401) { $kat = 'Baik Sekali'; $cls = 'bg-success'; }
-                elseif($score >= 301) { $kat = 'Baik'; $cls = 'bg-primary'; }
-                elseif($score >= 201) { $kat = 'Sedang'; $cls = 'bg-warning'; }
-                else { $kat = 'Kurang'; $cls = 'bg-warning'; }
+                // F1 (uji manual 29 Nov 2026): kategori dari satu sumber
+                // (ReviewerController::kategoriNilai) — 0-100 Sangat Kurang,
+                // 101-200 Kurang, 201-300 Sedang, 301-400 Baik, 401-500 Baik Sekali.
+                $kat = \App\Http\Controllers\ReviewerController::kategoriNilai((int) $score);
+                if ($kat === 'Baik Sekali') { $cls = 'bg-success'; }
+                elseif ($kat === 'Baik') { $cls = 'bg-primary'; }
+                elseif ($kat === 'Sedang' || $kat === 'Kurang') { $cls = 'bg-warning'; }
+                else { $cls = 'bg-danger'; }
             @endphp
             <span class="badge {{ $cls }}">{{ $kat }}</span>
         </div>

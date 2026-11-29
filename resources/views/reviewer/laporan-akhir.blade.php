@@ -345,15 +345,15 @@
                                         Diperbarui: {{ $akhirDiperbarui[$p->id]->format('d/m/Y') }}
                                     </div>
                                 @endif
-                                {{-- Riwayat versi berkas lama (butir 3): tombol
-                                     unduh per versi, tunduk pada aturan akses
-                                     yang sama dengan berkas aktif. --}}
+                                {{-- Riwayat versi berkas lama (butir 3 + F8 uji manual 29 Nov 2026):
+                                     tombol preview per versi (modal bersama, unduh via footer modal),
+                                     tunduk pada aturan akses yang sama dengan berkas aktif. --}}
                                 @if(($versiPerProposal[$p->id] ?? collect())->isNotEmpty())
                                     <div class="mt-2 text-start" style="font-size: 11px;">
                                         <div class="fw-bold text-muted mb-1">Riwayat versi:</div>
                                         @foreach($versiPerProposal[$p->id] as $v)
                                             <div>
-                                                <a href="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</a>
+                                                <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir Versi {{ $v->nomor_versi }} - {{ $p->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
                                                 <span class="text-muted">({{ \Carbon\Carbon::parse($v->created_at)->format('d/m/Y') }})</span>
                                             </div>
                                         @endforeach

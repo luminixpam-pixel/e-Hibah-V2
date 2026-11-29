@@ -264,11 +264,13 @@ test('ub5c: tombol Hapus Reviewer tetap berfungsi dengan pagination', function (
     $this->assertSame('pengaju', $reviewer->fresh()->role);
 });
 
-// --- Regresi: datalist dosen tidak bocor ke halaman lain ---
+// --- Regresi: nama dosen tidak bocor ke halaman lain ---
 // Datalist global di layout dulu me-render nama SEMUA dosen di setiap
 // halaman, sehingga assertion pagination di atas gagal (nama "Pengguna 20"
-// ada di HTML halaman 1 meski bukan baris tabel). Datalist kini hanya
-// ada di form pengajuan proposal (create: "dosen-list", edit: "user-list").
+// ada di HTML halaman 1 meski bukan baris tabel). Datalist kini tidak ada
+// lagi di mana pun (F4 uji manual 29 Nov 2026: diganti kotak saran JS di
+// form pengajuan proposal) — test di bawah mengunci tidak adanya
+// <datalist> di halaman admin, dan wiring kotak saran di form create.
 
 test('ub5c: datalist dosen tidak dirender di halaman admin reviewer', function () {
     $admin = ub5cUser('admin', ['name' => 'Admin Uji']);
@@ -284,13 +286,15 @@ test('ub5c: datalist dosen tidak dirender di halaman admin reviewer', function (
     $response->assertDontSee('Pengguna 20');
 });
 
-test('ub5c: datalist dosen dirender di form buat proposal', function () {
+test('ub5c: kotak saran anggota dirender di form buat proposal, tanpa datalist (F4)', function () {
     $pengaju = ub5cUser('pengaju', ['name' => 'Dosen Pengusul']);
     ub5cPeriodeAktif();
 
     $response = $this->actingAs($pengaju)->get(route('proposal.create'));
 
     $response->assertOk();
-    $response->assertSee('<datalist id="dosen-list"', false);
-    $response->assertSee('Dosen Pengusul');
+    $response->assertSee('anggota-search', false);
+    $response->assertSee('/admin/proposal/search-reviewer', false);
+    $response->assertSee('roles=pengaju,reviewer', false);
+    $response->assertDontSee('<datalist', false);
 });

@@ -13,8 +13,18 @@
     $ajaranStartYear = $usulanYear;
     $ajaranEndYear = $ajaranStartYear + 1;
 
+    // F13 (uji manual 29 Nov 2026): "Penerimaan Proposal" di tabel
+    // timeline HARUS memakai tanggal periode yang sama dengan event
+    // yang sama di grid kalender (buildEvents() di bawah memakai
+    // $periodeStart/$periodeEnd dari DB). Sebelumnya timeline selalu
+    // memakai templat kaku Februari–April tahun usulan, sementara
+    // grid memakai tanggal periode DB (mis. 25 Nov–24 Des 2026)
+    // sehingga halaman yang sama menampilkan dua rentang yang
+    // bertentangan. Bila belum ada periode di DB, kedua sisi sama-
+    // sama jatuh ke templat Februari–April (fallback yang sama
+    // dengan defaultMulai/defaultAkhir di buildEvents).
     $events = [
-        ['title'=>'Penerimaan Proposal', 'start'=>"$usulanYear-02-01", 'end'=>"$usulanYear-04-30"],
+        ['title'=>'Penerimaan Proposal', 'start'=>$periodeStart ?? "$usulanYear-02-01", 'end'=>$periodeEnd ?? "$usulanYear-04-30"],
         ['title'=>'Pengumpulan Proposal ke Universitas', 'start'=>"$usulanYear-05-01", 'end'=>"$usulanYear-05-31"],
         ['title'=>'Review & Perbaikan', 'start'=>"$usulanYear-06-01", 'end'=>"$usulanYear-07-31"],
         ['title'=>'Pengumuman Proposal Didanai', 'start'=>"$usulanYear-07-15", 'end'=>null],

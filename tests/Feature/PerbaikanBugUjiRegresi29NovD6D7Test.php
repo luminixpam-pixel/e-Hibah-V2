@@ -9,6 +9,10 @@
 //   mencakup 'Revisi Administrasi' + 'Revisi'.
 // - D7b: kartu reviewer "Total Tugas" menaut ke daftar tugas di
 //   dashboard reviewer (satu-satunya daftar lengkap semua tugas).
+//   DIUBAH oleh perbaikan F10 (uji manual 29 Nov 2026): daftar
+//   tugas dashboard reviewer kini hanya tugas AKTIF (status
+//   'Sedang Direview') — lihat test F10 di bawah; tugas selesai
+//   tercatat di kartu 'Selesai'.
 // - D7c: kartu pengaju "Dikirim" menghitung proposal yang sudah
 //   dikirim dan masih dalam proses (bukan hanya status 'Dikirim').
 // - perluDireviewCount (DashboardController): dihitung dari 5 status
@@ -27,6 +31,14 @@
 // diterapkan, test-test tersebut MERAH dengan sengaja — jangan
 // dilonggarkan. Test D6, D7b, dan perluDireviewCount harus HIJAU
 // dengan perubahan di batch ini saja.
+//
+// CATATAN 3 (perbaikan F10, uji manual 29 Nov 2026): test D7b di
+// file ini DIGANTI — dashboard reviewer tidak lagi memuat semua
+// tugas yang pernah ditugaskan, hanya tugas AKTIF (status
+// 'Sedang Direview'). CATATAN 2 di atas soal "D7b harus HIJAU
+// dengan perubahan di batch ini saja" tidak lagi berlaku untuk
+// D7b; yang berlaku adalah test F10 penggantinya di bawah dan
+// PerbaikanBugUjiManual29NovF10F12F13Test.
 
 use App\Http\Controllers\DashboardController;
 use App\Models\Fakultas;
@@ -183,8 +195,16 @@ test('d6d7: kartu admin Ditolak/Direvisi sama dengan jumlah isi halaman proposal
 });
 
 // --- D7b: kartu reviewer "Total Tugas" vs /proposal-perlu-direview ---
+// DIUBAH oleh perbaikan F10 (uji manual 29 Nov 2026): daftar tugas
+// di dashboard reviewer TIDAK LAGI memuat semua tugas yang pernah
+// ditugaskan — hanya tugas AKTIF (status 'Sedang Direview'),
+// predikat yang sama dengan /proposal-perlu-direview (cabang
+// reviewer), /proposal-sedang-direview, dan kartu LPPM. Tugas yang
+// sudah selesai direview keluar dari daftar aktif dan tercatat di
+// kartu 'Selesai'. Test lama (dashboard memuat 3 tugas 'Review
+// Selesai' + Total Tugas 3) sengaja diganti dengan test di bawah.
 
-test('d6d7: kartu reviewer Total Tugas menaut ke daftar tugas di dashboard reviewer yang memuat semua tugasnya', function () {
+test('d6d7: F10 dashboard reviewer hanya memuat tugas Sedang Direview, tugas selesai tidak tampil', function () {
     $reviewer = d6d7User('reviewer', ['name' => 'Reviewer Uji']);
     $pengaju = d6d7User('pengaju', ['name' => 'Dr. Andi']);
     $skema = d6d7Skema();
@@ -211,24 +231,38 @@ test('d6d7: kartu reviewer Total Tugas menaut ke daftar tugas di dashboard revie
         ]);
     }
 
-    // Antrean /proposal-perlu-direview untuk reviewer ini kosong
-    // (hanya memuat tugas 'Sedang Direview'), padahal ia punya 3 tugas.
+    // Satu tugas AKTIF (Sedang Direview, belum dinilai reviewer ini).
+    $aktif = d6d7Proposal($pengaju, $skema, [
+        'judul' => 'Tugas review aktif uji',
+        'status' => 'Sedang Direview',
+        'status_pendanaan' => 'Proses',
+    ]);
+    $aktif->reviewers()->attach($reviewer->id);
+
+    // Antrean /proposal-perlu-direview untuk reviewer ini: hanya
+    // tugas aktif (tugas selesai tidak ada di sini — sama seperti
+    // sebelum perbaikan F10).
     $response = $this->actingAs($reviewer)->get(route('monitoring.proposalPerluDireview'));
     $response->assertOk();
-    $response->assertSee('Data proposal tidak ditemukan.', false);
+    $response->assertSee('Tugas review aktif uji');
     foreach ($titles as $judul) {
         $response->assertDontSee($judul);
     }
 
-    // Dashboard reviewer memuat ketiganya, dan kartu Total Tugas
-    // menaut ke dashboard ini (daftar lengkap), bukan ke antrean.
+    // Dashboard reviewer (F10): daftar tugas = tugas aktif saja.
+    // Tugas yang sudah selesai tidak tampil di daftar, tetapi
+    // tercatat di kartu Selesai (3 review terkirim). Kartu Total
+    // Tugas tetap menaut ke dashboard ini.
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
     $response->assertOk();
+    $response->assertSee('Tugas review aktif uji');
     foreach ($titles as $judul) {
-        $response->assertSee($judul);
+        $response->assertDontSee($judul);
     }
     $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-total">', false);
-    $this->assertMatchesRegularExpression('/Total Tugas<\/p>\s*<h2>3<\/h2>/', $response->getContent());
+    $this->assertMatchesRegularExpression('/Total Tugas<\/p>\s*<h2>1<\/h2>/', $response->getContent());
+    $this->assertMatchesRegularExpression('/Menunggu<\/p>\s*<h2>1<\/h2>/', $response->getContent());
+    $this->assertMatchesRegularExpression('/Selesai<\/p>\s*<h2>3<\/h2>/', $response->getContent());
 });
 
 // --- D7c: kartu pengaju "Dikirim" ---

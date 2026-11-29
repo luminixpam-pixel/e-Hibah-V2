@@ -314,7 +314,15 @@
                                             <div class="fw-bold text-muted mb-1">Riwayat versi:</div>
                                             @foreach($versiPerProposal[$proposal->id] as $v)
                                                 <div>
-                                                    <a href="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</a>
+                                                    {{-- F8 (uji manual 29 Nov 2026): "Versi N"
+                                                         sebelumnya hanya tautan unduh tanpa
+                                                         pratinjau — kini membuka berkas versi
+                                                         lama di modal preview bersama (tombol
+                                                         Download di footer modal tetap
+                                                         mengunduhnya; berkas docx langsung
+                                                         diunduh, sama seperti tombol preview
+                                                         laporan aktif). --}}
+                                                    <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan Versi {{ $v->nomor_versi }} - {{ $proposal->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
                                                     <span class="text-muted">({{ \Carbon\Carbon::parse($v->created_at)->format('d/m/Y') }})</span>
                                                 </div>
                                             @endforeach

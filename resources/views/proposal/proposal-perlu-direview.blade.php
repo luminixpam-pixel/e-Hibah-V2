@@ -41,22 +41,6 @@
     .reviewer-form { display:flex; flex-direction:column; gap:8px; }
     .deadline-group label { font-size:11px; font-weight: 700; color:#64748b; margin-bottom: 3px; display: block; }
 
-    /* Autocomplete */
-    .autocomplete-box {
-        border:1px solid #e2e8f0;
-        max-height:200px;
-        overflow-y:auto;
-        position:absolute;
-        z-index:1050;
-        background:#fff;
-        width:100%;
-        border-radius:8px;
-        box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);
-        margin-top:2px;
-    }
-    .autocomplete-item { padding:10px 12px; cursor:pointer; border-bottom: 1px solid #f1f5f9; }
-    .autocomplete-item:hover { background:#f8fafc; }
-
     /* Deadline Wrapper */
     .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 120px; }
     .deadline-overdue { background-color: #fef2f2; border-color: #fee2e2; }
@@ -160,9 +144,19 @@
                                                 <span class="status-badge {{ $proposal->status === 'Review Selesai' ? 'bg-finish' : 'bg-ongoing' }}">
                                                     {{ $proposal->status }}
                                                 </span>
+                                                {{-- Label SELALU "Perpanjang Tenggat" bila reviewer
+                                                     sudah ditugaskan (F2 uji manual 29 Nov 2026):
+                                                     assignReviewer hanya menerima proposal
+                                                     "Lolos Administrasi", jadi reviewer yang
+                                                     sudah ditugaskan TIDAK BISA diubah dari
+                                                     halaman ini — satu-satunya aksi adalah
+                                                     memperpanjang tenggat. Label lama
+                                                     "Ubah Tenggat & Reviewer" menjanjikan
+                                                     pergantian reviewer yang pasti ditolak
+                                                     server. --}}
                                                 <button class="btn btn-sm btn-link p-0 text-decoration-none small fw-bold"
                                                         onclick="document.getElementById('form-{{ $proposal->id }}').classList.toggle('d-none')">
-                                                    {{ $proposal->status === 'Sedang Direview' ? 'Perpanjang Tenggat' : 'Ubah Tenggat & Reviewer' }}
+                                                    Perpanjang Tenggat
                                                 </button>
                                             </div>
                                             @foreach($proposal->reviewers as $rev)
@@ -216,15 +210,41 @@
                                     <form id="form-{{ $proposal->id }}" action="{{ route('proposal.assignReviewer', $proposal->id) }}"
                                           method="POST" class="reviewer-form {{ $isAssigned ? 'd-none border-top pt-2 mt-2' : '' }}">
                                         @csrf
-                                        <div class="position-relative">
-                                            <input type="hidden" name="reviewer_1" id="rev1_id_{{ $proposal->id }}" value="{{ $proposal->reviewers->get(0)?->id }}">
-                                            <input type="text" class="form-control form-control-sm reviewer-search" placeholder="Cari Reviewer 1..." data-target="rev1" data-proposal="{{ $proposal->id }}" autocomplete="off" value="{{ $proposal->reviewers->get(0)?->name }}">
-                                            <div class="autocomplete-box d-none" id="rev1_box_{{ $proposal->id }}"></div>
+                                        {{-- <select> native (F2 uji manual 29 Nov 2026): pola yang
+                                             sama dengan plotting.blade.php (D2, d65e03b) — opsi
+                                             dirender server dari $kandidat, bisa dipilih
+                                             dengan klik MAUPUN keyboard tanpa bergantung
+                                             pada JS halaman. Sebelumnya di sini textbox +
+                                             autocomplete fetch (input hidden reviewer_1/2 +
+                                             kotak saran) — kontrol yang berbeda dari
+                                             plotting tanpa alasan kode: keduanya POST ke
+                                             assignReviewer yang sama. Nilai yang dikirim
+                                             tetap ID reviewer, validasi server tidak
+                                             berubah. --}}
+                                        <div>
+                                            <label class="small fw-bold text-muted">Reviewer 1</label>
+                                            <select name="reviewer_1" class="form-select form-select-sm @error('reviewer_1') is-invalid @enderror" required>
+                                                <option value="">— Pilih reviewer —</option>
+                                                @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
+                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $proposal->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                @endforeach
+                                            </select>
+                                            @error('reviewer_1')
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
                                         </div>
-                                        <div class="position-relative">
-                                            <input type="hidden" name="reviewer_2" id="rev2_id_{{ $proposal->id }}" value="{{ $proposal->reviewers->get(1)?->id }}">
-                                            <input type="text" class="form-control form-control-sm reviewer-search" placeholder="Cari Reviewer 2..." data-target="rev2" data-proposal="{{ $proposal->id }}" autocomplete="off" value="{{ $proposal->reviewers->get(1)?->name }}">
-                                            <div class="autocomplete-box d-none" id="rev2_box_{{ $proposal->id }}"></div>
+                                        <div>
+                                            <label class="small fw-bold text-muted">Reviewer 2</label>
+                                            {{-- <select> native, alasan sama seperti Reviewer 1 (F2). --}}
+                                            <select name="reviewer_2" class="form-select form-select-sm @error('reviewer_2') is-invalid @enderror" required>
+                                                <option value="">— Pilih reviewer —</option>
+                                                @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
+                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $proposal->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                @endforeach
+                                            </select>
+                                            @error('reviewer_2')
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
                                         </div>
                                         <div class="deadline-group">
                                             <label>Tenggat Penilaian</label>
@@ -327,65 +347,3 @@
 </div>
 
 @endsection
-
-@push('scripts')
-<script>
-    // Logic for Autocomplete (Tetap sama dengan kode awal Anda)
-    document.querySelectorAll('.reviewer-search').forEach(input => {
-        input.addEventListener('keyup', function () {
-            const query = this.value.trim();
-            const proposalId = this.dataset.proposal;
-            const target = this.dataset.target;
-            const box = document.getElementById(`${target}_box_${proposalId}`);
-
-            if (query.length < 2) {
-                box.classList.add('d-none');
-                return;
-            }
-
-            // Endpoint pencarian reviewer: GET /admin/proposal/search-reviewer
-            // (route 'admin.proposal.search-reviewer', ProposalReviewerController@search).
-            // JANGAN pakai /admin/search-reviewer — route itu tidak ada
-            // (404) sehingga res.json() melempar dan kotak saran tidak
-            // pernah terisi (defect D1 uji regresi 29 Nov 2026).
-            fetch(`{{ route('admin.proposal.search-reviewer') }}?q=${encodeURIComponent(query)}`)
-                .then(res => {
-                    if (!res.ok) {
-                        box.classList.add('d-none');
-                        return [];
-                    }
-                    return res.json();
-                })
-                .then(data => {
-                    box.innerHTML = '';
-                    box.classList.remove('d-none');
-                    if (data.length === 0) {
-                        box.innerHTML = `<div class="autocomplete-item text-muted small text-center">Tidak ditemukan</div>`;
-                        return;
-                    }
-                    data.forEach(user => {
-                        const div = document.createElement('div');
-                        div.className = 'autocomplete-item';
-                        div.innerHTML = `
-                            <div class="fw-bold" style="font-size: 12px;">${user.name}</div>
-                            <div class="text-muted" style="font-size: 10px;">${user.penempatan ?? 'Reviewer'}</div>
-                        `;
-                        div.onclick = () => {
-                            input.value = user.name;
-                            document.getElementById(`${target}_id_${proposalId}`).value = user.id;
-                            box.classList.add('d-none');
-                        };
-                        box.appendChild(div);
-                    });
-                })
-                .catch(() => box.classList.add('d-none'));
-        });
-    });
-
-    document.addEventListener('click', function(e) {
-        if (!e.target.classList.contains('reviewer-search')) {
-            document.querySelectorAll('.autocomplete-box').forEach(box => box.classList.add('d-none'));
-        }
-    });
-</script>
-@endpush

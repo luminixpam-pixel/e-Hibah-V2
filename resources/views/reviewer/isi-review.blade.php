@@ -47,6 +47,12 @@
                 data-download-url="{{ route('proposal.download', $proposal->id) }}">
             <i class="bi bi-eye"></i> Preview Proposal
         </button>
+        {{-- F19: tautan detail proposal memakai route tinjau (GET).
+             GET /proposal/{id} bukan route (hanya PUT update dan
+             DELETE destroy) sehingga tautan ke sana memberi 405. --}}
+        <a href="{{ route('proposal.tinjau', $proposal->id) }}" class="btn btn-info btn-sm">
+            <i class="bi bi-file-earmark-text"></i> Detail Proposal
+        </a>
     </div>
 
     {{-- FORM REVIEW --}}
@@ -76,7 +82,9 @@
                             'Kebaruan Ide',
                             'Metode'
                         ];
-                        $bobot = [5, 5, 5, 3, 5, 5, 10];
+                        // $bobot dikirim controller dari
+                        // ReviewerController::BOBOT_PENILAIAN (satu
+                        // sumber bobot dengan perhitungan backend).
                     @endphp
 
                     @foreach($components as $index => $comp)
@@ -84,10 +92,21 @@
                         <td class="text-start">{{ $comp }}</td>
                         <td>{{ $bobot[$index] }}</td>
                         <td>
-                            <input type="number" name="nilai_{{ $index + 1 }}"
-                                class="form-control form-control-sm"
-                                min="0" max="5" step="1"
-                                oninput="if(this.value > 5) this.value=5; if(this.value < 0) this.value=0;">
+                            {{-- F18: type="text" + inputmode, bukan
+                                 type="number". Input number bawaan
+                                 browser bisa membuang ketikan yang
+                                 belum lolos validasi native-nya
+                                 (min/max/step) sehingga angka tidak
+                                 menempel; dengan type text setiap
+                                 ketikan digit masuk, lalu JS di bawah
+                                 membuang non-digit dan menjepit 0–5.
+                                 Validasi akhir tetap di server
+                                 (integer 0–5). --}}
+                            <input type="text" name="nilai_{{ $index + 1 }}"
+                                class="form-control form-control-sm input-nilai"
+                                inputmode="numeric" pattern="[0-5]" autocomplete="off"
+                                placeholder="0–5"
+                                value="{{ old('nilai_'.($index + 1)) }}">
                         </td>
                         <td id="score_{{ $index + 1 }}">-</td>
                     </tr>
@@ -105,8 +124,11 @@
         {{-- REKOMENDASI BIAYA --}}
         <div class="mt-3">
             <label for="rekomendasi_biaya" class="form-label"><strong>Rekomendasi Biaya (Rp):</strong></label>
-            <input type="number" name="rekomendasi_biaya" id="rekomendasi_biaya"
-                class="form-control" min="0" step="any"
+            {{-- F18: type="text" + inputmode="decimal" (alasan sama
+                 dengan kolom Nilai di atas) — ketik angka langsung
+                 masuk; JS membuang karakter non-angka. --}}
+            <input type="text" name="rekomendasi_biaya" id="rekomendasi_biaya"
+                class="form-control" inputmode="decimal" autocomplete="off"
                 value="{{ old('rekomendasi_biaya') }}"
                 placeholder="Contoh: 4500000">
             <div class="form-text">Biaya yang direkomendasikan untuk proposal ini (opsional, kosongkan bila tidak ada rekomendasi).</div>
@@ -131,14 +153,15 @@
         <div class="mt-3 p-3 rounded" style="background:#f2fff1; border:1px solid #cfeccc;">
             <strong>Catatan:</strong><br>
             Skor: 0–5<br>
-            Nilai = Bobot × Skor
+            Nilai = Bobot × Skor<br>
+            Total Nilai = (Σ Nilai ÷ 190) × 500 — normalisasi ke skala 0–500
             <br><br>
-            <strong>Rentang Nilai:</strong><br>
+            <strong>Rentang Nilai (skala 0–500):</strong><br>
             • Baik Sekali: 401 - 500 <br>
             • Baik: 301 - 400 <br>
             • Sedang: 201 - 300 <br>
             • Kurang: 101 - 200 <br>
-            • Sangat Kurang: 0 - 90
+            • Sangat Kurang: 0 - 100
         </div>
 
         {{-- TOMBOL SUBMIT --}}
@@ -162,10 +185,38 @@
 
     {{-- SCRIPT PERHITUNGAN --}}
 <script>
+    // Bobot dari ReviewerController::BOBOT_PENILAIAN (satu sumber bobot
+    // dengan backend). Total di sini hanya tampilan: backend menghitung
+    // ulang dari komponen saat submit
+    // (ReviewerController::hitungTotalNilai), jadi skor tersimpan
+    // selalu sama dengan rumus di bawah ini.
     const bobot = @json($bobot);
     const MAX_SCORE = 5;
     const TOTAL_BOBOT = bobot.reduce((a, b) => a + b, 0);
     const MAX_TOTAL = MAX_SCORE * TOTAL_BOBOT;
+
+    // Nilai komponen hanya 0-5: buang karakter non-digit lalu jepit.
+    function batasiNilai(input) {
+        let angka = input.value.replace(/[^0-9]/g, '');
+        if (angka !== '') {
+            angka = String(Math.min(MAX_SCORE, Math.max(0, parseInt(angka, 10))));
+        }
+        if (input.value !== angka) {
+            input.value = angka;
+        }
+    }
+
+    // Rekomendasi biaya (Rp): hanya digit + satu titik desimal.
+    function batasiBiaya(input) {
+        let angka = input.value.replace(/[^0-9.]/g, '');
+        const pisah = angka.split('.');
+        if (pisah.length > 2) {
+            angka = pisah[0] + '.' + pisah.slice(1).join('');
+        }
+        if (input.value !== angka) {
+            input.value = angka;
+        }
+    }
 
     function hitung() {
         let totalSkor = 0;
@@ -181,15 +232,20 @@
             totalSkor += subtotal;
         }
 
-        // 🔥 Normalisasi ke 0–500
+        // 🔥 Normalisasi ke 0–500 (sama dengan backend).
         let nilaiAkhir = Math.round((totalSkor / MAX_TOTAL) * 500);
 
         document.getElementById("total_nilai").innerText = nilaiAkhir;
     }
 
-    document.querySelectorAll("input[type=number]").forEach(el => {
-        el.addEventListener("input", hitung);
+    document.querySelectorAll("input.input-nilai").forEach(el => {
+        el.addEventListener("input", () => { batasiNilai(el); hitung(); });
     });
+
+    const inputBiaya = document.getElementById("rekomendasi_biaya");
+    if (inputBiaya) {
+        inputBiaya.addEventListener("input", () => batasiBiaya(inputBiaya));
+    }
 </script>
 
 

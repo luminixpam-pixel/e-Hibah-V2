@@ -118,6 +118,26 @@ class RoleDashboardController extends Controller
 
     /**
      * GET /dashboard/reviewer — Reviewer (role: reviewer)
+     *
+     * Satu sumber kebenaran status review (temuan F10, uji manual
+     * 29 Nov 2026): daftar tugas di sini HANYA memuat proposal yang
+     * ditugaskan kepada reviewer DAN berstatus 'Sedang Direview' —
+     * predikat yang sama dengan cabang reviewer di
+     * ProposalController::perluDireview() dan ::proposalSedangDireview()
+     * serta hitungan 'sedangDireview' di lppm(). Sebelumnya daftar ini
+     * memuat SEMUA proposal yang pernah ditugaskan (termasuk yang
+     * sudah 'Review Selesai'/diputuskan), sehingga badge status di
+     * sini bisa menampilkan 'Sedang Direview' sementara kartu LPPM
+     * menunjukkan 0 dan /proposal-sedang-direview kosong — dan tugas
+     * yang statusnya keluar dari 'Sedang Direview' hilang dari
+     * antrean tanpa penjelasan. Kini tugas keluar dari daftar aktif
+     * tepat saat statusnya berubah (mis. semua review masuk ->
+     * 'Review Selesai' via ReviewerController::updateProposalStatus),
+     * dan tercatat di kartu 'Selesai' (jumlah review yang dikirim).
+     * Catatan: tombol 'Isi Review' memang hanya berfungsi untuk
+     * proposal 'Sedang Direview' (penjaga di isiReview/submitReview),
+     * jadi tugas yang sudah selesai tidak lagi tampil dengan tombol
+     * yang selalu menolak.
      */
     public function reviewer()
     {
@@ -127,7 +147,11 @@ class RoleDashboardController extends Controller
             ->where('reviewer_id', $user->id)
             ->pluck('proposal_id');
 
+        // F10: hanya tugas review AKTIF — ditugaskan + status
+        // 'Sedang Direview'. Tanpa filter status ini, daftar memuat
+        // juga tugas yang sudah selesai/diputuskan.
         $tugasReview = Proposal::whereIn('id', $assignedIds->isEmpty() ? [0] : $assignedIds)
+            ->where('status', 'Sedang Direview')
             ->with('user')
             ->latest()
             ->get();

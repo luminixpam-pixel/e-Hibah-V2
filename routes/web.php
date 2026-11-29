@@ -167,6 +167,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/laporan-kemajuan/{id}', [LaporanKemajuanController::class, 'destroy'])->name('laporan.kemajuan.destroy');
     // Butir 3: unduh satu berkas versi lama (kemajuan/akhir).
     Route::get('/laporan-versi/{versi}/download', [LaporanKemajuanController::class, 'downloadVersi'])->name('laporan.versi.download');
+    // F8 (uji manual 29 Nov 2026): preview satu berkas versi lama di
+    // modal preview bersama (sebelumnya hanya ada route unduh).
+    Route::get('/laporan-versi/{versi}/preview', [LaporanKemajuanController::class, 'previewVersi'])->name('laporan.versi.preview');
 
     Route::get('/laporan-akhir', [LaporanAkhirController::class, 'index'])->name('laporan.akhir.index');
     Route::post('/laporan-akhir/store', [LaporanAkhirController::class, 'store'])->name('laporan.akhir.store');

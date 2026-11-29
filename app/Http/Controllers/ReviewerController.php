@@ -15,6 +15,67 @@ use Illuminate\Support\Facades\Auth; // ✅ TAMBAH INI (buat notif bell)
 class ReviewerController extends Controller
 {
     /**
+     * Bobot tiap komponen penilaian review (urutan sesuai form
+     * isi-review). Satu-satunya sumber bobot: form dan perhitungan
+     * total memakai konstanta ini.
+     */
+    public const BOBOT_PENILAIAN = [5, 5, 5, 3, 5, 5, 10];
+
+    /**
+     * Skala nilai akhir review: total mentah (maks Σ bobot × 5 = 190)
+     * dinormalisasi ke 0–500. Skala ini yang dipakai rentang kategori,
+     * skor tersimpan, dan rata-rata di halaman review selesai.
+     */
+    public const SKALA_NILAI_AKHIR = 500;
+
+    /**
+     * Hitung total nilai akhir (0–500) dari 7 nilai komponen (0–5).
+     * Rumus: round((Σ nilai_i × bobot_i) / 190 × 500). Backend
+     * menghitung ulang dari komponen — angka yang ditampilkan JS di
+     * form hanya tampilan, form tidak mengirim total.
+     */
+    public static function hitungTotalNilai(array $nilai): int
+    {
+        $totalMentah = 0;
+
+        foreach (self::BOBOT_PENILAIAN as $index => $bobot) {
+            $totalMentah += ((int) ($nilai[$index] ?? 0)) * $bobot;
+        }
+
+        $maksMentah = 5 * array_sum(self::BOBOT_PENILAIAN);
+
+        return (int) round(($totalMentah / $maksMentah) * self::SKALA_NILAI_AKHIR);
+    }
+
+    /**
+     * Kategori nilai akhir pada skala 0–500. Rentang menutup tanpa
+     * celah: 0–100 Sangat Kurang, 101–200 Kurang, 201–300 Sedang,
+     * 301–400 Baik, 401–500 Baik Sekali. (Sebelumnya rentang di form
+     * menulis "Sangat Kurang: 0–90" sehingga skor 91–100 tidak
+     * punya kategori.)
+     */
+    public static function kategoriNilai(int $skor): string
+    {
+        if ($skor >= 401) {
+            return 'Baik Sekali';
+        }
+
+        if ($skor >= 301) {
+            return 'Baik';
+        }
+
+        if ($skor >= 201) {
+            return 'Sedang';
+        }
+
+        if ($skor >= 101) {
+            return 'Kurang';
+        }
+
+        return 'Sangat Kurang';
+    }
+
+    /**
      * Helper internal untuk mencatat log aktivitas pengguna
      * (pola yang sama dengan ProposalController::logActivity).
      */
@@ -74,7 +135,22 @@ class ReviewerController extends Controller
             // bisa dicari.
             $search = trim((string) $request->input('search', ''));
 
+            // F12 (uji manual 29 Nov 2026): kolom "Program Studi"
+            // menampilkan 'Teknik Informatika' untuk SEMUA pengguna
+            // karena seeder mengisi kolom program_studi dengan nilai
+            // konstan itu, sementara data prodi pengguna yang
+            // sebenarnya tersimpan di kolom string `fakultas`
+            // (penempatan, mis. 'S1 - Kedokteran'). Relasi
+            // User::fakultas() dimuat di sini supaya kolom "Fakultas"
+            // bisa memakai nama fakultas sungguhan; akses relasinya
+            // lewat getRelationValue() karena atribut string
+            // `fakultas` membayangi nama relasi yang sama
+            // ($u->fakultas selalu mengembalikan string, bukan model).
+            // Nilai tampil dihitung di bawah (namaFakultasTampil /
+            // programStudiTampil) agar blade tidak perlu tahu
+            // soal bayangan atribut dan pola penempatan.
             $users = User::query()
+                ->with('fakultas')
                 ->when($search !== '', function ($query) use ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%")
@@ -86,6 +162,15 @@ class ReviewerController extends Controller
                 ->orderBy('name')
                 ->paginate(20)
                 ->withQueryString();
+
+            // F12: hitung nilai tampil per baris (lihat
+            // namaFakultasTampil / programStudiTampil di bawah).
+            // Atribut tampil ini hanya untuk view ini — tidak
+            // disimpan ke database.
+            $users->getCollection()->each(function ($u) {
+                $u->setAttribute('fakultas_tampil', $this->namaFakultasTampil($u));
+                $u->setAttribute('program_studi_tampil', $this->programStudiTampil($u));
+            });
 
             return view('reviewer.pilih-reviewer', compact('users', 'search'));
         }
@@ -102,6 +187,48 @@ class ReviewerController extends Controller
         // View 'proposal-perlu-direview' tidak ada di disk -> halaman 500.
         // File yang ada: 'proposal/proposal-perlu-direview.blade.php'.
         return view('proposal.proposal-perlu-direview', compact('proposals'));
+    }
+
+    /**
+     * Nama fakultas untuk kolom "Fakultas" di /admin/reviewer (F12).
+     * Diambil dari relasi fakultas_id (nama fakultas sungguhan,
+     * mis. 'Fakultas Kedokteran'); bila relasi kosong, pakai string
+     * `fakultas` lama apa adanya (perilaku lama — mis. akun tes yang
+     * fakultas_id-nya belum terisi).
+     */
+    private function namaFakultasTampil(User $user): string
+    {
+        return $user->getRelationValue('fakultas')?->nama_fakultas
+            ?? $user->getAttribute('fakultas')
+            ?? '-';
+    }
+
+    /**
+     * Nama program studi untuk kolom "Program Studi" di
+     * /admin/reviewer (F12). Kolom `program_studi` TIDAK bisa
+     * dipakai langsung: DosenSisterSeeder mengisinya dengan
+     * konstanta 'Teknik Informatika' untuk semua dosen, jadi kolom
+     * itu tidak membedakan prodi pengguna. Data prodi yang benar
+     * tersimpan di string `fakultas` (penempatan, bentuk
+     * 'Jenjang - Nama Prodi', mis. 'S1 - Kedokteran',
+     * 'Profesi - Profesi Dokter') — pakai itu bila bentuknya
+     * memang penempatan prodi. Bila string `fakultas` justru nama
+     * fakultas ('Fakultas Teknologi Informasi', 'Sekolah
+     * Pascasarjana' — akun tes AkunRoleSeeder) atau kosong, pakai
+     * kolom `program_studi` (untuk akun tes itu nilainya benar,
+     * mis. 'Teknik Informatika'; bila null tampil '-').
+     */
+    private function programStudiTampil(User $user): string
+    {
+        $penempatan = $user->getAttribute('fakultas');
+
+        if (is_string($penempatan)
+            && preg_match('/^(S1|S2|S3|D3|D4|Profesi|Spesialis)\s*-\s*.+$/', $penempatan) === 1
+        ) {
+            return trim($penempatan);
+        }
+
+        return $user->program_studi ?? '-';
     }
 
     /**
@@ -315,7 +442,11 @@ class ReviewerController extends Controller
             return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
-        return view('reviewer.isi-review', compact('proposal'));
+        // Bobot dari satu sumber (self::BOBOT_PENILAIAN) agar form dan
+        // perhitungan backend tidak bisa berbeda diam-diam.
+        $bobot = self::BOBOT_PENILAIAN;
+
+        return view('reviewer.isi-review', compact('proposal', 'bobot'));
     }
 
     /**
@@ -397,20 +528,20 @@ class ReviewerController extends Controller
             ]
         ));
 
-        // ✅ bobot (sesuaikan kalau berbeda)
-        $bobot = [5, 5, 5, 3, 5, 5, 10];
-
-        $totalSkorMurni = 0;
-        for ($i = 1; $i <= 7; $i++) {
-            $skorMurni = $request->input("nilai_$i");
-            $totalSkorMurni += ($skorMurni * $bobot[$i - 1]);
-        }
-
-        // maksimum murni = 190 (berdasarkan bobot di atas)
-        $maxMurni = 190;
-
-        // konversi ke skala 500
-        $finalScore500 = round(($totalSkorMurni / $maxMurni) * 500);
+        // Total akhir dihitung backend dari komponen (skala 0–500):
+        // round((Σ nilai_i × bobot_i) / 190 × 500). Angka yang
+        // ditampilkan JS di form hanya tampilan — form tidak mengirim
+        // total, jadi skor tersimpan tidak bisa berbeda dari yang
+        // dihitung di sini.
+        $finalScore500 = self::hitungTotalNilai([
+            $request->nilai_1,
+            $request->nilai_2,
+            $request->nilai_3,
+            $request->nilai_4,
+            $request->nilai_5,
+            $request->nilai_6,
+            $request->nilai_7,
+        ]);
 
         // simpan review
         Review::create([

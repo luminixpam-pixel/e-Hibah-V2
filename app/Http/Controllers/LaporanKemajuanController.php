@@ -349,6 +349,35 @@ class LaporanKemajuanController extends Controller
     }
 
     /**
+     * Preview satu berkas versi lama laporan (kemajuan/akhir, F8 uji
+     * manual 29 Nov 2026): sebelumnya hanya ada route unduh, sehingga
+     * tautan "Versi N" di riwayat versi tidak bisa menampilkan berkas
+     * di modal preview bersama. Aturan aksesnya sama dengan
+     * downloadVersi (canAccess): hanya yang berhak atas proposal ini.
+     * Bila tipe berkas tidak bisa di-preview (mis. docx),
+     * previewStoredFile mengarahkannya ke route unduh versinya.
+     */
+    public function previewVersi(LaporanVersiBerkas $versi)
+    {
+        $proposal = $versi->proposal;
+
+        if (! $proposal || ! $this->canAccess(Auth::user(), $proposal)) {
+            abort(403, 'Anda tidak berhak melihat berkas versi ini.');
+        }
+
+        if (! Storage::disk('public')->exists($versi->file_path)) {
+            return redirect()->back()->with('error', 'File versi tidak ditemukan di server.');
+        }
+
+        return $this->previewStoredFile(
+            $versi->file_path,
+            basename($versi->file_path),
+            'laporan.versi.download',
+            ['versi' => $versi->id]
+        );
+    }
+
+    /**
      * ✅ DOWNLOAD LAPORAN KEMAJUAN (dipakai oleh route laporan.kemajuan.download)
      * Hanya yang berhak atas proposal ini — sebelumnya tanpa cek akses
      * sama sekali (siapa pun yang login bisa mengunduh laporan siapa pun).

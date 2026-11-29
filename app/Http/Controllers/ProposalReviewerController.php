@@ -98,7 +98,21 @@ class ProposalReviewerController extends Controller
         // kolom yang menyimpan nilai penempatan itu; alias sebagai
         // `penempatan` agar bentuk respons JSON tetap sama
         // (id, name, penempatan) seperti yang dipakai JS autocomplete.
-        return User::where('role', 'reviewer')
+        // Param opsional `roles` (F4 uji manual 29 Nov 2026): dipakai
+        // autocomplete anggota di form pengajuan (create/edit), yang
+        // anggotanya adalah pengaju + reviewer (resolveAnggota). Hanya
+        // kedua peran itu yang diizinkan — keduanya sudah terlihat di
+        // form yang sama — sehingga nama admin/lppm/dekan/kepala_lppm
+        // tidak pernah bocor lewat endpoint ini. Tanpa param, perilaku
+        // lama dipertahankan: hanya reviewer (dipakai pencarian
+        // reviewer di /proposal-perlu-direview).
+        $roles = array_values(array_intersect(
+            array_map(fn ($r) => trim((string) $r), explode(',', (string) $request->input('roles', ''))),
+            ['pengaju', 'reviewer']
+        ));
+        $roles = $roles !== [] ? $roles : ['reviewer'];
+
+        return User::whereIn('role', $roles)
             ->where('name', 'like', '%'.$q.'%')
             ->limit(10)
             ->get(['id', 'name', 'fakultas as penempatan']);

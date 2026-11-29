@@ -18,8 +18,15 @@
 //   AppServiceProvider mencakup nama view yang dipakai route, atribut
 //   list pada input (termasuk yang dibuat tambahAnggota/tambahRab)
 //   cocok dengan id datalist, dan datalist berada di dalam
-//   @section('content'). Test di sini mengunci wiring itu agar regresi
-//   sumber data kosong tertangkap, tanpa menebak perbaikan browser.
+//   @section('content'). Test D1 di sini DULU mengunci wiring itu agar
+//   regresi sumber data kosong tertangkap, tanpa menebak perbaikan
+//   browser. Temuan F4 uji manual 29 Nov 2026 (sore) kemudian membuktikan
+//   datalist itu TIDAK PERNAH menampilkan saran di browser penguji
+//   ("reviewer"/"dos"/"honor" → kosong), jadi mekanismenya diganti:
+//   datalist dihapus, anggota memakai kotak saran fetch (endpoint
+//   search-reviewer + roles=pengaju,reviewer) dan RAB memakai kotak
+//   saran dari daftar lokal yang sama. Dua test datalist di bawah
+//   diperbarui untuk mengunci mekanisme baru itu (bukan datalist).
 // - Validasi RAB (store/update) memakai daftar yang sama dengan
 //   datalist: Setting::daftarKomponenRab().
 // Helper berprefix d1* agar tidak bentrok dengan file test lain.
@@ -79,7 +86,7 @@ test('d1: endpoint pencarian reviewer mengembalikan reviewer yang namanya cocok'
     $response->assertJsonFragment(['id' => $reviewer->id, 'name' => 'Sinta Maharani']);
 });
 
-test('d1: halaman perlu-direview memanggil endpoint pencarian reviewer yang benar', function () {
+test('d1: halaman perlu-direview memakai select native, bukan textbox autocomplete (F2)', function () {
     $admin = d1User('admin', ['name' => 'Admin Uji']);
     $pengaju = d1User('pengaju', ['name' => 'Dr. Andi']);
     d1Proposal($pengaju, ['judul' => 'Proposal menunggu plotting D1']);
@@ -87,14 +94,18 @@ test('d1: halaman perlu-direview memanggil endpoint pencarian reviewer yang bena
     $response = $this->actingAs($admin)->get(route('monitoring.proposalPerluDireview'));
 
     $response->assertOk();
-    $response->assertSee('Cari Reviewer 1...');
-    $response->assertSee('/admin/proposal/search-reviewer', false);
+    // F2: textbox "Cari Reviewer 1..." + fetch ke endpoint pencarian
+    // diganti <select> native dari $kandidat (pola D2 plotting).
+    $response->assertSee('<select name="reviewer_1"', false);
+    $response->assertSee('<select name="reviewer_2"', false);
+    $response->assertDontSee('Cari Reviewer 1...');
+    $response->assertDontSee('/admin/proposal/search-reviewer', false);
     $response->assertDontSee('fetch(`/admin/search-reviewer', false);
 });
 
-// --- (1) Datalist anggota + (2) datalist komponen RAB: ter-render berisi opsi ---
+// --- (1) Kotak saran anggota + (2) kotak saran komponen RAB: ter-render ---
 
-test('d1: datalist dosen dan komponen RAB dirender di form buat proposal', function () {
+test('d1: kotak saran anggota dan RAB dirender di form buat proposal (F4: datalist diganti)', function () {
     $pengaju = d1User('pengaju', ['name' => 'Dosen Pengusul']);
     d1User('reviewer', ['name' => 'Dr. Sinta Maharani']);
     d1PeriodeAktif();
@@ -102,13 +113,19 @@ test('d1: datalist dosen dan komponen RAB dirender di form buat proposal', funct
     $response = $this->actingAs($pengaju)->get(route('proposal.create'));
 
     $response->assertOk();
-    $response->assertSee('<datalist id="dosen-list"', false);
-    $response->assertSee('Dr. Sinta Maharani');
-    $response->assertSee('<datalist id="komponen-rab-list"', false);
+    // Anggota: JS memanggil endpoint pencarian dengan roles pengaju+reviewer.
+    $response->assertSee('/admin/proposal/search-reviewer', false);
+    $response->assertSee('roles=pengaju,reviewer', false);
+    $response->assertSee('anggota-search', false);
+    // RAB: daftar komponen yang sama dengan validasi server dirender
+    // sebagai data JS untuk filter lokal.
+    $response->assertSee('rab-nama-search', false);
     $response->assertSee('Honorarium');
+    // Datalist native sudah tidak dipakai lagi (F4).
+    $response->assertDontSee('<datalist', false);
 });
 
-test('d1: datalist anggota dan komponen RAB dirender di form edit proposal', function () {
+test('d1: kotak saran anggota dan RAB dirender di form edit proposal (F4: datalist diganti)', function () {
     $pengaju = d1User('pengaju', ['name' => 'Dosen Pengusul']);
     d1User('reviewer', ['name' => 'Dr. Sinta Maharani']);
     d1PeriodeAktif();
@@ -117,10 +134,12 @@ test('d1: datalist anggota dan komponen RAB dirender di form edit proposal', fun
     $response = $this->actingAs($pengaju)->get(route('proposal.edit', $proposal->id));
 
     $response->assertOk();
-    $response->assertSee('<datalist id="user-list"', false);
-    $response->assertSee('Dr. Sinta Maharani');
-    $response->assertSee('<datalist id="komponen-rab-list"', false);
+    $response->assertSee('/admin/proposal/search-reviewer', false);
+    $response->assertSee('roles=pengaju,reviewer', false);
+    $response->assertSee('anggota-search', false);
+    $response->assertSee('rab-nama-search', false);
     $response->assertSee('Honorarium');
+    $response->assertDontSee('<datalist', false);
 });
 
 // --- (2) Validasi RAB memakai daftar yang sama dengan datalist ---

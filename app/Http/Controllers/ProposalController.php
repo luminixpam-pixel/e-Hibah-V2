@@ -755,6 +755,12 @@ class ProposalController extends Controller
 
         if ($role === 'pengaju' || $role === 'reviewer') {
             $query->where('user_id', $user->id);
+        } elseif ($role === 'dekan' && $user->fakultas_id) {
+            // F11: samakan dengan dashboard dekan
+            // (RoleDashboardController::dekan): dekan hanya melihat
+            // proposal fakultasnya. Bila fakultas_id kosong,
+            // tampilkan semua (perilaku lama dashboard dekan).
+            $query->where('fakultas_prodi', $user->fakultas_id);
         }
 
         $proposals = $query->latest()->get();
@@ -1655,7 +1661,21 @@ class ProposalController extends Controller
         $proposals = $query->latest()->get();
         $reviewers = User::where('role', 'reviewer')->orderBy('name')->get();
 
-        return view('proposal.proposal-perlu-direview', compact('proposals', 'reviewers'));
+        // Kandidat reviewer per proposal (F2 uji manual 29 Nov 2026):
+        // form plotting di halaman ini memakai <select> native yang
+        // dirender dari $kandidat — pola yang sama dengan
+        // ProposalReviewerController@plotting (D2, d65e03b). Sebelumnya
+        // halaman ini hanya memakai textbox + autocomplete JS, jadi
+        // perbaikan D2 tidak sampai ke sini (terlewat, bukan sengaja
+        // berbeda: tidak ada alasan kode yang membedakan kedua form —
+        // keduanya POST ke assignReviewer yang sama).
+        $kandidat = [];
+        $penilai = new ProposalReviewerController();
+        foreach ($proposals as $proposal) {
+            $kandidat[$proposal->id] = $penilai->candidatesFor($proposal);
+        }
+
+        return view('proposal.proposal-perlu-direview', compact('proposals', 'reviewers', 'kandidat'));
     }
 
     public function proposalSedangDireview()

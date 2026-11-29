@@ -26,16 +26,11 @@
     <div class="row g-4 mb-4">
 
         <div class="col-md-4">
-            {{-- Defect D7b (uji regresi 29 Nov 2026): kartu ini dulu menaut
-                 ke /proposal-perlu-direview, padahal halaman itu untuk
-                 reviewer hanya memuat tugas berstatus 'Sedang Direview'
-                 (0 saat semua tugas sudah selesai), sementara angka kartu
-                 menghitung SEMUA tugas yang ditugaskan. Tidak ada halaman
-                 khusus yang memuat semua tugas reviewer: cabang reviewer
-                 ReviewerController@index tidak ter-route (/admin/reviewer
-                 khusus admin). Satu-satunya daftar lengkap adalah
-                 "Tugas Review Saya" di dashboard ini sendiri, jadi kartu
-                 menaut ke sini. --}}
+            {{-- Defect D7b (uji regresi 29 Nov 2026) + F10 (uji manual 29 Nov 2026):
+                 kartu "Total Tugas" kini menghitung HANYA tugas aktif
+                 ('Sedang Direview') — sama dengan daftar "Tugas Review Saya"
+                 di dashboard ini — jadi kartu menaut ke sini. Tugas yang
+                 sudah selesai dihitung kartu "Selesai". --}}
             <a href="{{ route('dashboard.reviewer') }}" class="review-stat-card stat-total">
                 <div class="stat-icon">
                     <i class="bi bi-clipboard-check"></i>
@@ -186,11 +181,36 @@
                     </div>
 
                     <div class="task-action">
-                        <a href="{{ route('reviewer.isi-review', $p->id) }}"
-                           class="btn-review">
-                            <i class="bi bi-pencil-square me-1"></i>
-                            Isi Review
-                        </a>
+                        @php
+                            // F15: pola yang sama dengan
+                            // /proposal-perlu-direview — review oleh
+                            // reviewer ini untuk proposal ini, bila
+                            // sudah ada. Auth::id() di aplikasi ini
+                            // mengembalikan username, bukan users.id,
+                            // jadi pakai auth()->user()->id.
+                            $reviewSaya = $p->reviews->where('reviewer_id', auth()->user()->id)->first();
+                        @endphp
+                        @if ($reviewSaya)
+                            {{-- Sudah dinilai: tawarkan lihat hasil
+                                 review sendiri (PDF hasil review;
+                                 reviewer yang ditugaskan boleh
+                                 membukanya lewat
+                                 ProposalController@downloadReviewPdf)
+                                 alih-alih "Isi Review" yang hanya
+                                 berakhir di toast penolakan. --}}
+                            <a href="{{ route('review.preview', $reviewSaya->id) }}"
+                               target="_blank" rel="noopener"
+                               class="btn-lihat-review">
+                                <i class="bi bi-eye me-1"></i>
+                                Lihat Review
+                            </a>
+                        @else
+                            <a href="{{ route('reviewer.isi-review', $p->id) }}"
+                               class="btn-review">
+                                <i class="bi bi-pencil-square me-1"></i>
+                                Isi Review
+                            </a>
+                        @endif
                     </div>
 
                 </div>
@@ -490,6 +510,32 @@
     transform: translateY(-1px);
 }
 
+/* F15: tombol untuk tugas yang sudah dinilai — tampil beda dari
+   tombol nilai supaya jelas itu membuka hasil, bukan menilai ulang. */
+.btn-lihat-review {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    padding: 10px 16px;
+    background: #e8f5e9;
+    color: #246b4b;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 10px;
+    border: 1px solid #b9d5c5;
+    transition: .2s ease;
+    white-space: nowrap;
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
+}
+
+.btn-lihat-review:hover {
+    background: #d7ecd9;
+    color: #195538;
+    transform: translateY(-1px);
+}
+
 /* EMPTY */
 .empty-task {
     text-align: center;
@@ -557,6 +603,11 @@
     }
 
     .btn-review {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .btn-lihat-review {
         width: 100%;
         justify-content: center;
     }

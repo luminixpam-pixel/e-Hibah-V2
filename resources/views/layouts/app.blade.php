@@ -576,6 +576,67 @@
     padding: .35rem .4rem;
 }
 
+/* F5 (uji manual 29 Nov 2026) — tabel lebar tidak boleh membuat
+   HALAMAN overflow horizontal di layar ~1341px (dan ~894px CSS
+   pada scaling Windows 150%). Aturan ini melengkapi, bukan
+   menggantikan, perbaikan L1/UB5 di <style> layouts/app.blade.php.
+   Prinsipnya: scroll horizontal WAJIB tertahan di dalam wadah
+   tabel sendiri, bukan di halaman. `table-layout: fixed` tetap
+   TIDAK dipakai (pernah memecah kata per huruf), dan lebar
+   minimum inline di <th> tidak di-override (anggaran lebar
+   per halaman sudah dihitung di L1/UB5; menimpa semuanya dengan
+   !important akan memampatkan kolom). */
+#mainContent .table-responsive {
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Wadah tabel harus boleh menyusut: tanpa min-width: 0, kolom
+   flex/grid (.row > .col-*) dan .card menahan lebar minimum
+   otomatisnya sehingga .table-responsive ikut meluber keluar
+   kartu dan halaman ikut bergeser. */
+#mainContent .card,
+#mainContent .card-body,
+#mainContent .main-card,
+#mainContent .row > * {
+    min-width: 0;
+}
+
+/* Tabel yang TIDAK dibungkus .table-responsive (mis. tabel master
+   admin/skema, periode, pengumuman, fakultas, error-report):
+   jadikan tabel itu sendiri wadah scroll-nya. display: block +
+   overflow-x: auto membuat tabel bisa di-scroll di dalam kartu
+   tanpa memaksa halaman melebar; layout kolom di dalamnya tetap
+   dihitung algoritma tabel lewat anonymous table box. Hanya
+   berlaku di dalam #mainContent, jadi tabel PDF/print di luar
+   layout ini tidak tersentuh. */
+#mainContent table:not(.table-responsive table) {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+/* Kata panjang yang tidak bisa melipat (email, nama dokumen)
+   boleh patah HANYA bila kata utuhnya tidak muat di kolomnya —
+   overflow-wrap: break-word + word-break: normal, BUKAN
+   break-all/anywhere (lihat peringatan .email-wrap di
+   admin/users/index.blade.php). */
+#mainContent .table td,
+#mainContent .table th {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+/* Jaring pengaman terakhir: halaman sendiri tidak pernah
+   bergeser horizontal walau ada elemen yang lolos dari aturan
+   di atas. `clip` (bukan `hidden`) supaya tidak membuat scroll
+   container baru dan tidak merusak `position: sticky` pada
+   #topHeader. */
+body {
+    overflow-x: clip;
+}
+
 /* L2 — modal detail proposal: jangan lebih lebar dari viewport. */
 .modal-dialog.modal-xl {
     max-width: min(1140px, calc(100vw - 2rem));
@@ -1299,6 +1360,21 @@ body.sidebar-collapsed .sidebar-toggle {
 
     $isReviewerMenuActive = ($routeName === 'admin.reviewer.index');
     $isRiwayatMenuActive = ($routeName === 'admin.riwayatDosen' || $routeName === 'admin.dosen.detail');
+
+    // F7 (uji manual 29 Nov 2026): ketiga variabel di atas dihitung
+    // tapi TIDAK PERNAH dipakai — submenu selalu dirender tertutup,
+    // apa pun halaman aktifnya, sehingga menu tidak pernah
+    // mencerminkan posisi pengguna. Dipakai di bawah untuk membuka
+    // submenu bagian yang sedang aktif (kelas `show` + aria-expanded
+    // pada pemicu). Review memakai gabungan: halaman Kelola Reviewer
+    // plus semua halaman daftar review yang ada di submenu itu.
+    $isReviewMenuActive = $isReviewerMenuActive || in_array($routeName, [
+        'dashboard.reviewer',
+        'monitoring.proposalPerluDireview',
+        'monitoring.proposalSedangDireview',
+        'monitoring.daftarReview',
+        'monitoring.reviewSelesai',
+    ]);
 @endphp
 
 {{-- =========================
@@ -1369,7 +1445,7 @@ body.sidebar-collapsed .sidebar-toggle {
             </a>
 
             <div class="collapse sidebar-submenu" id="menuPengajuan">
-                <a href="{{ route('proposal.create') }}"
+                <a href="{{ route('proposal.create') }}">
                     <i class="bi bi-plus-circle"></i> Ajukan Proposal
                 </a>
                 <a href="{{ route('proposal.index') }}">
@@ -1461,14 +1537,15 @@ body.sidebar-collapsed .sidebar-toggle {
         {{-- REVIEW --}}
         @if(in_array(Auth::user()->role, ['reviewer', 'admin']))
         <div class="sidebar-group">
-            <a class="main-nav-link dropdown-toggle"
+            <a class="main-nav-link dropdown-toggle{{ $isReviewMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
-               href="#menuReview">
+               href="#menuReview"
+               aria-expanded="{{ $isReviewMenuActive ? 'true' : 'false' }}">
                 <i class="bi bi-search"></i>
                 <span>Review</span>
             </a>
 
-            <div class="collapse sidebar-submenu" id="menuReview">
+            <div class="collapse sidebar-submenu{{ $isReviewMenuActive ? ' show' : '' }}" id="menuReview">
                 @if(Auth::user()->role === 'reviewer')
                 <a href="{{ route('dashboard.reviewer') }}">
                     <i class="bi bi-inbox"></i> Tugas Review Saya
@@ -1498,14 +1575,15 @@ body.sidebar-collapsed .sidebar-toggle {
 
         {{-- MONITORING --}}
         <div class="sidebar-group">
-            <a class="main-nav-link dropdown-toggle"
+            <a class="main-nav-link dropdown-toggle{{ $isMonitoringMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
-               href="#menuMonitoring">
+               href="#menuMonitoring"
+               aria-expanded="{{ $isMonitoringMenuActive ? 'true' : 'false' }}">
                 <i class="bi bi-graph-up-arrow"></i>
                 <span>Monitoring</span>
             </a>
 
-            <div class="collapse sidebar-submenu" id="menuMonitoring">
+            <div class="collapse sidebar-submenu{{ $isMonitoringMenuActive ? ' show' : '' }}" id="menuMonitoring">
                 <a href="{{ route('proposal.index') }}">
                     <i class="bi bi-list-check"></i> Status Proposal
                 </a>
@@ -1547,14 +1625,15 @@ body.sidebar-collapsed .sidebar-toggle {
 
         {{-- DATA HIBAH --}}
         <div class="sidebar-group">
-            <a class="main-nav-link dropdown-toggle"
+            <a class="main-nav-link dropdown-toggle{{ $isRiwayatMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
-               href="#menuDataHibah">
+               href="#menuDataHibah"
+               aria-expanded="{{ $isRiwayatMenuActive ? 'true' : 'false' }}">
                 <i class="bi bi-database"></i>
                 <span>Data Hibah</span>
             </a>
 
-            <div class="collapse sidebar-submenu" id="menuDataHibah">
+            <div class="collapse sidebar-submenu{{ $isRiwayatMenuActive ? ' show' : '' }}" id="menuDataHibah">
                 <a href="{{ route('proposal.index') }}">
                     <i class="bi bi-folder2-open"></i> Database Proposal
                 </a>
@@ -1719,8 +1798,9 @@ body.sidebar-collapsed .sidebar-toggle {
 {{-- Datalist dosen TIDAK lagi di sini: sebelumnya dirender di layout
      global sehingga nama semua dosen bocor ke HTML setiap halaman
      (mis. /admin/reviewer, merusak assertion pagination).
-     Masing-masing form pengajuan kini punya datalist sendiri:
-     create → "dosen-list", edit → "user-list". --}}
+     Sejak F4 (uji manual 29 Nov 2026), form pengajuan memakai kotak
+     saran fetch (anggota) dan filter lokal (komponen RAB) — tidak
+     ada lagi datalist di form mana pun. --}}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -1743,36 +1823,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // (Dulu ada handler "Tambah Anggota" di sini yang membuat input
-    // dengan list ke datalist global — dihapus: form edit punya handler
-    // sendiri yang benar (list="user-list"), dan form create punya
-    // tambahAnggota() sendiri (list="dosen-list"). Handler ganda di
-    // layout ini menambah DUA baris tiap klik di halaman edit.)
+    // dengan list ke datalist global — dihapus: masing-masing form
+    // pengajuan punya handler sendiri. Handler ganda di layout ini
+    // menambah DUA baris tiap klik di halaman edit.)
 });
 
-// Script untuk mendeteksi pilihan dari datalist (hanya di halaman yang
-// punya input nama_ketua — sebelumnya melempar TypeError di semua halaman
-// lain karena querySelector mengembalikan null). Datalist kini tinggal
-// di form pengajuannya masing-masing (create: "dosen-list", edit:
-// "user-list"), jadi cari keduanya dan jangan throw bila tidak ada.
-const namaKetuaInput = document.querySelector('input[name="nama_ketua"]');
-if (namaKetuaInput) {
-    namaKetuaInput.addEventListener('input', function(e) {
-        const val = e.target.value;
-        const datalist = document.getElementById('dosen-list')
-            || document.getElementById('user-list');
-        if (!datalist) {
-            return;
-        }
-        const options = datalist.querySelectorAll('option');
-
-        for (let i = 0; i < options.length; i++) {
-            if (options[i].value === val) {
-                console.log("Dosen terpilih: " + val);
-                break;
-            }
-        }
-    });
-}
+// (F4, uji manual 29 Nov 2026: script pendeteksi pilihan datalist
+// "nama_ketua" dihapus — datalist sudah tidak ada lagi, form
+// pengajuan memakai kotak saran.)
 </script>
 
 <script>

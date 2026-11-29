@@ -256,14 +256,17 @@
 
                         @foreach ($oldRab as $index => $rab)
                             <div class="proposal-rab-row">
-                                <input
-                                    type="text"
-                                    name="rab[{{ $index }}][nama_komponen]"
-                                    class="proposal-input rab-nama"
-                                    list="komponen-rab-list"
-                                    value="{{ $rab['nama_komponen'] ?? '' }}"
-                                    placeholder="Nama komponen"
-                                >
+                                <div class="rab-nama-wrap">
+                                    <input
+                                        type="text"
+                                        name="rab[{{ $index }}][nama_komponen]"
+                                        class="proposal-input rab-nama rab-nama-search"
+                                        autocomplete="off"
+                                        value="{{ $rab['nama_komponen'] ?? '' }}"
+                                        placeholder="Nama komponen"
+                                    >
+                                    <div class="autocomplete-box d-none"></div>
+                                </div>
                                 <input
                                     type="number"
                                     name="rab[{{ $index }}][jumlah]"
@@ -350,14 +353,17 @@
                                 <i class="bi bi-person"></i>
                             </div>
 
-                            <input
-                                type="text"
-                                name="anggota[]"
-                                class="proposal-input anggota-input"
-                                list="dosen-list"
-                                value="{{ $anggota }}"
-                                placeholder="Nama anggota {{ $index + 1 }}"
-                            >
+                            <div class="anggota-input-wrap">
+                                <input
+                                    type="text"
+                                    name="anggota[]"
+                                    class="proposal-input anggota-input anggota-search"
+                                    autocomplete="off"
+                                    value="{{ $anggota }}"
+                                    placeholder="Nama anggota {{ $index + 1 }}"
+                                >
+                                <div class="autocomplete-box d-none"></div>
+                            </div>
 
                             <button
                                 type="button"
@@ -484,20 +490,6 @@
 
     </form>
 
-    {{-- Daftar dosen untuk pilihan anggota tim --}}
-    <datalist id="dosen-list">
-        @foreach ($all_dosen as $d)
-            <option value="{{ $d->name }}">
-        @endforeach
-    </datalist>
-
-    {{-- Daftar komponen RAB (bawaan + kustom dari setelan admin) untuk pilihan nama komponen --}}
-    <datalist id="komponen-rab-list">
-        @foreach ($daftarKomponenRab as $komponen)
-            <option value="{{ $komponen }}">
-        @endforeach
-    </datalist>
-
 </div>
 
 <script>
@@ -514,13 +506,16 @@ function tambahAnggota() {
             <i class="bi bi-person"></i>
         </div>
 
-        <input
-            type="text"
-            name="anggota[]"
-            class="proposal-input anggota-input"
-            list="dosen-list"
-            placeholder="Nama anggota ${n}"
-        >
+        <div class="anggota-input-wrap">
+            <input
+                type="text"
+                name="anggota[]"
+                class="proposal-input anggota-input anggota-search"
+                autocomplete="off"
+                placeholder="Nama anggota ${n}"
+            >
+            <div class="autocomplete-box d-none"></div>
+        </div>
 
         <button
             type="button"
@@ -655,7 +650,10 @@ function tambahRab() {
     row.className = 'proposal-rab-row';
 
     row.innerHTML = `
-        <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama" list="komponen-rab-list" placeholder="Nama komponen">
+        <div class="rab-nama-wrap">
+            <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Nama komponen">
+            <div class="autocomplete-box d-none"></div>
+        </div>
         <input type="number" name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Jumlah (Rp)" min="0" step="1">
         <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan (opsional)">
         <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
@@ -694,6 +692,127 @@ document.getElementById('rab-wrap').addEventListener('input', hitungTotalRab);
 
 /* Form memakai atribut novalidate (bug #4): validasi browser tidak
    lagi dipakai — validasi dan pesannya berasal dari server. */
+
+/* Autocomplete anggota + nama komponen RAB (F4 uji manual 29 Nov 2026):
+   datalist native diganti kotak saran yang dirender JS — mekanisme yang
+   sama dengan pencarian reviewer di /proposal-perlu-direview, yang
+   terbukti menampilkan saran di browser penguji ("reviewer" → "Reviewer
+   Proposal"). Datalist di form ini TIDAK pernah menampilkan saran di uji
+   itu (ketik "reviewer"/"dos" di Nama anggota dan "honor" di Nama
+   komponen → kosong, ditunggu 3 detik), padahal wiring server-nya benar
+   (D1): controller mengirim $all_dosen + $daftarKomponenRab dan id
+   datalist cocok dengan atribut list. Karena penyebab di sisi browser
+   tidak bisa dibuktikan dari kode, mekanismenya diganti ke kotak saran
+   — bukan menebak perbaikan datalist. Datalist dihapus agar tidak ada
+   dua popup saran sekaligus. Validasi server (Rule::in daftar komponen
+   RAB) tidak berubah; input tetap mengirim teks nama seperti dulu. */
+
+const ANGGOTA_SEARCH_URL = "{{ route('admin.proposal.search-reviewer') }}";
+const DAFTAR_KOMPONEN_RAB = @json($daftarKomponenRab);
+
+function buatItemSaran(nama, sub, onPilih) {
+    var div = document.createElement('div');
+    div.className = 'autocomplete-item';
+    var namaEl = document.createElement('div');
+    namaEl.className = 'fw-bold';
+    namaEl.style.fontSize = '12px';
+    namaEl.textContent = nama;
+    div.appendChild(namaEl);
+    if (sub) {
+        var subEl = document.createElement('div');
+        subEl.className = 'text-muted';
+        subEl.style.fontSize = '10px';
+        subEl.textContent = sub;
+        div.appendChild(subEl);
+    }
+    div.addEventListener('click', onPilih);
+    return div;
+}
+
+function isiKotakSaran(box, items, onPilih) {
+    box.innerHTML = '';
+    if (items.length === 0) {
+        var kosong = document.createElement('div');
+        kosong.className = 'autocomplete-item text-muted small text-center';
+        kosong.textContent = 'Tidak ditemukan';
+        box.appendChild(kosong);
+    } else {
+        items.forEach(function (item) {
+            box.appendChild(buatItemSaran(item.nama, item.sub, function () { onPilih(item); }));
+        });
+    }
+    box.classList.remove('d-none');
+}
+
+/* Anggota: cari nama lewat endpoint yang sama dengan pencarian reviewer
+   (ProposalReviewerController@search) dengan roles=pengaju,reviewer —
+   populasi anggota tim menurut resolveAnggota. Delegasi di #anggota-wrap
+   supaya baris yang ditambah tambahAnggota() ikut jalan. */
+document.getElementById('anggota-wrap').addEventListener('input', function (e) {
+    var input = e.target.closest('.anggota-search');
+    if (!input) return;
+    var box = input.parentElement.querySelector('.autocomplete-box');
+    var query = input.value.trim();
+    if (query.length < 2) {
+        box.classList.add('d-none');
+        return;
+    }
+    fetch(ANGGOTA_SEARCH_URL + '?q=' + encodeURIComponent(query) + '&roles=pengaju,reviewer')
+        .then(function (res) {
+            if (!res.ok) {
+                box.classList.add('d-none');
+                return [];
+            }
+            return res.json();
+        })
+        .then(function (data) {
+            isiKotakSaran(box, data.map(function (u) {
+                return { nama: u.name, sub: u.penempatan || null, nilai: u.name };
+            }), function (item) {
+                input.value = item.nilai;
+                box.classList.add('d-none');
+            });
+        })
+        .catch(function () { box.classList.add('d-none'); });
+});
+
+/* Nama komponen RAB: daftarnya tetap (9 bawaan + kustom dari setelan),
+   jadi difilter lokal dari DAFTAR_KOMPONEN_RAB — tanpa fetch. Cocokkan
+   substring tanpa peduli huruf besar/kecil ("honor" → "Honorarium").
+   focusin menampilkan semua pilihan supaya nama yang diizinkan bisa
+   ditemukan tanpa menebak (Rule::in menolak nama di luar daftar). */
+function saranRab(input) {
+    var box = input.parentElement.querySelector('.autocomplete-box');
+    var query = input.value.trim().toLowerCase();
+    var cocok = DAFTAR_KOMPONEN_RAB.filter(function (nama) {
+        return nama.toLowerCase().indexOf(query) !== -1;
+    });
+    isiKotakSaran(box, cocok.map(function (nama) {
+        return { nama: nama, sub: null, nilai: nama };
+    }), function (item) {
+        input.value = item.nilai;
+        box.classList.add('d-none');
+    });
+}
+document.getElementById('rab-wrap').addEventListener('input', function (e) {
+    var input = e.target.closest('.rab-nama-search');
+    if (input) saranRab(input);
+});
+document.getElementById('rab-wrap').addEventListener('focusin', function (e) {
+    var input = e.target.closest('.rab-nama-search');
+    if (input) saranRab(input);
+});
+
+/* Tutup semua kotak saran saat klik di luar input/kotak. */
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('.autocomplete-box')
+        && !e.target.classList.contains('anggota-search')
+        && !e.target.classList.contains('rab-nama-search')) {
+        document.querySelectorAll('.autocomplete-box').forEach(function (box) {
+            box.classList.add('d-none');
+        });
+    }
+});
 
 /* Inisialisasi tampilan skema & total saat halaman dimuat (termasuk old input). */
 updateSkemaInfo();
@@ -1005,6 +1124,48 @@ updateRabButtons();
 .proposal-member-row .proposal-input {
     flex: 1;
     min-width: 0;
+}
+
+.anggota-input-wrap {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+}
+
+.rab-nama-wrap {
+    flex: 2;
+    min-width: 0;
+    position: relative;
+}
+
+.proposal-rab-row .rab-nama-wrap .rab-nama {
+    width: 100%;
+}
+
+/* Kotak saran autocomplete anggota + RAB (F4) — pola yang sama dengan
+   /proposal-perlu-direview. */
+.autocomplete-box {
+    border: 1px solid #e2e8f0;
+    max-height: 200px;
+    overflow-y: auto;
+    position: absolute;
+    z-index: 1050;
+    background: #fff;
+    width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    margin-top: 2px;
+    text-align: left;
+}
+
+.autocomplete-item {
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.autocomplete-item:hover {
+    background: #f8fafc;
 }
 
 .proposal-remove-member {
@@ -1378,6 +1539,10 @@ updateRabButtons();
 
     .proposal-rab-row {
         flex-wrap: wrap;
+    }
+
+    .proposal-rab-row .rab-nama-wrap {
+        flex: 1 1 100%;
     }
 
     .proposal-rab-row .proposal-input {

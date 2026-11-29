@@ -96,8 +96,19 @@
                     <td>{{ $u->name ?? '-' }}</td>
                     <td class="email-wrap">{{ $u->email ?? '-' }}</td>
                     <td>{{ $u->nidn ?? '-' }}</td>
-                    <td>{{ $u->fakultas ?? '-' }}</td>
-                    <td>{{ $u->program_studi ?? '-' }}</td>
+                    {{-- F12 (uji manual 29 Nov 2026): JANGAN pakai
+                         $u->fakultas / $u->program_studi langsung.
+                         Kolom string `fakultas` berisi penempatan
+                         ('S1 - Kedokteran') dan kolom `program_studi`
+                         berisi konstanta seeder 'Teknik Informatika'
+                         untuk semua dosen. Nilai tampil yang benar
+                         dihitung controller (ReviewerController@index):
+                         fakultas_tampil = nama fakultas dari relasi
+                         fakultas_id, program_studi_tampil = penempatan
+                         prodi pengguna. Fallback ke kolom mentah bila
+                         atribut tampil tidak ada. --}}
+                    <td>{{ $u->fakultas_tampil ?? $u->fakultas ?? '-' }}</td>
+                    <td>{{ $u->program_studi_tampil ?? $u->program_studi ?? '-' }}</td>
                     <td>
                         @if($roleUser === 'reviewer')
                             <span class="badge bg-success">{{ $roleLabel }}</span>
