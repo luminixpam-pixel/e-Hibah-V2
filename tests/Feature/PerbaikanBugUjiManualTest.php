@@ -230,6 +230,31 @@ test('bug 2: seeder membuat akun reviewer kedua agar plotting 2 reviewer berbeda
     expect(User::where('role', 'reviewer')->count())->toBe(2);
 });
 
+// --- Akun dekan Sekolah Pascasarjana (proposal MARS) ---
+
+test('seeder membuat akun dekan Pascasarjana agar proposal MARS terlihat oleh dekan fakultasnya', function () {
+    $fti = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $pascasarjana = Fakultas::create(['nama_fakultas' => 'Sekolah Pascasarjana']);
+
+    (new AkunRoleSeeder)->run();
+
+    $this->assertDatabaseHas('users', [
+        'username' => 'dekan',
+        'role' => 'dekan',
+        'fakultas' => 'Fakultas Teknologi Informasi',
+        'fakultas_id' => $fti->id,
+    ]);
+    $this->assertDatabaseHas('users', [
+        'username' => 'dekan_pascasarjana',
+        'name' => 'Dekan Sekolah Pascasarjana',
+        'email' => 'dekan.pascasarjana@yarsi.ac.id',
+        'role' => 'dekan',
+        'fakultas' => 'Sekolah Pascasarjana',
+        'fakultas_id' => $pascasarjana->id,
+    ]);
+    expect(User::where('role', 'dekan')->count())->toBe(2);
+});
+
 // --- Minor (a): kirim proposal langsung dari daftar ---
 
 test('minor a: pemilik bisa mengirim draft dari daftar, nomor pengajuan terbit', function () {

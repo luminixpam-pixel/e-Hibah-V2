@@ -8,7 +8,7 @@
         body {
             margin: 0;
             font-family: 'Poppins', sans-serif;
-            background: url('{{ asset('images/bg-campus.jpg') }}') no-repeat center center fixed;
+            background: url('{{ asset('image/bg-campus.jpeg') }}') no-repeat center center fixed;
             background-size: cover;
             display: flex;
             justify-content: center;
@@ -43,7 +43,7 @@
 </head>
 <body>
     <div class="login-card">
-        <img src="{{ asset('images/logo-ehibah.png') }}" alt="Logo E-Hibah">
+        <img src="{{ asset('image/logo-e-hibah.png') }}" alt="Logo E-Hibah">
         <br>
 
         {{-- INI HARUS KE LOGIN BUATAN KAMU, BUKAN FILAMENT --}}

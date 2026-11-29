@@ -650,10 +650,13 @@
         }
 
         /* POPUP DETAIL SKEMA */
+        /* z-index harus di atas navbar sticky (1000) agar panel modal
+           — termasuk badge kategori dan tombol tutup di atasnya —
+           tidak tertutup navbar saat modal terbuka. */
         .scheme-modal {
             position: fixed;
             inset: 0;
-            z-index: 100;
+            z-index: 1100;
             display: none;
             align-items: center;
             justify-content: center;

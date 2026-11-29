@@ -92,3 +92,21 @@ test('landing menampilkan pemicu popup detail skema di tiap kartu', function () 
     $response->assertSee('angka resmi LPPM Universitas YARSI (27 November 2026)');
     $response->assertSee('Ajukan Proposal');
 });
+
+test('popup detail skema tampil di atas navbar', function () {
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+
+    // CSS inline di halaman yang ter-render: overlay modal harus punya
+    // z-index lebih besar dari navbar sticky agar bagian atas panel
+    // (badge kategori + tombol tutup) tidak tertutup navbar.
+    $html = $response->getContent();
+
+    preg_match('/\.navbar\s*\{[^}]*z-index:\s*(\d+)/', $html, $navbar);
+    preg_match('/\.scheme-modal\s*\{[^}]*z-index:\s*(\d+)/', $html, $modal);
+
+    expect($navbar[1] ?? null)->not->toBeNull();
+    expect($modal[1] ?? null)->not->toBeNull();
+    expect((int) $modal[1])->toBeGreaterThan((int) $navbar[1]);
+});

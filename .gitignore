@@ -25,3 +25,4 @@ Thumbs.db
 *.sqlite
 /e_hibah
 /laravel
+.playwright-mcp/

@@ -9,7 +9,9 @@ use Illuminate\Database\Seeder;
 class AkunRoleSeeder extends Seeder
 {
     /**
-     * Membuat 1 akun tes untuk setiap role (7 role) + 1 reviewer kedua.
+     * Membuat 1 akun tes untuk setiap role (7 role) + 1 reviewer kedua
+     * + 1 dekan kedua (Sekolah Pascasarjana, agar proposal MARS terlihat
+     * oleh dekan fakultasnya).
      * Reviewer kedua dibutuhkan karena penugasan plotting wajib 2 reviewer
      * berbeda (assignReviewer menolak reviewer 1 = reviewer 2), sementara
      * sebelumnya hanya ada 1 akun reviewer di sistem.
@@ -72,6 +74,14 @@ class AkunRoleSeeder extends Seeder
                 'password' => 'password123',
                 'role' => 'dekan',
                 'fakultas' => 'Fakultas Teknologi Informasi',
+            ],
+            [
+                'username' => 'dekan_pascasarjana',
+                'name' => 'Dekan Sekolah Pascasarjana',
+                'email' => 'dekan.pascasarjana@yarsi.ac.id',
+                'password' => 'password123',
+                'role' => 'dekan',
+                'fakultas' => 'Sekolah Pascasarjana',
             ],
             [
                 'username' => 'kepala_lppm',
