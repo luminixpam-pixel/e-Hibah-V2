@@ -1267,7 +1267,7 @@
                                     Sistem Aktif
                                 </span>
                             </div>
-                            <h3>E-Hibah Penelitian & Pengabdian</h3>
+                            <h3>E-Hibah Penelitian Internal</h3>
                             <p>Sistem tata kelola hibah internal berbasis transparansi & akuntabilitas.</p>
                         </div>
 
