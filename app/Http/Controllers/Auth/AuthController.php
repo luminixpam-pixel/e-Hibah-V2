@@ -168,6 +168,11 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        // Catatan uji regresi 29 Nov 2026: logout sebelumnya langsung ke
+        // /login tanpa pesan sukses. Flash dipasang di sini; agar
+        // benar-benar terlihat, view auth/login.blade.php juga harus
+        // menampilkannya (patch terlampir di laporan — view itu belum
+        // pernah merender session('success')).
+        return redirect('/login')->with('success', 'Anda berhasil logout.');
     }
 }

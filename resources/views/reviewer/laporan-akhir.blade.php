@@ -332,9 +332,19 @@
                                         <span>PREVIEW LAPORAN AKHIR</span>
                                     </button>
                                 </div>
-                                <div class="mt-1 text-muted" style="font-size: 10px;">
-                                    Diperbarui: {{ \Carbon\Carbon::parse($p->updated_at)->format('d/m/Y') }}
-                                </div>
+                                {{-- "Diperbarui" = tanggal berkas laporan
+                                     AKHIR itu sendiri (dari storage, dikirim
+                                     controller sebagai $akhirDiperbarui) —
+                                     BUKAN updated_at proposal: kolom itu ikut
+                                     berubah saat laporan kemajuan diunggah,
+                                     sehingga tabel akhir pernah menampilkan
+                                     tanggal kemajuan sebelum laporan akhir
+                                     diunggah (uji regresi 29 Nov 2026). --}}
+                                @if(! empty($akhirDiperbarui[$p->id] ?? null))
+                                    <div class="mt-1 text-muted" style="font-size: 10px;">
+                                        Diperbarui: {{ $akhirDiperbarui[$p->id]->format('d/m/Y') }}
+                                    </div>
+                                @endif
                                 {{-- Riwayat versi berkas lama (butir 3): tombol
                                      unduh per versi, tunduk pada aturan akses
                                      yang sama dengan berkas aktif. --}}

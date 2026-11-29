@@ -28,7 +28,16 @@
             <h1 class="h4 mt-3">Halaman Tidak Ditemukan</h1>
             <p class="text-muted">Maaf, halaman yang Anda cari tidak ada atau sudah dipindahkan. Periksa kembali alamatnya, atau kembali ke dashboard.</p>
             <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
+                {{-- D4 (uji regresi 29 Nov 2026): href SELALU ke dashboard,
+                     tanpa ternary auth()->check(). 404 dilempar router saat
+                     TIDAK ADA route yang cocok — sebelum middleware grup
+                     `web` (session/auth) berjalan — sehingga auth()->check()
+                     selalu false di halaman ini dan pengguna yang sedang
+                     login dilempar ke /login, padahal 403 (dilempar setelah
+                     route cocok, session sudah aktif) benar ke /dashboard.
+                     Tamu yang mengklik tetap sampai di /login karena route
+                     /dashboard memakai middleware auth. --}}
+                <a href="{{ route('dashboard') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
                 <button type="button" class="btn btn-outline-secondary" onclick="history.back()"><i class="bi bi-arrow-left me-1"></i> Kembali</button>
             </div>
         </div>

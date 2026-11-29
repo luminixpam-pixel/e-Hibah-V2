@@ -52,7 +52,13 @@ class DashboardController extends Controller
         // ================= HITUNG STATISTIK (Untuk Card) =================
         $stats = [
             'daftarProposalCount' => (clone $baseQuery)->where('status', 'Dikirim')->count(),
-            'perluDireviewCount' => (clone $baseQuery)->where('status', 'Perlu Direview')->count(),
+            // Selaras dengan isi halaman /proposal-perlu-direview
+            // (ProposalController::perluDireview, cabang staf): halaman
+            // itu menampilkan 5 status, bukan hanya 'Perlu Direview'.
+            // Sebelumnya kartu antrean hanya menghitung status
+            // 'Perlu Direview' sehingga angkanya lebih kecil dari isi
+            // halaman tujuannya.
+            'perluDireviewCount' => (clone $baseQuery)->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Administrasi', 'Sedang Direview', 'Hasil Revisi'])->count(),
             'sedangDireviewCount' => (clone $baseQuery)->where('status', 'Sedang Direview')->count(),
             'reviewSelesaiCount' => (clone $baseQuery)->whereIn('status', ['Review Selesai', 'Hasil Revisi', 'Disetujui'])->count(),
             'disetujuiCount' => (clone $baseQuery)->where('status_pendanaan', 'Disetujui')->count(),

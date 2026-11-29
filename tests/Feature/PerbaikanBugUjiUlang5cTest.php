@@ -187,9 +187,9 @@ test('ub5c: kartu statistik dashboard reviewer menautkan ke daftar tugas review'
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
 
     $response->assertOk();
-    $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-total">', false);
+    $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-total">', false);
     $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-pending">', false);
-    $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-completed">', false);
+    $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-completed">', false);
 });
 
 test('ub5c: kartu statistik dashboard verifikator menautkan ke halaman yang sesuai', function () {

@@ -34,6 +34,16 @@
     .table-responsive .table {
         width: 100%;
     }
+    /* Sel email (uji regresi 29 Nov 2026): JANGAN pakai .text-break —
+       `word-break: break-word !important` berperilaku seperti
+       `overflow-wrap: anywhere` sehingga kolom Email memampat lalu
+       memecah alamat di tengah kata ("reviewer@yarsi.ac.i d").
+       `overflow-wrap: break-word` + `word-break: normal` hanya
+       memecah bila kata utuh tidak muat, tanpa break-all. */
+    .email-wrap {
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
 </style>
 
 <div class="container mt-4">
@@ -43,13 +53,21 @@
         Admin dapat menentukan user menjadi reviewer. Gunakan kolom pencarian untuk mempermudah.
     </p>
 
-    {{-- 🔍 SEARCH --}}
-    <div class="d-flex justify-content-end mb-3">
+    {{-- 🔍 SEARCH (server-side, defect D6): form GET ke route yang sama;
+         nilai pencarian dipertahankan di input dan di tautan pagination
+         (withQueryString di controller). Filter klien (JS keyup) yang
+         dulu ada di sini dihapus — filter itu hanya menyembunyikan
+         baris halaman aktif dan membuat ?search= diabaikan. --}}
+    <form method="GET" action="{{ route('admin.reviewer.index') }}" class="d-flex justify-content-end mb-3">
         <div class="input-group" style="max-width: 360px;">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="text" id="table-search" class="form-control" placeholder="Cari nama / email / NIDN / NIP">
+            <input type="search" name="search" value="{{ $search ?? '' }}" class="form-control" placeholder="Cari nama / email / NIDN / NIP">
+            <button type="submit" class="btn btn-primary">Cari</button>
+            @if (! empty($search ?? null))
+                <a href="{{ route('admin.reviewer.index') }}" class="btn btn-outline-secondary">Reset</a>
+            @endif
         </div>
-    </div>
+    </form>
 
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle shadow-sm">
@@ -76,7 +94,7 @@
                 <tr>
                     <td>{{ ($users->firstItem() ?? 0) + $index }}</td>
                     <td>{{ $u->name ?? '-' }}</td>
-                    <td class="text-break">{{ $u->email ?? '-' }}</td>
+                    <td class="email-wrap">{{ $u->email ?? '-' }}</td>
                     <td>{{ $u->nidn ?? '-' }}</td>
                     <td>{{ $u->fakultas ?? '-' }}</td>
                     <td>{{ $u->program_studi ?? '-' }}</td>
@@ -142,22 +160,3 @@
 </div>
 
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const searchInput = document.getElementById('table-search');
-    if (!searchInput) return;
-
-    const rows = document.querySelectorAll('table tbody tr');
-
-    searchInput.addEventListener('keyup', function () {
-        const term = this.value.toLowerCase();
-
-        rows.forEach(row => {
-            row.style.display = row.innerText.toLowerCase().includes(term) ? '' : 'none';
-        });
-    });
-});
-</script>
-@endpush

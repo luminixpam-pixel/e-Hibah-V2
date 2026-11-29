@@ -294,9 +294,18 @@
                                             <span>PREVIEW LAPORAN</span>
                                         </button>
                                     </div>
-                                    <div class="mt-1 text-muted" style="font-size: 10px;">
-                                        Diperbarui: {{ \Carbon\Carbon::parse($proposal->updated_at)->format('d/m/Y') }}
-                                    </div>
+                                    {{-- "Diperbarui" = tanggal berkas laporan
+                                         KEMAJUAN itu sendiri (dari storage, dikirim
+                                         controller sebagai $kemajuanDiperbarui) —
+                                         BUKAN updated_at proposal: kolom itu ikut
+                                         berubah saat proposal disentuh (uji regresi
+                                         29 Nov 2026; pola yang sama dengan tabel
+                                         laporan akhir). --}}
+                                    @if(! empty($kemajuanDiperbarui[$proposal->id] ?? null))
+                                        <div class="mt-1 text-muted" style="font-size: 10px;">
+                                            Diperbarui: {{ $kemajuanDiperbarui[$proposal->id]->format('d/m/Y') }}
+                                        </div>
+                                    @endif
                                     {{-- Riwayat versi berkas lama (butir 3): tombol
                                          unduh per versi, tunduk pada aturan akses
                                          yang sama dengan berkas aktif. --}}

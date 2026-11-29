@@ -14,10 +14,23 @@
        dulu memaksa nowrap untuk semua .badge di tabel sudah dihapus
        dari layout, jadi badge role panjang ("Verifikator
        Administrasi") boleh melipat antar kata dan tidak lagi
-       mendesak kolom Aksi keluar layar; email panjang tetap
-       dipecah lewat .text-break di selnya. */
+       mendesak kolom Aksi keluar layar.
+       Sel email (.email-wrap, uji regresi 29 Nov 2026): JANGAN pakai
+       class Bootstrap .text-break — class itu memakai
+       `word-break: break-word !important` yang berperilaku seperti
+       `overflow-wrap: anywhere`: lebar min-content kolom menyusut
+       sampai satu karakter, sehingga tabel memampatkan kolom Email
+       lalu memecah alamat di tengah kata ("reviewer@yarsi.ac.i d").
+       `overflow-wrap: break-word` + `word-break: normal` hanya
+       memecah bila kata utuh tidak muat di kolomnya, tanpa
+       break-all; bila tetap tidak muat, tabel scroll di dalam
+       .table-responsive, bukan memecah kata. */
     .table-responsive .table {
         width: 100%;
+    }
+    .email-wrap {
+        overflow-wrap: break-word;
+        word-break: normal;
     }
 </style>
 
@@ -68,7 +81,7 @@
                                 <td>{{ ($users->firstItem() ?? 0) + $index }}</td>
                                 <td><strong>{{ $u->name }}</strong></td>
                                 <td>{{ $u->username }}</td>
-                                <td class="text-break">{{ $u->email }}</td>
+                                <td class="email-wrap">{{ $u->email }}</td>
                                 <td><span class="badge bg-primary">{{ $u->role_label ?? ucfirst($u->role) }}</span></td>
                                 <td>
                                     <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editUserModal-{{ $u->id }}">Edit</button>

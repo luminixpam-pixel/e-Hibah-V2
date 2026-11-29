@@ -343,8 +343,19 @@
                 return;
             }
 
-            fetch(`/admin/search-reviewer?q=${query}`)
-                .then(res => res.json())
+            // Endpoint pencarian reviewer: GET /admin/proposal/search-reviewer
+            // (route 'admin.proposal.search-reviewer', ProposalReviewerController@search).
+            // JANGAN pakai /admin/search-reviewer — route itu tidak ada
+            // (404) sehingga res.json() melempar dan kotak saran tidak
+            // pernah terisi (defect D1 uji regresi 29 Nov 2026).
+            fetch(`{{ route('admin.proposal.search-reviewer') }}?q=${encodeURIComponent(query)}`)
+                .then(res => {
+                    if (!res.ok) {
+                        box.classList.add('d-none');
+                        return [];
+                    }
+                    return res.json();
+                })
                 .then(data => {
                     box.innerHTML = '';
                     box.classList.remove('d-none');
@@ -366,7 +377,8 @@
                         };
                         box.appendChild(div);
                     });
-                });
+                })
+                .catch(() => box.classList.add('d-none'));
         });
     });
 

@@ -26,7 +26,17 @@
     <div class="row g-4 mb-4">
 
         <div class="col-md-4">
-            <a href="{{ route('monitoring.proposalPerluDireview') }}" class="review-stat-card stat-total">
+            {{-- Defect D7b (uji regresi 29 Nov 2026): kartu ini dulu menaut
+                 ke /proposal-perlu-direview, padahal halaman itu untuk
+                 reviewer hanya memuat tugas berstatus 'Sedang Direview'
+                 (0 saat semua tugas sudah selesai), sementara angka kartu
+                 menghitung SEMUA tugas yang ditugaskan. Tidak ada halaman
+                 khusus yang memuat semua tugas reviewer: cabang reviewer
+                 ReviewerController@index tidak ter-route (/admin/reviewer
+                 khusus admin). Satu-satunya daftar lengkap adalah
+                 "Tugas Review Saya" di dashboard ini sendiri, jadi kartu
+                 menaut ke sini. --}}
+            <a href="{{ route('dashboard.reviewer') }}" class="review-stat-card stat-total">
                 <div class="stat-icon">
                     <i class="bi bi-clipboard-check"></i>
                 </div>
@@ -52,7 +62,7 @@
         </div>
 
         <div class="col-md-4">
-            <a href="{{ route('monitoring.proposalPerluDireview') }}" class="review-stat-card stat-completed">
+            <a href="{{ route('dashboard.reviewer') }}" class="review-stat-card stat-completed">
                 <div class="stat-icon">
                     <i class="bi bi-check-circle"></i>
                 </div>

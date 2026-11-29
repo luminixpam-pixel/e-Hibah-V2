@@ -7,6 +7,7 @@ use App\Models\LaporanVersiBerkas;
 use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
@@ -157,10 +158,27 @@ class LaporanKemajuanController extends Controller
             ->get()
             ->groupBy('proposal_id');
 
+        // Tanggal "Diperbarui" per proposal (uji regresi 29 Nov 2026):
+        // waktu berkas laporan KEMAJUAN itu sendiri di storage — BUKAN
+        // updated_at proposal, yang ikut berubah setiap kali proposal
+        // disentuh (mis. saat status diverifikasi atau laporan akhir
+        // diunggah). Pola yang sama dengan $akhirDiperbarui di
+        // LaporanAkhirController@index. Bila berkas tidak ada di
+        // storage, tanggal tidak ditampilkan.
+        $kemajuanDiperbarui = [];
+        foreach ($proposals as $proposal) {
+            if ($proposal->file_laporan && Storage::disk('public')->exists($proposal->file_laporan)) {
+                $kemajuanDiperbarui[$proposal->id] = Carbon::createFromTimestamp(
+                    Storage::disk('public')->lastModified($proposal->file_laporan)
+                );
+            }
+        }
+
         return view('reviewer.laporan-kemajuan', [
             'proposals' => $proposals,
             'myProposals' => $myProposals,
             'versiPerProposal' => $versiPerProposal,
+            'kemajuanDiperbarui' => $kemajuanDiperbarui,
             'user' => $user, // Mengirim data user login untuk Profile
         ]);
     }

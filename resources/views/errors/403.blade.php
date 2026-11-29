@@ -28,7 +28,7 @@
             <div class="error-icon mb-2"><i class="bi bi-shield-lock"></i></div>
             <div class="error-code">403</div>
             <h1 class="h4 mt-3">Akses Ditolak</h1>
-            <p class="text-muted">Maaf, Anda tidak memiliki izin untuk membuka halaman ini. Akun Anda mungkin tidak memiliki role yang sesuai, atau halaman ini hanya untuk admin.</p>
+            <p class="text-muted">Maaf, Anda tidak memiliki izin untuk membuka halaman ini. {{ ($exception->getMessage() ?? '') !== '' ? $exception->getMessage() : 'Akun Anda mungkin tidak memiliki role yang sesuai.' }}</p>
             <p class="text-muted small">Bila Anda merasa ini kesalahan, hubungi admin LPPM YARSI.</p>
             <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
                 <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>

@@ -1724,7 +1724,7 @@ class ProposalController extends Controller
         // semua, pengaju hanya proposalnya sendiri, reviewer hanya
         // yang ditugaskan kepadanya.
         $proposals = $this->batasiDaftarMonitoring(
-            Proposal::whereIn('status', ['Ditolak', 'Direvisi'])
+            Proposal::whereIn('status', ['Ditolak', 'Direvisi', 'Revisi Administrasi', 'Revisi'])
         )->latest()->get();
 
         return view('proposal.proposal-direvisi', compact('proposals'));

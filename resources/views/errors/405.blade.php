@@ -32,7 +32,14 @@
             <p class="text-muted">Maaf, cara yang digunakan untuk membuka halaman ini tidak diizinkan. Halaman ini hanya menerima cara tertentu — misalnya, formulir harus dikirim lewat tombol kirim, bukan lewat tautan.</p>
             <p class="text-muted small">Bila Anda merasa ini kesalahan, hubungi admin LPPM YARSI.</p>
             <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
+                {{-- D4 (uji regresi 29 Nov 2026): sama seperti 404 — 405
+                     (MethodNotAllowedHttpException) dilempar router saat
+                     route matching, sebelum middleware grup `web`
+                     berjalan, sehingga ternary auth()->check() selalu
+                     false dan tautan selalu ke /login. Selalu ke
+                     dashboard; tamu tetap diarahkan ke /login oleh
+                     middleware auth di route /dashboard. --}}
+                <a href="{{ route('dashboard') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
                 <button type="button" class="btn btn-outline-secondary" onclick="history.back()"><i class="bi bi-arrow-left me-1"></i> Kembali</button>
             </div>
         </div>

@@ -57,8 +57,11 @@ class RoleDashboardController extends Controller
             'totalUsers' => User::count(),
             'totalProposals' => Proposal::count(),
             'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
-            'ditolak' => Proposal::where('status_pendanaan', 'Ditolak')->count(),
-            'direvisi' => Proposal::where('status_pendanaan', 'Direvisi')->count(),
+            // Kartu "Ditolak / Direvisi" harus sama dengan isi /proposal-direvisi,
+            // yang memfilter kolom `status` — bukan `status_pendanaan`
+            // (uji regresi 29 Nov 2026, D7a).
+            'ditolak' => Proposal::where('status', 'Ditolak')->count(),
+            'direvisi' => Proposal::whereIn('status', ['Direvisi', 'Revisi Administrasi', 'Revisi'])->count(),
         ];
 
         $recentLogs = ActivityLog::with('user')->latest()->take(5)->get();
@@ -94,7 +97,13 @@ class RoleDashboardController extends Controller
         $stats = [
             'total' => $myProposals->count(),
             'draft' => $myProposals->where('status', 'Draft')->count(),
-            'dikirim' => $myProposals->where('status', 'Dikirim')->count(),
+            // "Dikirim" = sudah dikirim dan masih dalam proses: bukan Draft dan
+            // belum ada keputusan akhir, baik di `status` maupun `status_pendanaan`
+            // (uji regresi 29 Nov 2026, D7c).
+            'dikirim' => $myProposals
+                ->whereNotIn('status', ['Draft', 'Disetujui', 'Ditolak', 'Direvisi'])
+                ->whereNotIn('status_pendanaan', ['Disetujui', 'Ditolak', 'Direvisi'])
+                ->count(),
             'disetujui' => $myProposals->where('status_pendanaan', 'Disetujui')->count(),
             'ditolak' => $myProposals->where('status_pendanaan', 'Ditolak')->count(),
         ];

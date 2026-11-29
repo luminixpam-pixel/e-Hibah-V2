@@ -55,8 +55,23 @@
                         @php
                             $start = Carbon::parse($event['start']);
                             $end = $event['end'] ? Carbon::parse($event['end']) : null;
+                            // Rentang bulan (uji regresi 29 Nov 2026): JANGAN
+                            // tempel bulan akhir bila sama dengan bulan awal
+                            // — "May – May", "July – July", "March – March",
+                            // "August – August" untuk rentang dalam satu
+                            // bulan. Rentang lintas tahun ditulis beserta
+                            // tahunnya ("August 2026 – July 2027"), bukan
+                            // "August – July" yang ambigu tanpa tahun.
                             $periode = $start->format('F');
-                            if($end) $periode .= ' – ' . $end->format('F');
+                            if ($end) {
+                                $bulanSama = $end->format('F') === $start->format('F')
+                                    && $end->format('Y') === $start->format('Y');
+                                if (! $bulanSama) {
+                                    $periode = $end->format('Y') !== $start->format('Y')
+                                        ? $start->format('F Y').' – '.$end->format('F Y')
+                                        : $periode.' – '.$end->format('F');
+                                }
+                            }
                             $tahun = $start->format('Y');
                             if($end && $end->format('Y') !== $tahun) $tahun .= ' – ' . $end->format('Y');
                         @endphp

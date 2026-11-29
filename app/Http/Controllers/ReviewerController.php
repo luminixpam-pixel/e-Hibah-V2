@@ -58,15 +58,35 @@ class ReviewerController extends Controller
      * ✅ ADMIN: halaman list user untuk dijadikan reviewer
      * ✅ REVIEWER: halaman list proposal yang ditugaskan
      */
-    public function index()
+    public function index(Request $request)
     {
         if (Auth::check() && Auth::user()->role === 'admin') {
-            // Pagination 20/halaman (uji ke-5 butir 10): sebelumnya
-            // User::all() memuat ratusan baris sekaligus — pola yang
-            // sama dengan /admin/users (AdminController@indexUsers).
-            $users = User::orderBy('name')->paginate(20);
+            // Pencarian SERVER-SIDE (defect D6 uji regresi 29 Nov 2026):
+            // sebelumnya kolom pencarian hanya memfilter 20 baris
+            // halaman aktif di sisi klien (JS keyup) dan ?search=
+            // diabaikan, sehingga pengguna di halaman lain tidak
+            // pernah ditemukan. Pola yang sama dengan /admin/users
+            // (AdminController@indexUsers): filter query berdasarkan
+            // nama/username/email/NIDN + paginate + withQueryString.
+            // Kolom NIP tidak ada di tabel users (hanya `nidn`, yang
+            // juga ditampilkan di kolom "NIDN / NIP"), jadi NIP tidak
+            // bisa dicari.
+            $search = trim((string) $request->input('search', ''));
 
-            return view('reviewer.pilih-reviewer', compact('users'));
+            $users = User::query()
+                ->when($search !== '', function ($query) use ($search) {
+                    $query->where(function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('nidn', 'like', "%{$search}%");
+                    });
+                })
+                ->orderBy('name')
+                ->paginate(20)
+                ->withQueryString();
+
+            return view('reviewer.pilih-reviewer', compact('users', 'search'));
         }
 
         // ✅ kalau reviewer buka menu reviewer
@@ -209,17 +229,17 @@ class ReviewerController extends Controller
         // penjaga ini, form bisa dibuka untuk proposal yang sudah
         // selesai/ditolak, lalu submit-nya lolos diam-diam.
         if ($proposal->status !== 'Sedang Direview') {
-            return back()->with('error', 'Proposal ini sudah tidak dalam tahap review.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Proposal ini sudah tidak dalam tahap review.');
         }
 
         // 🔒 Tenggat penilaian sudah lewat.
         if ($proposal->review_deadline && now()->greaterThan($proposal->review_deadline)) {
-            return back()->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
         }
 
         // 🔒 Satu reviewer hanya menilai sekali.
         if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', $userId)->exists()) {
-            return back()->with('error', 'Anda sudah mengirim review untuk proposal ini.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Anda sudah mengirim review untuk proposal ini.');
         }
 
         return view('reviewer.isi-review', compact('proposal'));
@@ -249,12 +269,12 @@ class ReviewerController extends Controller
         // 🔒 Hanya saat proposal sedang direview. Tanpa penjaga ini,
         // review bisa masuk untuk proposal Draft/Dikirim/Disetujui.
         if ($proposal->status !== 'Sedang Direview') {
-            return back()->with('error', 'Proposal ini sudah tidak dalam tahap review.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Proposal ini sudah tidak dalam tahap review.');
         }
 
         // 🔒 Tenggat penilaian sudah lewat.
         if ($proposal->review_deadline && now()->greaterThan($proposal->review_deadline)) {
-            return back()->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
         }
 
         // 🔒 Satu reviewer hanya boleh menilai sekali. Tanpa penjaga
@@ -263,7 +283,7 @@ class ReviewerController extends Controller
         // menilai, sehingga proposal jadi "Review Selesai" padahal
         // reviewer kedua belum mereview.
         if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', Auth::user()->id)->exists()) {
-            return back()->with('error', 'Anda sudah mengirim review untuk proposal ini.');
+            return redirect()->route('dashboard.reviewer')->with('error', 'Anda sudah mengirim review untuk proposal ini.');
         }
 
         // ✅ validasi

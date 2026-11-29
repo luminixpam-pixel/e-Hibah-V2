@@ -882,6 +882,12 @@ body {
                     <p>Masukkan informasi login Anda untuk melanjutkan</p>
                 </div>
 
+                @if (session('success'))
+                    <div style="margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; background: #e6f4ea; border: 1px solid #b7dfc2; color: #1d5c33; font-size: 14px;">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('login.post') }}">
                     @csrf
 

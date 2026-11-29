@@ -1825,8 +1825,14 @@ if (namaKetuaInput) {
     </div>
 </div>
 
-{{-- Scripts (bundle Bootstrap sudah dimuat di <head>, lihat atas) --}}
-<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.js'></script>
+{{-- Scripts (bundle Bootstrap sudah dimuat di <head>, lihat atas).
+     FullCalendar TIDAK lagi dimuat di sini: skrip sinkron itu menunda
+     SEMUA skrip akhir body — termasuk pengikat klik lonceng (D5, uji
+     regresi 29 Nov 2026) — sampai CDN selesai diunduh. FullCalendar
+     kini dimuat tepat sebelum @stack('scripts') di bawah; kedua
+     pemakainya (monitoring-data, admin/calendar) berjalan di
+     DOMContentLoaded/@push('scripts'), jadi tetap melihat global
+     FullCalendar. --}}
 
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
@@ -1898,7 +1904,7 @@ document.addEventListener("DOMContentLoaded",()=>{
             const res = await fetch("{{ route('notifications.deadlineCheck') }}", {
                 cache: "no-store",
                 credentials: "include",
-                headers: { "Accept": "application/json" }
+                headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" }
             });
 
             const data = await res.json();
@@ -1970,7 +1976,7 @@ document.addEventListener("DOMContentLoaded",()=>{
             const res = await fetch("{{ route('notifications.count') }}", {
                 cache: "no-store",
                 credentials: "include",
-                headers: { "Accept": "application/json" }
+                headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" }
             });
 
             if (!res.ok) {
@@ -1994,7 +2000,7 @@ document.addEventListener("DOMContentLoaded",()=>{
             const res = await fetch("{{ route('notifications.fetch') }}", {
                 cache: "no-store",
                 credentials: "include",
-                headers: { "Accept": "application/json" }
+                headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" }
             });
 
             if (!res.ok) {
@@ -2063,10 +2069,20 @@ document.addEventListener("DOMContentLoaded",()=>{
     updateNotifCount(true);
     setInterval(updateNotifCount, 30000);
 
+    // D5 (uji regresi 29 Nov 2026): klik lonceng HANYA MEMBUKA popup,
+    // tidak lagi menutupnya (toggle). Klik kedua adalah perilaku wajar
+    // saat daftar belum termuat — untuk reviewer, loadNotifications()
+    // lebih dulu menjalankan generateDeadlineNotifsForReviewer di
+    // server sehingga popup sempat tampil kosong ("Memuat
+    // notifikasi...") — dan dulu klik kedua itu MENUTUP popup,
+    // sehingga yang teramati adalah "lonceng tidak membuka popup"
+    // (LPPM/reviewer diklik 2x, admin/pengaju 1x). Penutup popup
+    // tetap: klik di luar kotak, tombol Escape, dan "Sudah dibaca
+    // semua" (tidak menutup — perilaku lama dipertahankan).
     if(notifBell) notifBell.addEventListener("click", async (e) => {
         e.preventDefault();
         if (notifPopup.style.display === "block") {
-            notifPopup.style.display = "none";
+            positionNotifBox();
             return;
         }
         notifPopup.style.display="block";
@@ -2139,6 +2155,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     window.ehibahUpdateNotifCount = updateNotifCount;
 })();
 </script>
+
+{{-- FullCalendar (lihat catatan di atas: sengaja dimuat setelah
+     handler lonceng agar klik pertama lonceng tidak menunggu CDN). --}}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.js'></script>
 
 @stack('scripts')
 

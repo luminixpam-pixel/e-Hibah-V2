@@ -93,13 +93,15 @@ test('bb2: penugasan reviewer yang sama menampilkan pesan error dan isian dipert
     $response->assertOk();
     $response->assertSee('Reviewer 1 dan 2 tidak boleh orang yang sama.');
 
-    // Isian dipertahankan (old()): kedua dropdown tetap menunjuk reviewer
-    // yang dipilih (input hidden + item aktif) dan tenggat tetap terisi.
-    // (Sejak commit cc3f7d58, <select> native diganti dropdown Bootstrap,
-    // jadi tidak ada lagi atribut `selected` di markup.)
-    $response->assertSee('name="reviewer_1" value="'.$reviewer->id.'"', false);
-    $response->assertSee('name="reviewer_2" value="'.$reviewer->id.'"', false);
-    $response->assertSee('plotting-reviewer-item active" data-value="'.$reviewer->id.'"', false);
+    // Isian dipertahankan (old()): kedua <select> tetap menunjuk reviewer
+    // yang dipilih (opsi selected) dan tenggat tetap terisi.
+    // (Perbaikan D2 uji regresi 29 Nov 2026: dropdown Bootstrap +
+    // input hidden diganti kembali <select> native — tanpa JS/CDN —
+    // jadi penanda isian yang dipertahankan adalah atribut `selected`
+    // pada <option>, bukan input hidden + item aktif.)
+    $response->assertSee('<select name="reviewer_1"', false);
+    $response->assertSee('<select name="reviewer_2"', false);
+    $response->assertSee('<option value="'.$reviewer->id.'" selected', false);
     $response->assertSee('value="'.$deadline.'"', false);
 
     expect($proposal->fresh()->status)->toBe('Lolos Administrasi');

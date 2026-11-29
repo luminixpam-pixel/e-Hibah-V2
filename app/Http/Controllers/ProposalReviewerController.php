@@ -90,9 +90,17 @@ class ProposalReviewerController extends Controller
             return response()->json([]);
         }
 
+        // Kolom `penempatan` TIDAK ADA di tabel users (defect D1 uji
+        // regresi 29 Nov 2026: select ini melempar QueryException
+        // "Unknown column 'users.penempatan'" sehingga endpoint selalu
+        // 500 dan autocomplete reviewer tidak pernah menampilkan saran).
+        // `fakultas` (string, mis. "S1 - Teknik Informatika") adalah
+        // kolom yang menyimpan nilai penempatan itu; alias sebagai
+        // `penempatan` agar bentuk respons JSON tetap sama
+        // (id, name, penempatan) seperti yang dipakai JS autocomplete.
         return User::where('role', 'reviewer')
             ->where('name', 'like', '%'.$q.'%')
             ->limit(10)
-            ->get(['id', 'name', 'penempatan']);
+            ->get(['id', 'name', 'fakultas as penempatan']);
     }
 }
