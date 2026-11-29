@@ -1923,7 +1923,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     // (Dulu ada handler "Tambah Anggota" kedua di sini (onclick, membuat
     // input dengan list ke datalist global) plus dua delegasi hapus
     // yang sama persis — semuanya dihapus: form edit punya handler
-    // tambah/hapus sendiri yang benar (list="user-list", hapus via
+    // tambah/hapus sendiri yang benar (daftar anggota, hapus via
     // .anggota-row), form create punya tambahAnggota()/hapusAnggota()
     // sendiri. Handler ganda di layout ini menambah baris ganda tiap
     // klik di halaman edit, dan delegasi hapusnya melempar TypeError
