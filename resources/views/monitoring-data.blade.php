@@ -252,7 +252,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     openPopupBtnCalendar.addEventListener("click", ()=>{
         openProposalPopup();
-        bootstrap.Modal.getInstance(document.getElementById("eventModal"))?.hide();
+        // Hardening (uji #10): tanpa Bootstrap (CDN gagal), `bootstrap`
+        // tidak terdefinisi dan baris getInstance ini melempar.
+        if (typeof bootstrap !== 'undefined') { bootstrap.Modal.getInstance(document.getElementById("eventModal"))?.hide(); }
     });
 
     closePopup.addEventListener("click", ()=>{ popup.classList.remove("active"); setTimeout(()=>popup.style.display="none",250); });
@@ -319,7 +321,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 dateText=start.toLocaleDateString("id-ID",{ weekday:"long", day:"numeric", month:"long", year:"numeric" });
             }
             document.getElementById("eventDate").innerText=dateText;
-            new bootstrap.Modal(document.getElementById("eventModal")).show();
+            // Hardening (uji #10): guard typeof bootstrap — tanpa Bootstrap
+            // (CDN gagal), baris ini melempar; judul/tanggal tetap terisi.
+            var eventModalEl = document.getElementById("eventModal");
+            if (typeof bootstrap !== 'undefined' && eventModalEl) {
+                new bootstrap.Modal(eventModalEl).show();
+            }
         }
     });
     calendar.render();

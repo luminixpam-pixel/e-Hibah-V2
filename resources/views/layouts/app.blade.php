@@ -1903,7 +1903,12 @@ document.addEventListener("DOMContentLoaded",()=>{
         const wrapper=document.createElement('div');
         wrapper.innerHTML=`<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
         alertPlaceholder.appendChild(wrapper);
-        setTimeout(()=>{const alert=bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));alert.close();},5000);
+        // Hardening (uji #10): tanpa Bootstrap (CDN gagal), baris ini melempar
+        // di dalam setTimeout 5 detik setelah load. Tanpa Bootstrap, alert
+        // tetap tampil sebagai alert biasa (tombol tutupnya tidak berfungsi).
+        if (typeof bootstrap !== 'undefined') {
+            setTimeout(()=>{const alert=bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));alert.close();},5000);
+        }
     }
     if(success) showAlert(success,'success');
     if(error) showAlert(error,'danger');
@@ -2002,7 +2007,11 @@ document.addEventListener("DOMContentLoaded",()=>{
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `<div class="alert alert-${type || 'info'} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
         holder.appendChild(wrapper);
-        setTimeout(() => { const alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert')); alert.close(); }, 5000);
+        // Hardening (uji #10): sama seperti showAlert di atas — tanpa Bootstrap,
+        // baris ini melempar di dalam setTimeout 5 detik setelah load.
+        if (typeof bootstrap !== 'undefined') {
+            setTimeout(() => { const alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert')); alert.close(); }, 5000);
+        }
     };
 
     // =========================

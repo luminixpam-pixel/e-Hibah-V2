@@ -44,8 +44,14 @@ document.addEventListener('DOMContentLoaded', function() {
             // tampilkan modal
             document.getElementById('eventTitle').innerText = 'Judul: ' + info.event.title;
             document.getElementById('eventDate').innerText = 'Tanggal: ' + info.event.start.toISOString().split('T')[0];
-            var myModal = new bootstrap.Modal(document.getElementById('eventModal'));
-            myModal.show();
+            // Hardening (uji #10): tanpa Bootstrap (CDN gagal), `new bootstrap.Modal`
+            // melempar — klik event kalender tidak boleh melempar. Judul/tanggal di
+            // atas tetap terisi; modalnya saja yang tidak terbuka.
+            var eventModalEl = document.getElementById('eventModal');
+            if (typeof bootstrap !== 'undefined' && eventModalEl) {
+                var myModal = new bootstrap.Modal(eventModalEl);
+                myModal.show();
+            }
         }
     });
     calendar.render();
