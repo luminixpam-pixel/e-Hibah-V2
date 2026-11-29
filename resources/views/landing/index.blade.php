@@ -1899,6 +1899,7 @@
                     <strong>Kontak Universitas</strong>
                     <a href="mailto:registrar@yarsi.ac.id">registrar@yarsi.ac.id</a>
                     <a href="tel:+62214206675">+62 (21) 4206675</a>
+                    <span>Kontak Universitas YARSI untuk pertanyaan seputar program hibah, sesuai arahan LPPM.</span>
                 </div>
             </div>
 

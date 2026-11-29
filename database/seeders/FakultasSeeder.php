@@ -18,6 +18,7 @@ class FakultasSeeder extends Seeder
             'Fakultas Teknologi Informasi',
             'Fakultas Psikologi',
             'Fakultas Kedokteran Gigi',
+            'Sekolah Pascasarjana',
         ];
 
         foreach ($data as $nama) {

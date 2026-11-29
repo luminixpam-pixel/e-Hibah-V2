@@ -33,8 +33,10 @@ class Fakultas extends Model
      *
      * Mengembalikan null kalau tidak terpetakan — pemanggil membiarkan
      * fakultas_id tetap null (dasbor dekan lalu menampilkan semua
-     * proposal, seperti perilaku lama). Nilai yang belum terpetakan:
-     * 'S2 - Administrasi Rumah Sakit' (fakultasnya belum dipastikan).
+     * proposal, seperti perilaku lama). Pemetaan terkonfirmasi LPPM
+     * 29 Nov 2026: 'S2 - Administrasi Rumah Sakit' (Program Studi S2 -
+     * Magister Administrasi Rumah Sakit / MARS) berada di bawah
+     * Sekolah Pascasarjana.
      * Asumsi pemetaan (mohon dikonfirmasi tim): 'Perpustakaan dan Sains
      * Informasi' dan 'Sains Biomedis' dimasukkan ke Fakultas Teknologi
      * Informasi dan Fakultas Kedokteran.
@@ -65,6 +67,12 @@ class Fakultas extends Model
             'Kenotariatan' => 'Fakultas Hukum',
             'Manajemen' => 'Fakultas Ekonomi dan Bisnis',
             'Akuntansi' => 'Fakultas Ekonomi dan Bisnis',
+            // Terkonfirmasi LPPM 29 Nov 2026: Program Studi S2 - Magister
+            // Administrasi Rumah Sakit (MARS) berada di bawah naungan
+            // Sekolah Pascasarjana. Kata kunci ini aman di posisi mana pun:
+            // tidak ada kata kunci lain yang cocok dengan string
+            // 'S2 - Administrasi Rumah Sakit'.
+            'Administrasi Rumah Sakit' => 'Sekolah Pascasarjana',
         ];
 
         foreach ($map as $keyword => $namaFakultas) {
