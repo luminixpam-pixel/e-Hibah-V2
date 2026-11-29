@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 // ⬅️ WAJIB INI
 use Illuminate\Support\Facades\Auth; // ✅ TAMBAH INI (buat notif bell)
@@ -208,6 +209,78 @@ class ReviewerController extends Controller
     }
 
     /**
+     * Kembali ke halaman asal dengan pesan error — TAPI hanya bila
+     * URL sebelumnya aman (safe-back; perbaikan 3 test gagal pasca
+     * d65e03b, 29 Nov 2026).
+     *
+     * Latar: d65e03b mengganti semua back() di isiReview/submitReview
+     * dengan redirect tetap ke dashboard reviewer untuk menutup
+     * defect D3 (previous URL teracuni /notifications/count oleh
+     * poll lonceng layout tanpa X-Requested-With, sehingga back()
+     * mendarat di JSON mentah). Redirect tetap itu merusak perilaku
+     * yang dikodifikasi test: back() harus mengembalikan reviewer
+     * ke halaman asal yang sah (/proposal, form isi-review itu
+     * sendiri). Jadi: pakai back() bila URL sebelumnya adalah
+     * halaman HTML internal yang aman, dan hanya fallback ke
+     * dashboard reviewer bila URL sebelumnya tidak aman (endpoint
+     * JSON/AJAX atau host luar).
+     */
+    private function safeBackWithError(string $message): RedirectResponse
+    {
+        if ($this->isSafeBackUrl(url()->previous())) {
+            return back()->with('error', $message);
+        }
+
+        return redirect()->route('dashboard.reviewer')->with('error', $message);
+    }
+
+    /**
+     * URL sebelumnya aman dipakai back() bila: ada, host-nya host
+     * aplikasi, dan path-nya bukan endpoint JSON/AJAX.
+     */
+    private function isSafeBackUrl(?string $url): bool
+    {
+        if (! $url) {
+            return false;
+        }
+
+        $parsed = parse_url($url);
+
+        if (! is_array($parsed)) {
+            return false;
+        }
+
+        // Host luar (open redirect) tidak boleh jadi tujuan back().
+        $host = $parsed['host'] ?? null;
+
+        if ($host !== null) {
+            $appHosts = array_filter([
+                request()->getHost(),
+                parse_url((string) config('app.url'), PHP_URL_HOST),
+            ]);
+
+            if (! in_array($host, $appHosts, true)) {
+                return false;
+            }
+        }
+
+        $path = $parsed['path'] ?? '/';
+
+        // Endpoint JSON/AJAX: seluruh /notifications/* (count, fetch,
+        // deadline-check), seluruh /api/*, dan kedua endpoint
+        // pencarian reviewer (search-reviewer, admin/reviewer/search).
+        if (str_starts_with($path, '/notifications/') || str_starts_with($path, '/api/')) {
+            return false;
+        }
+
+        if ($path === '/admin/reviewer/search' || str_ends_with($path, '/search-reviewer')) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Halaman isi review oleh reviewer
      */
     public function isiReview($id)
@@ -229,17 +302,17 @@ class ReviewerController extends Controller
         // penjaga ini, form bisa dibuka untuk proposal yang sudah
         // selesai/ditolak, lalu submit-nya lolos diam-diam.
         if ($proposal->status !== 'Sedang Direview') {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Proposal ini sudah tidak dalam tahap review.');
+            return $this->safeBackWithError('Proposal ini sudah tidak dalam tahap review.');
         }
 
         // 🔒 Tenggat penilaian sudah lewat.
         if ($proposal->review_deadline && now()->greaterThan($proposal->review_deadline)) {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
+            return $this->safeBackWithError('Tenggat penilaian proposal ini sudah lewat.');
         }
 
         // 🔒 Satu reviewer hanya menilai sekali.
         if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', $userId)->exists()) {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Anda sudah mengirim review untuk proposal ini.');
+            return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
         return view('reviewer.isi-review', compact('proposal'));
@@ -269,12 +342,12 @@ class ReviewerController extends Controller
         // 🔒 Hanya saat proposal sedang direview. Tanpa penjaga ini,
         // review bisa masuk untuk proposal Draft/Dikirim/Disetujui.
         if ($proposal->status !== 'Sedang Direview') {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Proposal ini sudah tidak dalam tahap review.');
+            return $this->safeBackWithError('Proposal ini sudah tidak dalam tahap review.');
         }
 
         // 🔒 Tenggat penilaian sudah lewat.
         if ($proposal->review_deadline && now()->greaterThan($proposal->review_deadline)) {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Tenggat penilaian proposal ini sudah lewat.');
+            return $this->safeBackWithError('Tenggat penilaian proposal ini sudah lewat.');
         }
 
         // 🔒 Satu reviewer hanya boleh menilai sekali. Tanpa penjaga
@@ -283,7 +356,7 @@ class ReviewerController extends Controller
         // menilai, sehingga proposal jadi "Review Selesai" padahal
         // reviewer kedua belum mereview.
         if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', Auth::user()->id)->exists()) {
-            return redirect()->route('dashboard.reviewer')->with('error', 'Anda sudah mengirim review untuk proposal ini.');
+            return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
         // ✅ validasi

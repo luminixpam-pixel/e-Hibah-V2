@@ -40,6 +40,7 @@
 
 use App\Models\Fakultas;
 use App\Models\Proposal;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -184,4 +185,51 @@ test('d2d3: isi-review proposal yang sudah selesai direview kembali ke dashboard
 
     $response->assertRedirect(route('dashboard.reviewer'));
     $response->assertSessionHas('error', 'Proposal ini sudah tidak dalam tahap review.');
+});
+
+test('d2d3: submit-review kedua dengan previous URL teracuni kembali ke dashboard', function () {
+    // Safe-back di submitReview (perbaikan 3 test gagal pasca
+    // d65e03b, 29 Nov 2026): bila `_previous.url` teracuni endpoint
+    // JSON (defect D3), redirect harus ke dashboard reviewer —
+    // bukan ke JSON mentah. Sebaliknya bila previous-nya halaman
+    // biasa, back() mengembalikan ke sana (dikodifikasi
+    // KeamananProposalTest, tidak diubah).
+    $pengaju = d2d3User('pengaju', ['name' => 'Dr. Andi']);
+    $reviewer = d2d3User('reviewer', ['name' => 'Sinta Maharani']);
+    $reviewer2 = d2d3User('reviewer', ['name' => 'Budi Santoso']);
+    $proposal = d2d3Proposal($pengaju, [
+        'judul' => 'Proposal submit-review D3',
+        'status' => 'Sedang Direview',
+        'review_deadline' => now()->addDays(5),
+    ]);
+    $proposal->reviewers()->sync([$reviewer->id, $reviewer2->id]);
+
+    Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer->id,
+        'nilai_1' => 4,
+        'nilai_2' => 4,
+        'nilai_3' => 4,
+        'nilai_4' => 4,
+        'nilai_5' => 4,
+        'nilai_6' => 4,
+        'nilai_7' => 4,
+        'total_score' => 400,
+    ]);
+
+    $response = $this->actingAs($reviewer)
+        ->from(route('notifications.count'))
+        ->post(route('review.simpan', $proposal->id), [
+            'nilai_1' => 5,
+            'nilai_2' => 5,
+            'nilai_3' => 5,
+            'nilai_4' => 5,
+            'nilai_5' => 5,
+            'nilai_6' => 5,
+            'nilai_7' => 5,
+        ]);
+
+    $response->assertRedirect(route('dashboard.reviewer'));
+    $response->assertSessionHas('error', 'Anda sudah mengirim review untuk proposal ini.');
+    $this->assertDatabaseCount('reviews', 1);
 });
