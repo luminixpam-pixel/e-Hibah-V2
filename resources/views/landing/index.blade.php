@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E-Hibah | Universitas YARSI</title>
-    <meta name="description" content="Portal E-Hibah Universitas YARSI untuk pengelolaan hibah penelitian dan pengabdian kepada masyarakat.">
+    <meta name="description" content="Portal E-Hibah Universitas YARSI untuk pengelolaan hibah penelitian internal.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -562,6 +562,13 @@
             margin-bottom: 17px;
         }
 
+        .scheme-card p.scheme-plafon {
+            color: var(--dark);
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
         .info-note {
             display: flex;
             align-items: flex-start;
@@ -578,7 +585,7 @@
         /* ALUR */
         .flow-grid {
             display: grid;
-            grid-template-columns: repeat(6,1fr);
+            grid-template-columns: repeat(4,1fr);
             gap: 13px;
         }
 
@@ -1218,8 +1225,8 @@
                 </h1>
 
                 <p class="hero-description">
-                    Sistem informasi terpadu pengelolaan hibah penelitian dan pengabdian
-                    kepada masyarakat Universitas YARSI. Akuntabel dari penerimaan usulan,
+                    Sistem informasi terpadu pengelolaan hibah penelitian internal
+                    Universitas YARSI. Akuntabel dari penerimaan usulan,
                     verifikasi administrasi, review bertingkat, hingga pelaporan luaran.
                 </p>
 
@@ -1247,7 +1254,7 @@
                         </div>
                         <div class="window-url">
                             <i class="bi bi-lock-fill" style="color: #16A34A; font-size: 9px;"></i>
-                            <span>e-hibah.yarsi.ac.id/portal</span>
+                            <span>Portal E-Hibah</span>
                         </div>
                     </div>
 
@@ -1272,9 +1279,9 @@
                             </div>
 
                             <div class="portal-service-item">
-                                <i class="bi bi-people"></i>
-                                <strong>Hibah Pengabdian</strong>
-                                <span>Penerapan IPTEK langsung bagi kemaslahatan masyarakat.</span>
+                                <i class="bi bi-graph-up-arrow"></i>
+                                <strong>Monitoring &amp; Evaluasi</strong>
+                                <span>Pemantauan pelaksanaan, laporan kemajuan, dan luaran.</span>
                             </div>
                         </div>
 
@@ -1315,9 +1322,8 @@
                     </div>
                     <h3>Pengajuan Proposal</h3>
                     <p>
-                        Memfasilitasi dosen dan pengusul dalam
-                        mengajukan proposal penelitian dan pengabdian
-                        kepada masyarakat.
+                        Memfasilitasi dosen dalam mengajukan
+                        proposal penelitian internal.
                     </p>
                 </div>
 
@@ -1362,43 +1368,54 @@
                 </p>
             </div>
 
+            @php
+                // Skema diambil dari tabel skemas (angka resmi LPPM 27 Nov 2026,
+                // lihat SkemaSeeder). Urutan: Kompetisi, Pembinaan, Khusus;
+                // di dalam kategori, plafon terbesar dulu. Kuota 0 berarti
+                // "Belum ditetapkan" (LPPM belum memberikan angka kuota).
+                $skemaLanding = \App\Models\Skema::orderByRaw("CASE kategori WHEN 'Kompetisi' THEN 1 WHEN 'Pembinaan' THEN 2 WHEN 'Khusus' THEN 3 ELSE 4 END")
+                    ->orderByDesc('plafon')
+                    ->get();
+            @endphp
+
             <div class="feature-grid">
 
-                <div class="scheme-card">
-                    <div class="scheme-number">A</div>
-                    <h3>Hibah Kategori A</h3>
-                    <p>
-                        Informasi ketentuan, persyaratan, dan panduan
-                        pengajuan mengikuti ketentuan resmi universitas.
-                    </p>
-                </div>
-
-                <div class="scheme-card">
-                    <div class="scheme-number">B</div>
-                    <h3>Hibah Kategori B</h3>
-                    <p>
-                        Informasi skema dan persyaratan dapat dilihat
-                        melalui pengumuman resmi program hibah.
-                    </p>
-                </div>
-
-                <div class="scheme-card">
-                    <div class="scheme-number">C</div>
-                    <h3>Hibah Kategori C</h3>
-                    <p>
-                        Pengusul dapat mempelajari ketentuan dan
-                        kelengkapan dokumen sebelum mengajukan proposal.
-                    </p>
-                </div>
+                @forelse ($skemaLanding as $skema)
+                    <div class="scheme-card">
+                        <div class="scheme-number">{{ $loop->iteration }}</div>
+                        <h3>{{ $skema->label() }}</h3>
+                        <p class="scheme-plafon">Pagu maks. Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}</p>
+                        <p>
+                            @if ($skema->kategori === 'Kompetisi')
+                                Maks. 3 orang per proposal (2 ketua + 1 anggota, atau sebaliknya).
+                            @elseif ($skema->kategori === 'Khusus')
+                                1 orang sebagai ketua (tanpa anggota).
+                            @else
+                                Jumlah anggota tidak dibatasi.
+                            @endif
+                            Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
+                        </p>
+                    </div>
+                @empty
+                    <div class="scheme-card">
+                        <div class="scheme-number">!</div>
+                        <h3>Skema belum tersedia</h3>
+                        <p>
+                            Data skema hibah belum dimuat. Silakan hubungi
+                            LPPM Universitas YARSI untuk informasi lebih lanjut.
+                        </p>
+                    </div>
+                @endforelse
 
             </div>
 
             <div class="info-note">
                 <i class="bi bi-info-circle-fill"></i>
                 <span>
-                    Detail persyaratan, pagu pendanaan, dan jadwal
-                    setiap skema mengikuti pengumuman resmi
-                    Universitas YARSI.
+                    Pagu pendanaan di atas adalah angka resmi LPPM
+                    Universitas YARSI (27 November 2026). Kuota tiap
+                    skema belum ditetapkan; jadwal mengikuti pengumuman
+                    resmi.
                 </span>
             </div>
 
@@ -1423,37 +1440,49 @@
                 <div class="flow-item">
                     <div class="flow-number">1</div>
                     <h3>Pengajuan</h3>
-                    <p>Pengusul mengirimkan proposal dan dokumen.</p>
+                    <p>Pengusul mengirimkan proposal beserta RAB.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">2</div>
-                    <h3>Verifikasi Fakultas</h3>
-                    <p>Pemeriksaan awal oleh fakultas atau unit.</p>
+                    <h3>Verifikasi Administrasi</h3>
+                    <p>Verifikator memeriksa kelengkapan berkas proposal.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">3</div>
-                    <h3>Verifikasi LPPM</h3>
-                    <p>Pemeriksaan administrasi oleh pengelola.</p>
+                    <h3>Plotting Reviewer</h3>
+                    <p>LPPM menugaskan reviewer untuk tiap proposal.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">4</div>
-                    <h3>Review</h3>
-                    <p>Penilaian proposal oleh reviewer.</p>
+                    <h3>Penilaian Reviewer</h3>
+                    <p>Reviewer menilai dan memberi rekomendasi pendanaan.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">5</div>
-                    <h3>Penetapan</h3>
-                    <p>Proses keputusan penerima hibah.</p>
+                    <h3>Keputusan Pendanaan</h3>
+                    <p>Penetapan proposal yang didanai beserta besarannya.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">6</div>
                     <h3>Pelaksanaan</h3>
-                    <p>Kontrak, monitoring, dan pelaporan hibah.</p>
+                    <p>Penelitian berjalan; laporan kemajuan, logbook, dan luaran diunggah.</p>
+                </div>
+
+                <div class="flow-item">
+                    <div class="flow-number">7</div>
+                    <h3>Laporan Akhir</h3>
+                    <p>Laporan akhir diunggah dan diverifikasi LPPM.</p>
+                </div>
+
+                <div class="flow-item">
+                    <div class="flow-number">8</div>
+                    <h3>Monitoring &amp; Evaluasi</h3>
+                    <p>Monev pelaksanaan hingga penutupan hibah.</p>
                 </div>
 
             </div>
@@ -1615,7 +1644,7 @@
                     <h3>E-Hibah YARSI</h3>
                     <p>
                         Sistem Informasi Pengelolaan Hibah
-                        Penelitian dan Pengabdian
+                        Penelitian Internal
                     </p>
                 </div>
             </div>
@@ -1633,7 +1662,7 @@
             <div class="footer-contact" id="kontak-layanan">
                 <i class="bi bi-envelope-fill"></i>
                 <div>
-                    <strong>Kontak & Layanan</strong>
+                    <strong>Kontak Universitas</strong>
                     <a href="mailto:registrar@yarsi.ac.id">registrar@yarsi.ac.id</a>
                     <a href="tel:+62214206675">+62 (21) 4206675</a>
                 </div>
@@ -1658,8 +1687,9 @@
             </p>
 
             <div class="footer-links">
-                <a href="#dokumen">Panduan</a>
-                <a href="https://www.yarsi.ac.id/" target="_blank" rel="noopener">FAQ</a>
+                <a href="#beranda">Beranda</a>
+                <a href="#informasi">Informasi Hibah</a>
+                <a href="#pengumuman">Pengumuman</a>
                 <a href="#kontak-layanan">Kontak</a>
             </div>
         </div>

@@ -1,0 +1,66 @@
+<?php
+
+use Database\Seeders\SkemaSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+test('landing menampilkan lima skema resmi dari database dengan plafon dan kuota yang benar', function () {
+    (new SkemaSeeder)->run();
+
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertSee('Kompetisi Kesehatan');
+    $response->assertSee('Kompetisi Humaniora');
+    $response->assertSee('Pembinaan Kesehatan');
+    $response->assertSee('Pembinaan Humaniora');
+    $response->assertSee('Khusus');
+    $response->assertSee('Pagu maks. Rp25.000.000');
+    $response->assertSee('Pagu maks. Rp15.000.000');
+    $response->assertSee('Pagu maks. Rp10.000.000');
+    $response->assertSee('Pagu maks. Rp50.000.000');
+    // Kuota belum ditetapkan LPPM — tampil jujur, bukan angka karangan.
+    $response->assertSee('Kuota: Belum ditetapkan');
+    // Batas tim resmi LPPM.
+    $response->assertSee('Maks. 3 orang per proposal (2 ketua + 1 anggota, atau sebaliknya).');
+    $response->assertSee('1 orang sebagai ketua (tanpa anggota).');
+    $response->assertSee('Jumlah anggota tidak dibatasi.');
+    // Tidak ada lagi kartu dummy Kategori A/B/C.
+    $response->assertDontSee('Hibah Kategori A');
+    $response->assertDontSee('Hibah Kategori B');
+    $response->assertDontSee('Hibah Kategori C');
+});
+
+test('landing menampilkan delapan langkah alur yang sesuai proses sebenarnya', function () {
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertSee('Verifikasi Administrasi');
+    $response->assertSee('Plotting Reviewer');
+    $response->assertSee('Penilaian Reviewer');
+    $response->assertSee('Keputusan Pendanaan');
+    $response->assertSee('Laporan Akhir');
+    $response->assertSee('Monitoring & Evaluasi');
+    // Tidak ada "Verifikasi Fakultas" — verifikasi dilakukan verifikator, bukan fakultas.
+    $response->assertDontSee('Verifikasi Fakultas');
+});
+
+test('landing tidak menyebut pengabdian dan tidak menampilkan domain yang belum terverifikasi', function () {
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    // Sistem E-Hibah V2 hanya memiliki skema penelitian; tidak ada
+    // data maupun fitur pengabdian di kode, seeder, atau route.
+    $response->assertDontSee('pengabdian');
+    $response->assertDontSee('Pengabdian');
+    $response->assertDontSee('e-hibah.yarsi.ac.id');
+});
+
+test('landing tanpa skema di database menampilkan pesan jujur, bukan kartu dummy', function () {
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertSee('Skema belum tersedia');
+    $response->assertDontSee('Hibah Kategori A');
+});
