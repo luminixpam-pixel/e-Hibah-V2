@@ -70,8 +70,13 @@ function f6hPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+        // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
+        // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 3300000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 900000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 600000, 'keterangan' => ''],
         ],
         'anggota' => [],
     ], $override);

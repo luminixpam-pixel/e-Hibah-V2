@@ -52,9 +52,13 @@ function skPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = [])
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+        // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
+        // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
-            ['nama_komponen' => 'ATK', 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 3300000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 900000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 600000, 'keterangan' => ''],
         ],
         'anggota' => [],
     ], $override);
@@ -152,11 +156,15 @@ test('submit lolos bila total RAB tepat sama dengan plafon resmi skema', functio
     $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
     skBuatPeriodeAktif();
 
-    // Total RAB Rp15jt = plafon Rp15jt.
+    // Total RAB Rp15jt = plafon Rp15jt, sekaligus tepat di batas
+    // per bucket (Tier 2, Tugas B): Honorarium 20%, ATK 55%,
+    // Perjalanan Dinas 15%, Publikasi 10%.
     $response = $this->actingAs($user)->post(route('proposal.store'), skPayloadSubmit($skema, $fakultas, [
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 14000000, 'keterangan' => ''],
-            ['nama_komponen' => 'ATK', 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 3000000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 8250000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 2250000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 1500000, 'keterangan' => ''],
         ],
     ]));
 

@@ -313,6 +313,11 @@
                         <i class="bi bi-exclamation-triangle"></i>
                         <span id="rabPlafonWarningText"></span>
                     </div>
+
+                    <div id="rabBatasWarning" class="proposal-rab-warning" style="display: none;">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span id="rabBatasWarningText"></span>
+                    </div>
                 </div>
 
             </div>
@@ -576,18 +581,97 @@ document.getElementById('proposalFile').addEventListener('change', function() {
 
 const SKEMA_INFO = {
     @foreach ($list_skema as $s)
+        @php $trackSkema = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
         {{ $s->id }}: {
             plafon: {{ $s->plafon }},
             kategori: @json($s->label()),
             maksTim: {{ $s->maksUkuranTim() ?? 'null' }},
             deskripsi: @json($s->deskripsi),
             syarat: @json($s->syarat),
+            track: @json($trackSkema),
+            batas: @json(\App\Models\Setting::batasRab($trackSkema)),
         },
     @endforeach
 };
 
 function formatRupiah(n) {
     return 'Rp ' + new Intl.NumberFormat('id-ID').format(n);
+}
+
+/* Bucket komponen RAB menurut aturan track skema terpilih
+   (Setting::batasRab). Komponen kustom/tidak dikenal masuk bucket
+   fallback — cermin Setting::kategoriKomponenRab(). */
+function bucketKomponenRab(nama, batas) {
+    for (var i = 0; i < batas.aturan.length; i++) {
+        if (batas.aturan[i].komponen.indexOf(nama) !== -1) {
+            return batas.aturan[i].bucket;
+        }
+    }
+
+    return batas.bucketFallback;
+}
+
+function formatPersenRab(bagian, total) {
+    if (!total) {
+        return '0%';
+    }
+
+    var p = Math.round(bagian * 1000 / total) / 10;
+
+    return String(p).replace('.', ',') + '%';
+}
+
+/* Pelanggaran batas per bucket (maks/min + sub-batas) untuk baris
+   RAB saat ini. Mengembalikan daftar pesan Bahasa Indonesia. */
+function pelanggaranBatasRab(info, total) {
+    var pelanggaran = [];
+
+    if (!info || !info.batas || total <= 0) {
+        return pelanggaran;
+    }
+
+    var perBucket = {};
+    var perKomponen = {};
+
+    document.querySelectorAll('.proposal-rab-row').forEach(function(row) {
+        var namaInput = row.querySelector('.rab-nama');
+        var jumlahInput = row.querySelector('.rab-jumlah');
+        var nama = namaInput ? namaInput.value.trim() : '';
+        var jumlah = jumlahInput ? parseFloat(jumlahInput.value) || 0 : 0;
+
+        if (!nama || jumlah <= 0) {
+            return;
+        }
+
+        var bucket = bucketKomponenRab(nama, info.batas);
+        perBucket[bucket] = (perBucket[bucket] || 0) + jumlah;
+        perKomponen[nama] = (perKomponen[nama] || 0) + jumlah;
+    });
+
+    info.batas.aturan.forEach(function(aturan) {
+        var jumlahBucket = perBucket[aturan.bucket] || 0;
+
+        if (aturan.maks !== undefined && jumlahBucket * 100 > aturan.maks * total) {
+            pelanggaran.push(aturan.label + ' melebihi batas ' + aturan.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+        }
+
+        if (aturan.subBatas) {
+            var jumlahSub = 0;
+            aturan.subBatas.komponen.forEach(function(nama) {
+                jumlahSub += perKomponen[nama] || 0;
+            });
+
+            if (jumlahSub * 100 > aturan.subBatas.maks * total) {
+                pelanggaran.push(aturan.subBatas.label + ' melebihi batas ' + aturan.subBatas.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahSub, total) + ').');
+            }
+        }
+
+        if (aturan.min !== undefined && jumlahBucket * 100 < aturan.min * total) {
+            pelanggaran.push(aturan.label + ' minimal ' + aturan.min + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+        }
+    });
+
+    return pelanggaran;
 }
 
 function skemaTerpilih() {
@@ -627,16 +711,30 @@ function hitungTotalRab() {
     var info = skemaTerpilih();
     var warning = document.getElementById('rabPlafonWarning');
     var submitBtn = document.getElementById('submitButton');
+    var plafonLanggar = info && info.plafon > 0 && total > info.plafon;
 
-    if (info && info.plafon > 0 && total > info.plafon) {
+    if (plafonLanggar) {
         document.getElementById('rabPlafonWarningText').textContent =
             'Total RAB melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + '). Kurangi komponen biaya sebelum mengajukan.';
         warning.style.display = 'flex';
-        submitBtn.disabled = true;
     } else {
         warning.style.display = 'none';
-        submitBtn.disabled = false;
     }
+
+    /* Peringatan live batas per bucket (Tier 2, Tugas B): cermin
+       pola plafon di atas — hanya tombol kirim yang di-disable,
+       tombol Simpan Draft tidak pernah diblokir JS ini. */
+    var batasWarning = document.getElementById('rabBatasWarning');
+    var pelanggaran = pelanggaranBatasRab(info, total);
+
+    if (pelanggaran.length > 0) {
+        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join(' ');
+        batasWarning.style.display = 'flex';
+    } else {
+        batasWarning.style.display = 'none';
+    }
+
+    submitBtn.disabled = plafonLanggar || pelanggaran.length > 0;
 
     return total;
 }

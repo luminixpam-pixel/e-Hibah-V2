@@ -306,14 +306,20 @@ test('ka15: submit dengan jumlah 1e5 menyimpan 100000 di item RAB dan biaya prop
 
     $response = $this->actingAs($pengaju)
         ->post(route('proposal.store'), kapPayloadSubmit($skema, [
+            // Total Rp500rb tepat di batas per bucket (Tier 2,
+            // Tugas B): Honorarium 20%, ATK 55%, Perjalanan 15%,
+            // Publikasi 10% — nilai '1e5' yang diuji tetap Rp100rb.
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => '1e5', 'keterangan' => ''],
+                ['nama_komponen' => 'ATK', 'jumlah' => 275000, 'keterangan' => ''],
+                ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 75000, 'keterangan' => ''],
+                ['nama_komponen' => 'Publikasi', 'jumlah' => 50000, 'keterangan' => ''],
             ],
         ]));
 
     $response->assertSessionHas('success');
     $proposal = Proposal::firstOrFail();
-    expect((int) $proposal->biaya)->toBe(100000)
+    expect((int) $proposal->biaya)->toBe(500000)
         ->and((float) $proposal->rabItems()->first()->jumlah)->toBe(100000.0);
 });
 
@@ -325,20 +331,29 @@ test('ka15: submit dengan jumlah 1.000.000 dan Rp 1.500.000 menyimpan nilai penu
 
     $this->actingAs($pengaju)
         ->post(route('proposal.store'), kapPayloadSubmit($skema, [
+            // Total Rp5jt tepat di batas per bucket (Tier 2, Tugas B):
+            // Honorarium 20%, ATK 55%, Perjalanan 15%, Publikasi 10%.
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => '1.000.000', 'keterangan' => ''],
+                ['nama_komponen' => 'ATK', 'jumlah' => 2750000, 'keterangan' => ''],
+                ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 750000, 'keterangan' => ''],
+                ['nama_komponen' => 'Publikasi', 'jumlah' => 500000, 'keterangan' => ''],
             ],
         ]))->assertSessionHas('success');
-    expect((int) Proposal::firstOrFail()->biaya)->toBe(1000000);
+    expect((int) Proposal::firstOrFail()->biaya)->toBe(5000000);
 
     $pengaju2 = kapUser('pengaju', ['name' => 'Dr. Citra']);
     $this->actingAs($pengaju2)
         ->post(route('proposal.store'), kapPayloadSubmit($skema, [
+            // Total Rp7,5jt tepat di batas per bucket (Tier 2, Tugas B).
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => 'Rp 1.500.000', 'keterangan' => ''],
+                ['nama_komponen' => 'ATK', 'jumlah' => 4125000, 'keterangan' => ''],
+                ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 1125000, 'keterangan' => ''],
+                ['nama_komponen' => 'Publikasi', 'jumlah' => 750000, 'keterangan' => ''],
             ],
         ]))->assertSessionHas('success');
-    expect((int) Proposal::where('user_id', $pengaju2->id)->firstOrFail()->biaya)->toBe(1500000);
+    expect((int) Proposal::where('user_id', $pengaju2->id)->firstOrFail()->biaya)->toBe(7500000);
 });
 
 test('ka15: submit dengan jumlah 1,5 juta ditolak validasi', function () {

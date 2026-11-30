@@ -46,9 +46,13 @@ function f6cPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+        // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
+        // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
-            ['nama_komponen' => 'ATK', 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 3300000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 900000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 600000, 'keterangan' => ''],
         ],
         'anggota' => [],
     ], $override);
@@ -170,8 +174,14 @@ test('submit proposal dengan komponen RAB kustom lolos validasi', function () {
     Setting::create(['key' => 'rab_komponen_kustom', 'value' => '["Sewa Lab"]']);
 
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), f6cPayloadSubmit($skema, $fakultas, [
+        // Sewa Lab (kustom) masuk bucket penelitian; total Rp10jt
+        // dengan bucket penelitian 55% tepat di batas (Tier 2, Tugas B).
         'rab' => [
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 2000000, 'keterangan' => ''],
             ['nama_komponen' => 'Sewa Lab', 'jumlah' => 2000000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 3500000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 1500000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 1000000, 'keterangan' => ''],
         ],
     ]));
 

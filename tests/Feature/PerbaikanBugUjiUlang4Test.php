@@ -70,9 +70,13 @@ function pu4PayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+        // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
+        // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
-            ['nama_komponen' => 'ATK', 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 3300000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 900000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 600000, 'keterangan' => ''],
         ],
         'anggota' => [],
     ], $override);
@@ -364,8 +368,13 @@ test('pu4: baris RAB kosong diabaikan saat submit', function () {
     $fakultas = pu4Fakultas();
 
     $payload = pu4PayloadSubmit($skema, $fakultas, [
+        // Total Rp5jt tepat di batas per bucket (Tier 2, Tugas B):
+        // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
         'rab' => [
-            ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'ATK', 'jumlah' => 2750000, 'keterangan' => ''],
+            ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 750000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'jumlah' => 500000, 'keterangan' => ''],
             ['nama_komponen' => '', 'jumlah' => '', 'keterangan' => ''],
         ],
     ]);
@@ -375,7 +384,7 @@ test('pu4: baris RAB kosong diabaikan saat submit', function () {
     $response->assertRedirect(route('proposal.index'));
     $proposal = Proposal::first();
     expect($proposal->status)->toBe('Dikirim');
-    expect($proposal->rabItems()->count())->toBe(1);
+    expect($proposal->rabItems()->count())->toBe(4);
     expect($proposal->biaya)->toBe(5000000);
 });
 

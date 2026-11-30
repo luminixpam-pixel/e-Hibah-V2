@@ -569,6 +569,28 @@ class ProposalController extends Controller
     }
 
     /**
+     * Normalisasi baris RAB menjadi daftar nama + jumlah rupiah bulat
+     * untuk cek batas per bucket (Setting::cekBatasRab). Dipakai
+     * store()/update() dari input form (jumlah masih bisa berbentuk
+     * '1e5' / '1.000.000' — sudah dinormalisasi ParseJumlah).
+     *
+     * @param  array<int, array{nama_komponen?: string, jumlah?: mixed}>  $rabInput
+     * @return array<int, array{nama_komponen: string, jumlah: int}>
+     */
+    private function itemsRabUntukCekBatas(array $rabInput): array
+    {
+        $items = [];
+        foreach ($rabInput as $item) {
+            $items[] = [
+                'nama_komponen' => trim((string) ($item['nama_komponen'] ?? '')),
+                'jumlah' => (int) round(ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
      * Simpan ulang item RAB dari input form. Mengembalikan total RAB.
      */
     private function saveRabItems(Proposal $proposal, array $rabInput): float
@@ -913,6 +935,22 @@ class ProposalController extends Controller
             );
         }
 
+        // Batas per bucket RAB (Tier 2, Tugas B): hanya saat submit,
+        // draft dibebaskan — selaras dengan cek plafon di atas.
+        // Denominator persentase adalah total RAB proposal sendiri.
+        if (! $isDraft && $skema) {
+            $errorRab = Setting::cekBatasRab(
+                $this->itemsRabUntukCekBatas((array) $request->input('rab', [])),
+                Setting::trackSkema($skema)
+            );
+            if ($errorRab) {
+                return $this->sertakanFileTersimpan(
+                    redirect()->back()->withInput()->with('error', $errorRab),
+                    $filePathAwal
+                );
+            }
+        }
+
         try {
             $proposal = DB::transaction(function () use ($request, $user, $isDraft, $skema, $anggotaResolved, $rabTotal, $filePathAwal) {
                 // Berkas sudah disimpan di awal request (bug #5); bila
@@ -1163,6 +1201,22 @@ class ProposalController extends Controller
             );
         }
 
+        // Batas per bucket RAB (Tier 2, Tugas B): hanya saat kirim
+        // pengajuan, draft dibebaskan — selaras dengan cek plafon
+        // di atas. Denominator persentase adalah total RAB sendiri.
+        if ($kirimPengajuan && $hasRab && $skema) {
+            $errorRab = Setting::cekBatasRab(
+                $this->itemsRabUntukCekBatas($rabInput),
+                Setting::trackSkema($skema)
+            );
+            if ($errorRab) {
+                return $this->sertakanFileTersimpan(
+                    redirect()->back()->withInput()->with('error', $errorRab),
+                    $filePathBaru
+                );
+            }
+        }
+
         DB::transaction(function () use ($request, $proposal, $user, $kirimPengajuan, $skema, $anggotaResolved, $rabInput, $rabTotal, $hasRab, $filePathBaru) {
             // Handle File: berkas baru sudah disimpan di awal request
             // (bug #5); bila tidak ada unggahan baru, pakai berkas dari
@@ -1286,6 +1340,19 @@ class ProposalController extends Controller
 
         if ($proposal->skema->plafon > 0 && (float) $proposal->biaya > (float) $proposal->skema->plafon) {
             return back()->with('error', 'Total RAB Rp '.number_format((float) $proposal->biaya, 0, ',', '.').' melebihi plafon skema '.$proposal->skema->label().' (Rp '.number_format((float) $proposal->skema->plafon, 0, ',', '.').').');
+        }
+
+        // Batas per bucket RAB (Tier 2, Tugas B): dihitung dari item
+        // RAB tersimpan. Bila proposal tidak punya item RAB, tidak
+        // ada yang bisa dipetakan ke bucket sehingga cek dilewati.
+        if ($proposal->rabItems()->exists()) {
+            $errorRab = Setting::cekBatasRab(
+                $proposal->rabItems()->get(['nama_komponen', 'jumlah'])->toArray(),
+                Setting::trackSkema($proposal->skema)
+            );
+            if ($errorRab) {
+                return back()->with('error', $errorRab);
+            }
         }
 
         // Kunci baris proposal selama pengiriman dan periksa ulang
