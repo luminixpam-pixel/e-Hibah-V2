@@ -4,7 +4,7 @@
 
 @section('content')
 <h4>Ubah Rubrik — {{ $rubrik->nama }}</h4>
-<p class="text-muted small">Track rubrik tidak bisa diubah (tetap 3 track: penelitian, khusus, pkm). Total bobot kriteria aktif harus 100. Perubahan tidak memengaruhi review yang sudah tersimpan — review lama memakai snapshot rubrik saat submit.</p>
+<p class="text-muted small">Track rubrik tidak bisa diubah. Total bobot kriteria aktif harus 100. Perubahan tidak memengaruhi review yang sudah tersimpan — review lama memakai snapshot rubrik saat submit.</p>
 
 @if($errors->any())
     <div class="alert alert-danger">

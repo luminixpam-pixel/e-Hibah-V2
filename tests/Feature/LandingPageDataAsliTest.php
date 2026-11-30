@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\AdminDocument;
+use App\Models\User;
 use Database\Seeders\SkemaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -145,4 +148,70 @@ test('popup detail skema tampil di atas navbar', function () {
     expect($navbar[1] ?? null)->not->toBeNull();
     expect($modal[1] ?? null)->not->toBeNull();
     expect((int) $modal[1])->toBeGreaterThan((int) $navbar[1]);
+});
+
+test('landing menampilkan tombol Unduh Panduan untuk dokumen visible dan menyembunyikan yang non-visible', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $visible = AdminDocument::create([
+        'judul' => 'Panduan Penelitian Edisi II',
+        'file_path' => 'admin_docs/panduan-penelitian.pdf',
+        'uploaded_by' => $admin->id,
+        'is_visible' => true,
+    ]);
+    AdminDocument::create([
+        'judul' => 'Draf Internal Disembunyikan',
+        'file_path' => 'admin_docs/draf-internal.pdf',
+        'uploaded_by' => $admin->id,
+        'is_visible' => false,
+    ]);
+
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertSee('Unduh Panduan Hibah');
+    $response->assertSee('Panduan Penelitian Edisi II');
+    $response->assertSee(route('dokumen.download', $visible->id));
+    $response->assertDontSee('Draf Internal Disembunyikan');
+});
+
+test('landing menyembunyikan seksi panduan bila belum ada dokumen visible', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    AdminDocument::create([
+        'judul' => 'Draf Internal Disembunyikan',
+        'file_path' => 'admin_docs/draf-internal.pdf',
+        'uploaded_by' => $admin->id,
+        'is_visible' => false,
+    ]);
+
+    $response = $this->get(route('landing'));
+
+    $response->assertOk();
+    $response->assertDontSee('Unduh Panduan Hibah');
+    $response->assertDontSee('Draf Internal Disembunyikan');
+});
+
+test('guest bisa mengunduh dokumen panduan yang visible dan ditolak untuk yang non-visible', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('admin_docs/panduan-penelitian.pdf', 'isi-pdf-palsu');
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $visible = AdminDocument::create([
+        'judul' => 'Panduan Penelitian Edisi II',
+        'file_path' => 'admin_docs/panduan-penelitian.pdf',
+        'uploaded_by' => $admin->id,
+        'is_visible' => true,
+    ]);
+    $hidden = AdminDocument::create([
+        'judul' => 'Draf Internal Disembunyikan',
+        'file_path' => 'admin_docs/panduan-penelitian.pdf',
+        'uploaded_by' => $admin->id,
+        'is_visible' => false,
+    ]);
+
+    // Guest (tanpa login) — route unduh bersifat publik.
+    $this->get(route('dokumen.download', $visible->id))->assertDownload('Panduan Penelitian Edisi II.pdf');
+    $this->get(route('dokumen.download', $hidden->id))->assertForbidden();
 });

@@ -7,10 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Rubrik penilaian (Tier 2, 30 Nov 2026): satu baris per track
- * ('penelitian', 'khusus', 'pkm'). Kriteria + bobot tinggal di
+ * Rubrik penilaian (Tier 2, 30 Nov 2026): satu baris per track.
+ * Track memakai nama kategori skema huruf kecil ('penelitian',
+ * 'khusus', 'pkm', ...). Kriteria + bobot tinggal di
  * rubrik_kriterias dan dikelola superadmin (role admin) lewat
  * RubrikController — bukan lagi konstanta di ReviewerController.
+ * Rubrik baru bisa dibuat admin dari UI (tanpa ubah kode) dan
+ * langsung dipakai proposal berkategori itu — lihat untukProposal().
  *
  * Rumus total (satu rumus untuk semua track, atas kriteria AKTIF
  * saja): total = round( Σ (skor_i / skor_maks) × bobot_i × skala/100 ).
@@ -70,21 +73,30 @@ class Rubrik extends Model
     }
 
     /**
-     * Rubrik untuk sebuah proposal, dari kategori skemanya: skema
-     * 'Khusus' → rubrik khusus, 'PkM' → rubrik pkm, selain itu →
-     * rubrik penelitian. Null bila rubrik track itu belum di-seed
-     * atau tidak aktif.
+     * Rubrik untuk sebuah proposal, dari kategori skemanya.
+     *
+     * Track memakai nama kategori skema huruf kecil: skema
+     * 'Khusus' → rubrik 'khusus', 'PkM' → 'pkm', 'Kompetisi' →
+     * 'kompetisi', dst. Rubrik baru yang dibuat admin untuk suatu
+     * kategori langsung dipakai proposal berkategori itu, tanpa
+     * ubah kode. Bila kategori itu belum punya rubrik sendiri,
+     * dipakai rubrik 'penelitian' (fallback). Null bila rubrik
+     * yang dicari belum di-seed atau sedang nonaktif.
      */
     public static function untukProposal(Proposal $proposal): ?self
     {
         $kategori = $proposal->skema?->kategori;
 
-        $track = match ($kategori) {
-            'Khusus' => 'khusus',
-            'PkM' => 'pkm',
-            default => 'penelitian',
-        };
+        if ($kategori) {
+            $rubrik = self::where('track', mb_strtolower($kategori))
+                ->where('aktif', true)
+                ->first();
 
-        return self::where('track', $track)->where('aktif', true)->first();
+            if ($rubrik) {
+                return $rubrik;
+            }
+        }
+
+        return self::where('track', 'penelitian')->where('aktif', true)->first();
     }
 }

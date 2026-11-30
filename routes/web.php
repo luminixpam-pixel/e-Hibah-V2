@@ -79,6 +79,12 @@ use Illuminate\Support\Facades\Route;
 // Halaman utama / Landing Page E-Hibah
 Route::view('/', 'landing.index')->name('landing');
 
+// Unduh dokumen panduan — PUBLIK (tanpa login) supaya tombol
+// "Unduh Panduan" di landing page bisa dipakai guest. Dokumen yang
+// tidak visible tetap 403 untuk non-admin (dicek di controller);
+// halaman daftar /dokumen sendiri tetap butuh login (di grup auth).
+Route::get('/dokumen/download/{id}', [AdminDocumentController::class, 'download'])->name('dokumen.download');
+
 // Login
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -223,9 +229,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/monev-penilaian/{proposal}', [MonevPenilaianController::class, 'store'])
         ->middleware('role:lppm')->name('monev-penilaian.store');
 
-    // Dokumen (lihat & unduh — semua role yang login)
+    // Dokumen (lihat & unduh — semua role yang login). Route unduh
+    // sendiri bersifat publik (di atas, untuk tombol landing) —
+    // di sini hanya tersisa daftar + preview yang butuh login.
     Route::get('/dokumen', [AdminDocumentController::class, 'index'])->name('dokumen.index');
-    Route::get('/dokumen/download/{id}', [AdminDocumentController::class, 'download'])->name('dokumen.download');
     Route::get('/dokumen/preview/{id}', [AdminDocumentController::class, 'preview'])->name('dokumen.preview');
 
     // Dokumen resmi — unduh (Fase 6, story 8)
@@ -362,12 +369,19 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::post('/admin/reviewer/{user}/remove', 'removeReviewer')->name('admin.reviewer.remove');
     });
 
-    // Rubrik penilaian (Tier 2, 30 Nov 2026) — dikelola superadmin
-    // (role admin). Tidak ada create/delete: track tetap 3
-    // (penelitian, khusus, pkm).
+    // Rubrik penilaian (Tier 2, 30 Nov 2026; dilengkapi 30 Nov 2026:
+    // tambah rubrik, toggle aktif, hapus kriteria/rubrik) — dikelola
+    // superadmin (role admin). Rubrik 'penelitian' adalah fallback
+    // untuk semua proposal yang belum punya rubrik track sendiri
+    // (lihat Rubrik::untukProposal()).
     Route::get('/admin/rubrik', [RubrikController::class, 'index'])->name('admin.rubrik.index');
+    Route::get('/admin/rubrik/create', [RubrikController::class, 'create'])->name('admin.rubrik.create');
+    Route::post('/admin/rubrik', [RubrikController::class, 'store'])->name('admin.rubrik.store');
     Route::get('/admin/rubrik/{rubrik}/edit', [RubrikController::class, 'edit'])->name('admin.rubrik.edit');
     Route::put('/admin/rubrik/{rubrik}', [RubrikController::class, 'update'])->name('admin.rubrik.update');
+    Route::patch('/admin/rubrik/{rubrik}/toggle', [RubrikController::class, 'toggle'])->name('admin.rubrik.toggle');
+    Route::delete('/admin/rubrik/{rubrik}', [RubrikController::class, 'destroy'])->name('admin.rubrik.destroy');
+    Route::delete('/admin/rubrik/kriteria/{kriteria}', [RubrikController::class, 'destroyKriteria'])->name('admin.rubrik.kriteria.destroy');
 
     // Dokumen Management (upload, toggle, hapus)
     Route::get('/admin/dokumen', [AdminDocumentController::class, 'index'])->name('admin.dokumen.index');

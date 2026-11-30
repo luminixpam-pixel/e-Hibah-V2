@@ -109,8 +109,11 @@ class AdminDocumentController extends Controller
     {
         $doc = AdminDocument::findOrFail($id);
 
-        // Keamanan: Cegah user biasa unduh file yang sedang disembunyikan via URL
-        if (Auth::user()->role !== 'admin' && ! $doc->is_visible) {
+        // Keamanan: Cegah user biasa unduh file yang sedang disembunyikan via URL.
+        // Route ini publik (tombol landing) — guest diperlakukan seperti
+        // user biasa: dokumen visible boleh diunduh, yang tidak visible
+        // 403. Auth::user() bisa null untuk guest — cek dulu.
+        if (! $doc->is_visible && ! (Auth::check() && Auth::user()->role === 'admin')) {
             abort(403);
         }
 
@@ -132,8 +135,9 @@ class AdminDocumentController extends Controller
     {
         $doc = AdminDocument::findOrFail($id);
 
-        // Keamanan: Cegah user biasa melihat file yang sedang disembunyikan via URL
-        if (Auth::user()->role !== 'admin' && ! $doc->is_visible) {
+        // Keamanan: Cegah user biasa melihat file yang sedang disembunyikan via URL.
+        // Sama seperti download(): Auth::user() bisa null — cek dulu.
+        if (! $doc->is_visible && ! (Auth::check() && Auth::user()->role === 'admin')) {
             abort(403);
         }
 

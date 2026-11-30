@@ -500,6 +500,46 @@
             box-shadow: 0 5px 18px rgba(6,78,43,.04);
         }
 
+        /* Kartu dokumen panduan di landing — mirip feature-card,
+           tanpa perilaku klik kartu skema (tanpa modal detail). */
+        .doc-card {
+            padding: 28px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            box-shadow: 0 5px 18px rgba(6,78,43,.04);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .doc-card h3 {
+            font-size: 17px;
+            margin: 12px 0 8px;
+        }
+
+        .doc-card p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .doc-card .btn-primary {
+            margin-top: auto;
+            align-self: flex-start;
+        }
+
+        .doc-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #E0E7FF;
+            color: #3730A3;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
         .feature-card:hover,
         .scheme-card:hover,
         .announcement-card:hover {
@@ -1698,6 +1738,44 @@
 
         </div>
     </section>
+
+    <!-- DOKUMEN & PANDUAN -->
+    @php
+        // Dokumen panduan dari AdminDocument — hanya yang visible.
+        // Daftar dari database, tanpa hardcode nama file: begitu
+        // admin mengunggah PDF panduan lewat /admin/dokumen, dokumen
+        // langsung muncul di sini. Bila belum ada dokumen visible,
+        // seksi disembunyikan seluruhnya (tanpa tombol mati).
+        $dokumenPanduan = \App\Models\AdminDocument::where('is_visible', true)->latest()->get();
+    @endphp
+
+    @if ($dokumenPanduan->isNotEmpty())
+    <section class="section" id="dokumen-panduan">
+        <div class="container">
+
+            <div class="section-heading">
+                <span class="mini-title">Dokumen & Pedoman</span>
+                <h2>Unduh Panduan Hibah</h2>
+                <p>
+                    Panduan pelaksanaan, petunjuk teknis, dan dokumen
+                    resmi program hibah Universitas YARSI.
+                </p>
+            </div>
+
+            <div class="feature-grid">
+                @foreach ($dokumenPanduan as $doc)
+                <div class="doc-card">
+                    <span class="doc-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+                    <h3>{{ $doc->judul }}</h3>
+                    <p>Diunggah {{ $doc->created_at->translatedFormat('d F Y') }}.</p>
+                    <a href="{{ route('dokumen.download', $doc->id) }}" class="btn-primary"><i class="bi bi-download"></i> Unduh Panduan</a>
+                </div>
+                @endforeach
+            </div>
+
+        </div>
+    </section>
+    @endif
 
     <!-- ALUR PENGAJUAN -->
     <section class="section" id="alur">
