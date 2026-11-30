@@ -196,6 +196,26 @@
                                         </button>
                                     </label>
 
+                                    {{-- Daftar nama komponen RAB yang diizinkan,
+                                         dikelompokkan per bucket beserta batasnya
+                                         (T4 uji manual regresi #12): dirender
+                                         server dari Setting::batasRab() untuk
+                                         track skema pertama di dropdown; JS
+                                         renderDaftarKomponenRab() memperbaruinya
+                                         dari SKEMA_INFO[skema].batas saat skema
+                                         diganti. --}}
+                                    @php
+                                        $trackRabAwal = \App\Models\Setting::trackDariKategori($list_skema->first()?->kategori ?? '');
+                                        $batasRabAwal = \App\Models\Setting::batasRab($trackRabAwal);
+                                    @endphp
+                                    <div id="daftarKomponenRab" class="small mb-3">
+                                        <div class="fw-bold mb-1">Nama komponen yang diizinkan</div>
+                                        @foreach ($batasRabAwal['aturan'] as $aturan)
+                                            <div class="text-muted">{{ $aturan['label'] }} ({{ isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%' }}): {{ implode(', ', $aturan['komponen']) }}</div>
+                                        @endforeach
+                                        <div class="text-muted">Komponen kustom dari Setelan masuk bucket {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                                    </div>
+
                                     @php
                                         $rabRows = old('rab', $proposal->rabItems->toArray());
                                         if (empty($rabRows)) $rabRows = [['nama_komponen' => '', 'jumlah' => '', 'keterangan' => '']];
@@ -420,6 +440,49 @@ document.addEventListener('DOMContentLoaded', function() {
         return String(p).replace('.', ',') + '%';
     }
 
+    /* Label bucket + batas untuk satu nama komponen RAB (T4 uji manual
+       regresi #12): "Publikasi — Luaran (maks 10%)". Dipakai sebagai
+       sub-teks saran autocomplete. Komponen kustom/tidak dikenal masuk
+       bucket fallback. */
+    function labelBucketRab(nama) {
+        var info = skemaTerpilih();
+        if (!info || !info.batas) {
+            return null;
+        }
+        var bucket = bucketKomponenRab(nama, info.batas);
+        for (var i = 0; i < info.batas.aturan.length; i++) {
+            var aturan = info.batas.aturan[i];
+            if (aturan.bucket === bucket) {
+                var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+                return nama + ' — ' + aturan.label + ' (' + batas + ')';
+            }
+        }
+        return null;
+    }
+
+    /* Daftar nama komponen per bucket (T4): dirender ulang dari
+       SKEMA_INFO[skema].batas saat skema diganti — sumber yang sama
+       dengan peringatan live batas RAB. */
+    function renderDaftarKomponenRab(info) {
+        var wadah = document.getElementById('daftarKomponenRab');
+        if (!wadah || !info || !info.batas) {
+            return;
+        }
+        var html = '<div class="fw-bold mb-1">Nama komponen yang diizinkan</div>';
+        info.batas.aturan.forEach(function (aturan) {
+            var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+            html += '<div class="text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
+        });
+        html += '<div class="text-muted">Komponen kustom dari Setelan masuk bucket ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+        wadah.innerHTML = html;
+    }
+
+    function escapeHtml(teks) {
+        return String(teks).replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+
     /* Pelanggaran batas per bucket (maks/min + sub-batas) untuk baris
        RAB saat ini. Mengembalikan daftar pesan Bahasa Indonesia. */
     function pelanggaranBatasRab(info, total) {
@@ -497,6 +560,9 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('skemaDeskripsi').textContent = info.deskripsi || '';
         document.getElementById('skemaSyarat').textContent = info.syarat ? 'Syarat: ' + info.syarat : '';
         box.style.display = 'block';
+        /* Daftar nama komponen per bucket ikut diperbarui ke track skema
+           terpilih (T4). */
+        renderDaftarKomponenRab(info);
         /* Seksi PkM hanya tampil bila skema terpilih ber-track pkm
            (Tier 2, Tugas C). */
         var seksiPkm = document.getElementById('seksiPkm');
@@ -719,7 +785,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return nama.toLowerCase().indexOf(query) !== -1;
         });
         isiKotakSaran(box, cocok.map(function (nama) {
-            return { nama: nama, sub: null, nilai: nama };
+            return { nama: nama, sub: labelBucketRab(nama), nilai: nama };
         }), function (item) {
             input.value = item.nilai;
             box.classList.add('d-none');

@@ -439,6 +439,28 @@
                         </span>
                     </div>
 
+                    {{-- Daftar nama komponen RAB yang diizinkan, dikelompokkan
+                         per bucket beserta batasnya (T4 uji manual regresi
+                         #12): dirender server dari Setting::batasRab()
+                         untuk track skema pertama di dropdown; JS
+                         renderDaftarKomponenRab() memperbaruinya dari
+                         SKEMA_INFO[skema].batas saat skema diganti —
+                         satu sumber kebenaran yang sama dengan
+                         peringatan live batas RAB. Komponen kustom
+                         (ditambah admin di Setelan) masuk bucket
+                         fallback (Penelitian / Lainnya untuk PkM). --}}
+                    @php
+                        $trackRabAwal = \App\Models\Setting::trackDariKategori($list_skema->first()?->kategori ?? '');
+                        $batasRabAwal = \App\Models\Setting::batasRab($trackRabAwal);
+                    @endphp
+                    <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
+                        <div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>
+                        @foreach ($batasRabAwal['aturan'] as $aturan)
+                            <div class="small text-muted">{{ $aturan['label'] }} ({{ isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%' }}): {{ implode(', ', $aturan['komponen']) }}</div>
+                        @endforeach
+                        <div class="small text-muted">Komponen kustom dari Setelan masuk bucket {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                    </div>
+
                     <div id="rab-wrap">
 
                         @php
@@ -802,6 +824,49 @@ function bucketKomponenRab(nama, batas) {
     return batas.bucketFallback;
 }
 
+/* Label bucket + batas untuk satu nama komponen RAB (T4 uji manual
+   regresi #12): "Publikasi — Luaran (maks 10%)". Dipakai sebagai
+   sub-teks saran autocomplete. Komponen kustom/tidak dikenal masuk
+   bucket fallback. */
+function labelBucketRab(nama) {
+    var info = skemaTerpilih();
+    if (!info || !info.batas) {
+        return null;
+    }
+    var bucket = bucketKomponenRab(nama, info.batas);
+    for (var i = 0; i < info.batas.aturan.length; i++) {
+        var aturan = info.batas.aturan[i];
+        if (aturan.bucket === bucket) {
+            var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+            return nama + ' — ' + aturan.label + ' (' + batas + ')';
+        }
+    }
+    return null;
+}
+
+/* Daftar nama komponen per bucket (T4): dirender ulang dari
+   SKEMA_INFO[skema].batas saat skema diganti — sumber yang sama
+   dengan peringatan live batas RAB. */
+function renderDaftarKomponenRab(info) {
+    var wadah = document.getElementById('daftarKomponenRab');
+    if (!wadah || !info || !info.batas) {
+        return;
+    }
+    var html = '<div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>';
+    info.batas.aturan.forEach(function (aturan) {
+        var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+        html += '<div class="small text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
+    });
+    html += '<div class="small text-muted">Komponen kustom dari Setelan masuk bucket ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+    wadah.innerHTML = html;
+}
+
+function escapeHtml(teks) {
+    return String(teks).replace(/[&<>"']/g, function (c) {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+}
+
 function formatPersenRab(bagian, total) {
     if (!total) {
         return '0%';
@@ -891,6 +956,10 @@ function updateSkemaInfo() {
     document.getElementById('skemaDeskripsi').textContent = info.deskripsi || '';
     document.getElementById('skemaSyarat').textContent = info.syarat ? 'Syarat: ' + info.syarat : '';
     box.style.display = 'block';
+
+    /* Daftar nama komponen per bucket ikut diperbarui ke track skema
+       terpilih (T4). */
+    renderDaftarKomponenRab(info);
 
     /* Seksi PkM hanya tampil bila skema terpilih ber-track pkm
        (Tier 2, Tugas C). */
@@ -1077,7 +1146,7 @@ document.getElementById('anggota-wrap').addEventListener('input', function (e) {
         .catch(function () { box.classList.add('d-none'); });
 });
 
-/* Nama komponen RAB: daftarnya tetap (9 bawaan + kustom dari setelan),
+/* Nama komponen RAB: daftarnya tetap (14 bawaan + kustom dari setelan),
    jadi difilter lokal dari DAFTAR_KOMPONEN_RAB — tanpa fetch. Cocokkan
    substring tanpa peduli huruf besar/kecil ("honor" → "Honorarium").
    focusin menampilkan semua pilihan supaya nama yang diizinkan bisa
@@ -1089,7 +1158,7 @@ function saranRab(input) {
         return nama.toLowerCase().indexOf(query) !== -1;
     });
     isiKotakSaran(box, cocok.map(function (nama) {
-        return { nama: nama, sub: null, nilai: nama };
+        return { nama: nama, sub: labelBucketRab(nama), nilai: nama };
     }), function (item) {
         input.value = item.nilai;
         box.classList.add('d-none');

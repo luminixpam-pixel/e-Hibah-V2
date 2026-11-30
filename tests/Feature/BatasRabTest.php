@@ -492,3 +492,40 @@ test('rab: pkm ditolak bila biaya lainnya melebihi 5%', function () {
     expect(Setting::cekBatasRab($rab, 'pkm'))
         ->toBe('Biaya Lainnya melebihi batas 5% dari total RAB (saat ini 10%).');
 });
+
+// --- Daftar nama komponen RAB di form (T4 uji manual regresi #12) ---
+
+test('rab: halaman create menampilkan daftar nama komponen RAB per bucket dengan batasnya', function () {
+    brbPeriodeAktif();
+    $user = brbUser('pengaju');
+    brbSkema();
+
+    $response = $this->actingAs($user)->get(route('proposal.create'));
+
+    $response->assertOk();
+    $response->assertSee('Nama komponen yang diizinkan');
+    // Pemetaan server (Setting::batasRab, track penelitian): Publikasi
+    // → Luaran (bukan Penelitian seperti tertulis di laporan uji),
+    // Pelatihan dan Pemberdayaan → Penelitian.
+    $response->assertSee('Publikasi');
+    $response->assertSee('Luaran (maks 10%)');
+    $response->assertSee('Pelatihan dan Pemberdayaan');
+    $response->assertSee('Penelitian (maks 55%)');
+    $response->assertSee('Honorarium');
+    $response->assertSee('Honorarium (maks 20%)');
+    $response->assertSee('Perjalanan Dinas (maks 15%)');
+});
+
+test('rab: halaman edit menampilkan daftar nama komponen RAB yang sama', function () {
+    brbPeriodeAktif();
+    $user = brbUser('pengaju');
+    $skema = brbSkema();
+    $draft = brbProposalDraft($user, $skema);
+
+    $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
+
+    $response->assertOk();
+    $response->assertSee('Nama komponen yang diizinkan');
+    $response->assertSee('Luaran (maks 10%)');
+    $response->assertSee('Penelitian (maks 55%)');
+});
