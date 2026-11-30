@@ -115,9 +115,12 @@ class ProposalController extends Controller
      * hanya proposalnya sendiri — sebagai ketua, atau sebagai anggota
      * tim yang status konfirmasinya Menunggu/Diterima (selaras dengan
      * dapatMengaksesProposal); reviewer hanya proposal yang ditugaskan
-     * kepadanya. Halaman yang murni antrean kerja staf (perluDireview,
-     * proposalSedangDireview, daftarReview) tidak memakai helper ini —
-     * pengaju ditolak 403 di sana.
+     * kepadanya, ATAU yang diikutinya sebagai anggota tim
+     * (Menunggu/Diterima) — keanggotaan dicek lewat proposal_members,
+     * bukan lewat role (T3 uji manual regresi #12). Halaman yang murni
+     * antrean kerja staf (perluDireview, proposalSedangDireview,
+     * daftarReview) tidak memakai helper ini — pengaju ditolak 403
+     * di sana.
      */
     private function batasiDaftarMonitoring($query)
     {
@@ -137,8 +140,13 @@ class ProposalController extends Controller
             });
         }
 
-        return $query->whereHas('reviewers', function ($q) use ($user) {
-            $q->where('proposal_reviewers.reviewer_id', $user->id);
+        return $query->where(function ($q) use ($user) {
+            $q->whereHas('reviewers', function ($r) use ($user) {
+                $r->where('proposal_reviewers.reviewer_id', $user->id);
+            })->orWhereHas('members', function ($m) use ($user) {
+                $m->where('user_id', $user->id)
+                    ->whereIn('status_konfirmasi', ['Menunggu', 'Diterima']);
+            });
         });
     }
 
@@ -1085,7 +1093,12 @@ class ProposalController extends Controller
             ->whereYear('created_at', $tahun);
 
         if ($role === 'pengaju' || $role === 'reviewer') {
-            $query->where('user_id', $user->id);
+            // T3 uji manual regresi #12: samakan dengan
+            // batasiDaftarMonitoring() — pengaju/reviewer melihat
+            // proposal yang diketuai, yang ditugaskan (reviewer), DAN
+            // yang diikuti sebagai anggota tim, bukan hanya yang
+            // diketuai.
+            $query = $this->batasiDaftarMonitoring($query);
         } elseif ($role === 'dekan' && $user->fakultas_id) {
             // F11: samakan dengan dashboard dekan
             // (RoleDashboardController::dekan): dekan hanya melihat

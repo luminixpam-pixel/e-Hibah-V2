@@ -85,5 +85,9 @@
         @endforelse
     </div></div>
 
+    {{-- Proposal yang diikuti sebagai anggota tim (T3 uji manual
+         regresi #12) — partial bersama semua dashboard peran. --}}
+    @include('dashboard._proposal-diikuti')
+
 </div>
 @endsection

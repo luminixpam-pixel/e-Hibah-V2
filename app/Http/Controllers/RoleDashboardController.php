@@ -38,6 +38,25 @@ use Illuminate\Support\Facades\DB;
 class RoleDashboardController extends Controller
 {
     /**
+     * Proposal yang diikuti user sebagai anggota tim (T3 uji manual
+     * regresi #12): keanggotaan dicek lewat proposal_members, bukan
+     * lewat role — jadi anggota tim ber-role apa pun (reviewer,
+     * verifikator, lppm, dekan, kepala_lppm, admin) melihat proposal
+     * yang diikutinya di dashboardnya sendiri. Hanya yang statusnya
+     * Menunggu/Diterima; yang Ditolak sudah bukan anggota tim lagi.
+     * Proposal sendiri tidak masuk sini (sudah ada di daftar
+     * masing-masing dashboard).
+     */
+    private function proposalDiikutiUntuk(User $user): \Illuminate\Database\Eloquent\Collection
+    {
+        return Proposal::with(['skema', 'members' => fn ($q) => $q->where('user_id', $user->id)])
+            ->where('user_id', '!=', $user->id)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id)->whereIn('status_konfirmasi', ['Menunggu', 'Diterima']))
+            ->latest()
+            ->get();
+    }
+
+    /**
      * GET /dashboard
      * Arahkan ke dashboard sesuai role user yang login.
      */
@@ -66,9 +85,10 @@ class RoleDashboardController extends Controller
 
         $recentLogs = ActivityLog::with('user')->latest()->take(5)->get();
         $recentUsers = User::latest()->take(5)->get();
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
 
         return view('dashboard.admin', array_merge(
-            compact('user', 'recentLogs', 'recentUsers'),
+            compact('user', 'recentLogs', 'recentUsers', 'proposalDiikuti'),
             $stats
         ));
     }
@@ -88,11 +108,7 @@ class RoleDashboardController extends Controller
         // statusnya Menunggu/Diterima; yang Ditolak sudah bukan anggota
         // tim lagi. Proposal sendiri tidak masuk sini (sudah ada di
         // "Proposal Saya" di atas).
-        $proposalDiikuti = Proposal::with(['skema', 'members' => fn ($q) => $q->where('user_id', $user->id)])
-            ->where('user_id', '!=', $user->id)
-            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id)->whereIn('status_konfirmasi', ['Menunggu', 'Diterima']))
-            ->latest()
-            ->get();
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
 
         $stats = [
             'total' => $myProposals->count(),
@@ -164,8 +180,12 @@ class RoleDashboardController extends Controller
             'selesai' => $reviewedIds->count(),
         ];
 
+        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
+        // regresi #12) — reviewer bisa diundang ke tim proposal lain.
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
+
         return view('dashboard.reviewer', array_merge(
-            compact('user', 'tugasReview'),
+            compact('user', 'tugasReview', 'proposalDiikuti'),
             $stats
         ));
     }
@@ -185,8 +205,12 @@ class RoleDashboardController extends Controller
             'revisi' => Proposal::where('status', 'Revisi Administrasi')->count(),
         ];
 
+        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
+        // regresi #12).
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
+
         return view('dashboard.verifikator', array_merge(
-            compact('user', 'antrean'),
+            compact('user', 'antrean', 'proposalDiikuti'),
             $stats
         ));
     }
@@ -219,8 +243,12 @@ class RoleDashboardController extends Controller
             ->take(10)
             ->get();
 
+        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
+        // regresi #12).
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
+
         return view('dashboard.lppm', array_merge(
-            compact('user', 'siapPlotting', 'pantauReview'),
+            compact('user', 'siapPlotting', 'pantauReview', 'proposalDiikuti'),
             $stats
         ));
     }
@@ -252,8 +280,12 @@ class RoleDashboardController extends Controller
         $laporanAkhir = (clone $base)->whereNotNull('file_laporan_akhir')
             ->with('user')->latest()->take(10)->get();
 
+        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
+        // regresi #12).
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
+
         return view('dashboard.dekan', array_merge(
-            compact('user', 'proposals', 'laporanAkhir'),
+            compact('user', 'proposals', 'laporanAkhir', 'proposalDiikuti'),
             $stats
         ));
     }
@@ -323,8 +355,12 @@ class RoleDashboardController extends Controller
             $analitikPeriode[] = $row;
         }
 
+        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
+        // regresi #12).
+        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
+
         return view('dashboard.kepala-lppm', array_merge(
-            compact('user', 'siapDiputuskan', 'riwayatKeputusan', 'analitikPeriode', 'analitikStatus'),
+            compact('user', 'siapDiputuskan', 'riwayatKeputusan', 'analitikPeriode', 'analitikStatus', 'proposalDiikuti'),
             $stats
         ));
     }
