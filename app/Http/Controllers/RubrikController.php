@@ -234,7 +234,11 @@ class RubrikController extends Controller
      * dihapus, form review proposal penelitian tidak bisa dinilai.
      * (2) Rubrik yang masih dirujuk review tidak bisa dihapus —
      * meski snapshot menjaga tampilan review lama, penghapusan
-     * memutus jejak rubrik_id dan tidak bisa dibatalkan.
+     * memutus jejak rubrik_id dan tidak bisa dibatalkan. Jejak
+     * dicek di dua tempat (T1 uji manual regresi #12): kolom
+     * rubrik_id DAN rubrik_snapshot->rubrik_id — review lama
+     * pra-rubrik yang rubrik_id-nya masih NULL (sebelum backfill
+     * 2026_11_30_120000) tetap tertangkap lewat snapshotnya.
      * Untuk kedua kasus: nonaktifkan saja rubriknya.
      */
     public function destroy(Rubrik $rubrik)
@@ -243,7 +247,10 @@ class RubrikController extends Controller
             return back()->with('error', 'Rubrik penelitian tidak bisa dihapus — rubrik ini adalah rubrik bawaan (fallback) untuk semua proposal yang belum punya rubrik track sendiri. Nonaktifkan saja bila perlu.');
         }
 
-        if (Review::where('rubrik_id', $rubrik->id)->exists()) {
+        $dirujukReview = Review::where('rubrik_id', $rubrik->id)->exists()
+            || Review::where('rubrik_snapshot->rubrik_id', $rubrik->id)->exists();
+
+        if ($dirujukReview) {
             return back()->with('error', 'Rubrik ini tidak bisa dihapus karena masih ada review yang merujuknya. Nonaktifkan saja bila rubrik sudah tidak dipakai.');
         }
 

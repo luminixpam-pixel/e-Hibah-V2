@@ -341,3 +341,62 @@ test('rk: review lama tetap memakai snapshot setelah rubrik diubah dan kriteria 
         ->and(array_column($penilaian['kriteria'], 'bobot'))->toBe([15.0, 40.0, 30.0, 15.0])
         ->and(array_column($penilaian['kriteria'], 'nama'))->toBe(['Rekam Jejak', 'Urgensi', 'Metode', 'Referensi']);
 });
+
+// --- Hapus rubrik yang dirujuk review LAMA (T1 uji manual regresi #12) ---
+
+test('rk: hapus rubrik yang dirujuk review lama lewat snapshot ditolak meski rubrik_id NULL', function () {
+    $admin = rkUser('admin');
+    $pengaju = rkUser('pengaju', ['name' => 'Dr. Andi']);
+    $reviewer = rkUser('reviewer', ['name' => 'Sinta']);
+    $proposal = rkProposal($pengaju, rkSkema(['kategori' => 'Khusus']));
+    rkSubmitReview($reviewer, $proposal, 'khusus', [5, 5, 5, 4]);
+
+    $rubrik = Rubrik::where('track', 'khusus')->firstOrFail();
+    $review = Review::where('proposal_id', $proposal->id)->firstOrFail();
+
+    // Simulasi review lama pra-rubrik: rubrik_id belum ter-backfill,
+    // tapi snapshot-nya masih menyebut rubrik ini.
+    expect($review->rubrik_snapshot['rubrik_id'])->toBe($rubrik->id);
+    $review->update(['rubrik_id' => null]);
+    expect(Review::where('rubrik_id', $rubrik->id)->exists())->toBeFalse();
+
+    $this->actingAs($admin)->delete(route('admin.rubrik.destroy', $rubrik))
+        ->assertSessionHas('error');
+    $this->assertDatabaseHas('rubriks', ['track' => 'khusus']);
+});
+
+test('rk: migrasi backfill mengisi rubrik_id review lama dari kategori skema proposal', function () {
+    $admin = rkUser('admin');
+    $pengaju = rkUser('pengaju', ['name' => 'Dr. Andi']);
+    $reviewer = rkUser('reviewer', ['name' => 'Sinta']);
+    $proposal = rkProposal($pengaju, rkSkema(['kategori' => 'Khusus']));
+
+    // Review lama pra-rubrik: tanpa rubrik_id maupun snapshot.
+    $review = Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer->id,
+        'nilai_1' => 5,
+        'nilai_2' => 5,
+        'nilai_3' => 5,
+        'nilai_4' => 4,
+        'nilai_5' => 5,
+        'nilai_6' => 5,
+        'nilai_7' => 5,
+        'total_score' => 455,
+        'catatan' => 'Bagus.',
+    ]);
+    expect($review->rubrik_id)->toBeNull();
+
+    // Migrasi sudah jalan sekali saat RefreshDatabase (no-op di tabel
+    // kosong); panggil lagi setelah review lama dibuat — idempotent.
+    $migrasi = require database_path('migrations/2026_11_30_120000_backfill_rubrik_id_on_reviews.php');
+    $migrasi->up();
+
+    $rubrik = Rubrik::where('track', 'khusus')->firstOrFail();
+    expect($review->fresh()->rubrik_id)->toBe($rubrik->id);
+
+    // Setelah ter-backfill, guard hapus melihat jejaknya.
+    $this->actingAs($admin)->delete(route('admin.rubrik.destroy', $rubrik))
+        ->assertSessionHas('error');
+    $this->assertDatabaseHas('rubriks', ['track' => 'khusus']);
+});
