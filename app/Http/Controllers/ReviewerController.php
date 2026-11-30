@@ -306,8 +306,8 @@ class ReviewerController extends Controller
 
     /**
      * Kembali ke halaman asal dengan pesan error — TAPI hanya bila
-     * URL sebelumnya aman (safe-back; perbaikan 3 test gagal pasca
-     * d65e03b, 29 Nov 2026).
+     * URL sebelumnya BENAR-BENAR ADA dan aman (safe-back; perbaikan
+     * 3 test gagal pasca d65e03b, 29 Nov 2026).
      *
      * Latar: d65e03b mengganti semua back() di isiReview/submitReview
      * dengan redirect tetap ke dashboard reviewer untuk menutup
@@ -318,16 +318,48 @@ class ReviewerController extends Controller
      * ke halaman asal yang sah (/proposal, form isi-review itu
      * sendiri). Jadi: pakai back() bila URL sebelumnya adalah
      * halaman HTML internal yang aman, dan hanya fallback ke
-     * dashboard reviewer bila URL sebelumnya tidak aman (endpoint
-     * JSON/AJAX atau host luar).
+     * dashboard reviewer bila URL sebelumnya tidak ada atau tidak
+     * aman (endpoint JSON/AJAX atau host luar).
+     *
+     * JANGAN putuskan dari url()->previous() langsung: bila tidak
+     * ada previous URL (tanpa header Referer dan tanpa
+     * `_previous.url` di session — mis. reviewer membuka URL form
+     * langsung di tab baru, atau request non-GET sebelumnya seperti
+     * PATCH toggle yang tidak mengisi `_previous.url`), method itu
+     * mengarang '/' (root aplikasi) sebagai fallback, dan '/' lolos
+     * isSafeBackUrl() sehingga back() mendarat di landing, bukan di
+     * dashboard reviewer (kegagalan rk 30 Nov 2026).
      */
     private function safeBackWithError(string $message): RedirectResponse
     {
-        if ($this->isSafeBackUrl(url()->previous())) {
+        $previous = $this->previousUrl();
+
+        if ($previous !== null && $this->isSafeBackUrl($previous)) {
             return back()->with('error', $message);
         }
 
         return redirect()->route('dashboard.reviewer')->with('error', $message);
+    }
+
+    /**
+     * URL sebelumnya yang BENAR-BENAR ada — header Referer, atau
+     * session `_previous.url` — atau null bila tidak ada.
+     *
+     * Dipakai safeBackWithError() agar back() hanya dipanggil bila
+     * ada halaman asal yang nyata; tanpa ini, url()->previous()
+     * mengarang '/' dan back() mendarat di landing.
+     */
+    private function previousUrl(): ?string
+    {
+        $referrer = request()->headers->get('referer');
+
+        if (is_string($referrer) && $referrer !== '') {
+            return $referrer;
+        }
+
+        $fromSession = session()->get('_previous.url');
+
+        return is_string($fromSession) && $fromSession !== '' ? $fromSession : null;
     }
 
     /**
