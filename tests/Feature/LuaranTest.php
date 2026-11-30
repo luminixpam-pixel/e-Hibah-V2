@@ -227,8 +227,12 @@ test('validasi tambah luaran gagal bila jenis atau status tidak valid', function
     $pengaju = f5luarBuatPengaju();
     $proposal = f5luarBuatProposalDisetujui($pengaju, f5luarBuatSkema());
 
+    // 'Video' sempat dipakai di sini sebagai contoh jenis tidak dikenal,
+    // tapi sejak 44f9ec8 (PkM) 'Video' adalah jenis luaran yang sah
+    // (Luaran::JENIS — luaran audiovisual wajib PkM). 'Podcast' belum
+    // ada di daftar, jadi tetap contoh yang tidak dikenal.
     $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
-        'jenis' => 'Video',
+        'jenis' => 'Podcast',
         'judul' => 'Jenis tidak dikenal.',
         'status' => 'Draft',
     ])->assertSessionHasErrors('jenis');
