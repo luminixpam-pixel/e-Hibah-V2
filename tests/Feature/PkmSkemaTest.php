@@ -525,19 +525,34 @@ test('pkm: tombol Kirim menolak draft PkM yang field-nya belum lengkap', functio
     expect($draft->fresh()->status)->toBe('Draft');
 });
 
-// --- Dropdown form create difilter periode ---
+// --- Dropdown form create: skema PkM tampil dengan penanda DRAF ---
 
-test('pkm: dropdown skema di form create difilter track periode', function () {
+test('pkm: skema PkM muncul di form create dengan penanda DRAF saat periode penelitian, submit tetap ditolak gate', function () {
     pkmPeriode('penelitian');
     $user = pkmUser('pengaju');
-    pkmSkema();
+    $skema = pkmSkema();
     pkmSkemaPenelitian();
+    $fakultas = pkmFakultas();
 
     $response = $this->actingAs($user)->get(route('proposal.create'));
 
     $response->assertOk();
     $response->assertSee('Pembinaan Kesehatan');
-    $response->assertDontSee('PkM – Jalur Fakultas/Sekolah Pascasarjana');
+    // Perubahan perilaku yang disengaja (T2 uji manual regresi #12):
+    // sebelumnya skema PkM dibuang dari dropdown saat periode
+    // penelitian, sehingga form PkM (9 field) tidak pernah terjangkau
+    // dan draf PkM tidak bisa dibuat dari form. Kini PkM tetap tampil
+    // dengan penanda DRAF agar draf PkM bisa disimpan; gate submit
+    // tidak berubah (lihat di bawah).
+    $response->assertSee('PkM – Jalur Fakultas/Sekolah Pascasarjana');
+    $response->assertSee('(DRAF — belum dibuka)');
+
+    // Submit PkM tetap ditolak gate track periode.
+    Storage::fake('public');
+    $response = $this->actingAs($user)->post(route('proposal.store'), pkmPayloadSubmit($skema, $fakultas));
+
+    $response->assertSessionHas('error', 'Skema PkM belum dibuka pada periode ini.');
+    expect(Proposal::count())->toBe(0);
 });
 
 // --- Review PkM (rubrik Tugas A) ---

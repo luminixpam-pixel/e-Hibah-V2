@@ -95,8 +95,9 @@
                                 <select name="skema_id" id="skema_id" class="form-control border-0 bg-light p-3" style="border-radius: 12px;">
                                     <option value="">Pilih Skema...</option>
                                     @foreach($list_skema as $s)
+                                        @php $trackSkemaOpsi = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
                                         <option value="{{ $s->id }}" {{ old('skema_id', $proposal->skema_id) == $s->id ? 'selected' : '' }}>
-                                            {{ $s->label() }} — Plafon Rp {{ number_format($s->plafon, 0, ',', '.') }}
+                                            {{ $s->label() }} — Plafon Rp {{ number_format($s->plafon, 0, ',', '.') }}@if ($trackSkemaOpsi === 'pkm' && ($periodeAktif ?? null) && $periodeAktif->track !== 'semua' && $periodeAktif->track !== 'pkm'){{ ' (DRAF — belum dibuka)' }}@endif
                                         </option>
                                     @endforeach
                                 </select>

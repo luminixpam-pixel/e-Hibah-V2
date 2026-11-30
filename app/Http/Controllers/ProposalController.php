@@ -984,16 +984,20 @@ class ProposalController extends Controller
         }
 
         $list_fakultas = \App\Models\Fakultas::all();
-        // Dropdown skema difilter ke track yang diizinkan periode
-        // aktif (Tier 2, Tugas C): periode 'penelitian' hanya
-        // menampilkan skema penelitian/Khusus, periode 'pkm' hanya
-        // skema PkM, periode 'semua' menampilkan semuanya.
+        // Dropdown skema: skema PkM SELALU ditampilkan (T2 uji manual
+        // regresi #12) — dengan penanda DRAF di blade bila periode
+        // aktif belum membukanya — supaya ke-9 field PkM tampil saat
+        // dipilih (JS updateSkemaInfo) dan draf PkM bisa disimpan.
+        // Gate submit (cekTrackPeriode di store/update/submit) TIDAK
+        // dilonggarkan: kirim PkM saat periode penelitian tetap
+        // ditolak. Periode 'pkm'/'semua' tidak berubah perilakunya.
         $periodeAktif = $this->activePeriod();
         $list_skema = \App\Models\Skema::orderBy('kategori')->orderBy('bidang')->get();
 
         if ($periodeAktif && $periodeAktif->track !== 'semua') {
             $list_skema = $list_skema->filter(
                 fn ($s) => Setting::trackDariKategori($s->kategori) === $periodeAktif->track
+                    || Setting::trackDariKategori($s->kategori) === 'pkm'
             )->values();
         }
         $all_dosen = \App\Models\User::whereIn('role', ['pengaju', 'reviewer'])
@@ -1006,7 +1010,7 @@ class ProposalController extends Controller
         // (bug #6): tampil di form, bukan hanya spanduk statis.
         $peringatanTanggungan = $this->peringatanTanggungan(auth()->user());
 
-        return view('proposal.create', compact('list_fakultas', 'list_skema', 'all_dosen', 'daftarKomponenRab', 'peringatanTanggungan'));
+        return view('proposal.create', compact('list_fakultas', 'list_skema', 'all_dosen', 'daftarKomponenRab', 'peringatanTanggungan', 'periodeAktif'));
     }
 
     /**
@@ -1367,13 +1371,16 @@ class ProposalController extends Controller
         // Dropdown skema difilter ke track periode aktif (Tier 2,
         // Tugas C) — sama seperti create(), tetapi skema proposal ini
         // sendiri selalu ditampilkan agar tetap bisa disimpan walau
-        // track-nya kini tidak lagi dibuka periode aktif.
+        // track-nya kini tidak lagi dibuka periode aktif. Skema PkM
+        // juga selalu ditampilkan (T2 uji manual regresi #12),
+        // dengan penanda DRAF di blade bila periode belum membukanya.
         $list_skema = Skema::orderBy('kategori')->orderBy('bidang')->get();
         $periodeAktif = $this->activePeriod();
         if ($periodeAktif && $periodeAktif->track !== 'semua') {
             $list_skema = $list_skema->filter(
                 fn ($s) => (int) $s->id === (int) $proposal->skema_id
                     || Setting::trackDariKategori($s->kategori) === $periodeAktif->track
+                    || Setting::trackDariKategori($s->kategori) === 'pkm'
             )->values();
         }
         // Pilihan nama komponen RAB: bawaan + kustom dari settings
@@ -1399,7 +1406,7 @@ class ProposalController extends Controller
             : null;
 
         // 4. Kirim semua variabel ke view
-        return view('proposal.edit-proposal', compact('proposal', 'users', 'list_skema', 'daftarKomponenRab', 'peringatanTanggungan'));
+        return view('proposal.edit-proposal', compact('proposal', 'users', 'list_skema', 'daftarKomponenRab', 'peringatanTanggungan', 'periodeAktif'));
     }
 
     /**
