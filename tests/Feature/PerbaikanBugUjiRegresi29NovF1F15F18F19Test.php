@@ -4,27 +4,29 @@
 //
 // F1 — Total Nilai review. Keputusan skala: 0–500 DIPERTAHANKAN.
 // Alasan (terbukti dari kode, bukan tebakan):
-// - Backend submitReview menghitung sendiri round(raw/190*500) dari
-//   komponen dan menyimpannya — form tidak mengirim total, jadi angka
-//   413 untuk nilai 4,5,4,4,4,4,4 memang mengikuti rumus itu, dan
-//   skor tersimpan 400/450/453 hanya mungkin pada skala 0–500
-//   (jumlah mentah maks Σ bobot×5 = 190).
+// - Backend submitReview menghitung sendiri dari rubrik database
+//   (Rubrik::hitungTotal: round(Σ (skor/skor_maks) × bobot × skala/100))
+//   dan menyimpannya — form tidak mengirim total, jadi angka 440
+//   untuk nilai 4,5,4,4 memang mengikuti rumus itu (rubrik penelitian:
+//   Rekam Jejak 15, Urgensi 40, Metode 30, Referensi 15).
 // - Rentang kategori di form dan klasifikasi di hasil-review memakai
 //   skala 0–500 (401–500 Baik Sekali dst.), dan header tabel
-//   hasil-review menulis "TOTAL NILAI AKHIR (NORMALISASI 0-500)".
-// Yang diperbaiki: bobot + rumus kini satu sumber
-// (ReviewerController::BOBOT_PENILAIAN / ::hitungTotalNilai, dipakai
-// isiReview dan submitReview; JS form hanya tampilan), rentang
-// kategori di form menutup celah 91–100 ("Sangat Kurang: 0–100"),
-// dan rumus normalisasi ditulis eksplisit di form.
+//   hasil-review menulis "TOTAL NILAI AKHIR (SKALA 0-500)".
+// Yang diperbaiki (Tier 2, 30 Nov 2026): bobot + rumus kini dari
+// rubrik di database (RubrikSeeder), bukan konstanta
+// ReviewerController::BOBOT_PENILAIAN; rentang kategori di form
+// menutup celah 91–100 ("Sangat Kurang: 0–100"), dan rumus
+// ditulis eksplisit di form.
 // Helper berprefix f1r* agar tidak bentrok dengan file test lain.
 
 use App\Http\Controllers\ReviewerController;
 use App\Models\Fakultas;
 use App\Models\Proposal;
 use App\Models\Review;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -52,6 +54,9 @@ function f1rFakultas(): Fakultas
 
 function f1rProposal(User $pengaju, array $attrs = []): Proposal
 {
+    // Form isi-review butuh rubrik dari database.
+    (new RubrikSeeder)->run();
+
     return Proposal::create(array_merge([
         'user_id' => $pengaju->id,
         'judul' => 'Proposal uji F1/F15/F18/F19',
@@ -64,22 +69,25 @@ function f1rProposal(User $pengaju, array $attrs = []): Proposal
     ], $attrs));
 }
 
-function f1rPayloadReview(array $attrs = []): array
+function f1rPayloadReview(array $attrs = [], array $skor = [4, 5, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 5,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-    ], $attrs);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $attrs);
 }
 
 // --- F1: total tersimpan ---
 
-test('f1: submit review nilai 4,5,4,4,4,4,4 menyimpan total 413 pada skala 0-500', function () {
+test('f1: submit review nilai 4,5,4,4 menyimpan total 440 pada skala 0-500', function () {
     $pengaju = f1rUser('pengaju', ['name' => 'Dr. Andi']);
     $reviewer = f1rUser('reviewer', ['name' => 'Sinta']);
     $proposal = f1rProposal($pengaju);
@@ -88,21 +96,25 @@ test('f1: submit review nilai 4,5,4,4,4,4,4 menyimpan total 413 pada skala 0-500
     $response = $this->actingAs($reviewer)
         ->post(route('review.simpan', $proposal->id), f1rPayloadReview());
 
-    $response->assertSessionHas('success', 'Review berhasil dikirim dengan skor: 413');
+    $response->assertSessionHas('success', 'Review berhasil dikirim dengan skor: 440');
 
     $this->assertDatabaseHas('reviews', [
         'proposal_id' => $proposal->id,
         'reviewer_id' => $reviewer->id,
-        'total_score' => 413,
+        'total_score' => 440,
     ]);
 });
 
-test('f1: hitungTotalNilai menormalisasi jumlah mentah ke skala 0-500', function () {
-    expect(ReviewerController::hitungTotalNilai([4, 5, 4, 4, 4, 4, 4]))->toBe(413)
-        ->and(ReviewerController::hitungTotalNilai([5, 5, 5, 5, 5, 5, 5]))->toBe(500)
-        ->and(ReviewerController::hitungTotalNilai([0, 0, 0, 0, 0, 0, 0]))->toBe(0)
-        ->and(ReviewerController::hitungTotalNilai([4, 4, 4, 4, 4, 4, 4]))->toBe(400)
-        ->and(ReviewerController::hitungTotalNilai([1, 1, 1, 1, 1, 1, 1]))->toBe(100);
+test('f1: hitungTotal rubrik menormalisasi skor ke skala 0-500', function () {
+    (new RubrikSeeder)->run();
+
+    $rubrik = Rubrik::where('track', 'penelitian')->firstOrFail();
+    $ids = $rubrik->kriteriaAktif()->pluck('id')->all();
+    $skor = fn (array $nilai) => array_combine($ids, $nilai);
+
+    expect($rubrik->hitungTotal($skor([4, 5, 4, 4])))->toBe(440)
+        ->and($rubrik->hitungTotal($skor([5, 5, 5, 5])))->toBe(500)
+        ->and($rubrik->hitungTotal($skor([1, 1, 1, 1])))->toBe(100);
 });
 
 test('f1: kategoriNilai menutup semua rentang tanpa celah 91-100', function () {
@@ -117,7 +129,7 @@ test('f1: kategoriNilai menutup semua rentang tanpa celah 91-100', function () {
         ->and(ReviewerController::kategoriNilai(301))->toBe('Baik')
         ->and(ReviewerController::kategoriNilai(400))->toBe('Baik')
         ->and(ReviewerController::kategoriNilai(401))->toBe('Baik Sekali')
-        ->and(ReviewerController::kategoriNilai(413))->toBe('Baik Sekali')
+        ->and(ReviewerController::kategoriNilai(440))->toBe('Baik Sekali')
         ->and(ReviewerController::kategoriNilai(500))->toBe('Baik Sekali');
 });
 
@@ -132,7 +144,7 @@ test('f1: form isi-review menampilkan rentang tanpa celah dan rumus normalisasi'
     $response->assertOk();
     $response->assertSee('Sangat Kurang: 0 - 100');
     $response->assertDontSee('Sangat Kurang: 0 - 90');
-    $response->assertSee('(Σ Nilai ÷ 190) × 500');
+    $response->assertSee('Σ (Skor ÷ Skor Maks × Bobot × Skala ÷ 100)');
 });
 
 // --- F15: tombol tugas yang sudah selesai ---
@@ -148,14 +160,18 @@ test('f15: dashboard reviewer menampilkan Lihat Review untuk tugas yang sudah di
     // proposal masih menunggu reviewer lain/keputusan.
     $proposal = f1rProposal($pengaju, ['status' => 'Sedang Direview']);
     $proposal->reviewers()->sync([$reviewer->id]);
-    $review = Review::create(array_merge(
-        f1rPayloadReview(),
-        [
-            'proposal_id' => $proposal->id,
-            'reviewer_id' => $reviewer->id,
-            'total_score' => 413,
-        ]
-    ));
+    $review = Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer->id,
+        'nilai_1' => 4,
+        'nilai_2' => 5,
+        'nilai_3' => 4,
+        'nilai_4' => 4,
+        'nilai_5' => 4,
+        'nilai_6' => 4,
+        'nilai_7' => 4,
+        'total_score' => 440,
+    ]);
 
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
 
@@ -212,7 +228,7 @@ test('f18: rekomendasi biaya yang diketik ikut tersimpan saat submit review', fu
     $this->assertDatabaseHas('reviews', [
         'proposal_id' => $proposal->id,
         'reviewer_id' => $reviewer->id,
-        'total_score' => 413,
+        'total_score' => 440,
         'rekomendasi_biaya' => 4500000,
     ]);
 });

@@ -2,8 +2,10 @@
 
 use App\Models\Fakultas;
 use App\Models\Proposal;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -39,18 +41,20 @@ function f4bProposalDikirim(User $user, Skema $skema, array $attrs = []): Propos
     ], $attrs));
 }
 
-function f4bPayloadReview(array $attrs = []): array
+function f4bPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-        'catatan' => 'Bagus.',
-    ], $attrs);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai, 'catatan' => 'Bagus.'], $attrs);
 }
 
 test('reviewer yang ditugaskan submit review dengan rekomendasi biaya: tersimpan dan tampil di hasil review', function () {

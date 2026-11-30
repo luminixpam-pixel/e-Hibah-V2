@@ -41,6 +41,12 @@
     @endif
 
     @foreach ($reviews as $r)
+        @php
+            // Rincian kriteria dari Review::kriteriaPenilaian():
+            // snapshot saat submit bila ada, rubrik live bila ada
+            // rubrik_id, atau 7 kriteria lama bila keduanya null.
+            $penilaian = $r->kriteriaPenilaian();
+        @endphp
         <div style="margin-bottom: 10px; font-size: 12px;">
             <strong>Judul Proposal:</strong> {{ $r->proposal->judul }} <br>
             <strong>Nama Pengusul:</strong> {{ $r->proposal->nama_ketua }} <br>
@@ -53,36 +59,28 @@
                     <th width="5%">No</th>
                     <th width="50%">Komponen Penilaian</th>
                     <th width="10%">Bobot</th>
-                    <th width="15%">Skor (0-5)</th>
+                    <th width="15%">Skor (0-{{ $penilaian['skor_maks'] }})</th>
                     <th width="20%">Nilai (B x S)</th>
                 </tr>
             </thead>
             <tbody>
-                @php
-                    $components = ['Kesesuaian Judul', 'Tingkat Plagiasi', 'Pendahuluan', 'Rumusan Masalah', 'Target Luaran', 'Kebaruan Ide', 'Kelayakan Metode'];
-                    $bobots = [5, 5, 5, 3, 5, 5, 10];
-                @endphp
-                @foreach($components as $index => $comp)
-                    @php
-                        $field = 'nilai_' . ($index + 1);
-                        $skor = $r->$field;
-                        $nilai = $skor * $bobots[$index];
-                    @endphp
+                @foreach($penilaian['kriteria'] as $index => $item)
                     <tr>
                         <td class="text-center">{{ $index + 1 }}</td>
-                        <td class="text-start">{{ $comp }}</td>
-                        <td class="text-center">{{ $bobots[$index] }}</td>
-                        <td class="text-center">{{ $skor }}</td>
-                        <td class="text-center">{{ $nilai }}</td>
+                        <td class="text-start">{{ $item['nama'] }}</td>
+                        <td class="text-center">{{ number_format($item['bobot'], 0) }}</td>
+                        <td class="text-center">{{ $item['skor'] }}</td>
+                        <td class="text-center">{{ $item['nilai'] }}</td>
                     </tr>
                 @endforeach
                 <tr style="background-color: #f9f9f9; font-weight: bold;">
-                    <td colspan="4" class="text-start">TOTAL NILAI AKHIR (NORMALISASI 0-500)</td>
+                    <td colspan="4" class="text-start">TOTAL NILAI AKHIR (SKALA 0-{{ $penilaian['skala'] }})</td>
                     <td class="text-center" style="font-size: 14px;">{{ $r->total_score }}</td>
                 </tr>
             </tbody>
         </table>
 
+        @if($penilaian['skala'] === 500)
         <div style="margin-top: 10px; font-size: 12px;">
             <strong>Hasil Klasifikasi:</strong>
             @php
@@ -90,6 +88,7 @@
                 // F1 (uji manual 29 Nov 2026): kategori dari satu sumber
                 // (ReviewerController::kategoriNilai) — 0-100 Sangat Kurang,
                 // 101-200 Kurang, 201-300 Sedang, 301-400 Baik, 401-500 Baik Sekali.
+                // Hanya berlaku pada skala 0–500 (penelitian/khusus).
                 $kat = \App\Http\Controllers\ReviewerController::kategoriNilai((int) $score);
                 if ($kat === 'Baik Sekali') { $cls = 'bg-success'; }
                 elseif ($kat === 'Baik') { $cls = 'bg-primary'; }
@@ -98,6 +97,13 @@
             @endphp
             <span class="badge {{ $cls }}">{{ $kat }}</span>
         </div>
+        @endif
+
+        @if($r->rekomendasi)
+            <div style="margin-top: 10px; font-size: 12px;">
+                <strong>Rekomendasi Kelayakan:</strong> {{ $r->rekomendasi }}
+            </div>
+        @endif
 
         @if($r->rekomendasi_biaya)
             <div style="margin-top: 10px; font-size: 12px;">

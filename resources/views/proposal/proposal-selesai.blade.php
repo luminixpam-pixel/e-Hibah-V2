@@ -162,7 +162,7 @@
         <div class="row align-items-center mb-2">
             <div class="col-md-8">
                 <h4 class="page-title">Daftar Review Selesai — Universitas YARSI</h4>
-                <p class="page-subtitle">Keputusan pendanaan berdasarkan hasil rata-rata skor dari para reviewer.</p>
+                <p class="page-subtitle">Keputusan pendanaan dicatat di sini oleh admin berdasarkan keputusan Yayasan, dengan mempertimbangkan hasil penilaian reviewer dan kebijakan pendanaan yang berlaku.</p>
             </div>
             <div class="col-md-4">
                 <div class="search-wrapper w-100">
@@ -181,7 +181,7 @@
                         <th class="text-start" style="min-width: 170px;">Judul Proposal & Pengusul</th>
                         <th class="text-start" style="min-width: 104px;">Reviewer</th>
                         <th style="min-width: 76px;">Skor Akhir</th>
-                        <th style="min-width: 132px;">Status Pendanaan</th>
+                        <th style="min-width: 132px;">Keputusan Pendanaan (Yayasan)</th>
                         <th style="min-width: 132px;">Hasil Review</th>
                     </tr>
                 </thead>
@@ -233,7 +233,7 @@
                                 <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="status_pendanaan"
+                                    <select name="status_pendanaan" aria-label="Keputusan Pendanaan (Yayasan)"
                                             class="form-select keputusan-select shadow-sm border-{{ $proposal->status == 'Disetujui' ? 'success' : ($proposal->status == 'Ditolak' ? 'danger' : 'primary') }}">
 
                                         <option value="" disabled {{ !$isDone ? 'selected' : '' }}>-- Pilih --</option>

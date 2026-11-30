@@ -46,6 +46,10 @@ class DatabaseSeeder extends Seeder
         // "Belum ditetapkan" — lihat SkemaSeeder).
         $this->call(SkemaSeeder::class);
 
+        // Rubrik penilaian (Tier 2, 30 Nov 2026): 3 track — penelitian,
+        // khusus, pkm — dari Panduan Edisi II + DRAF Panduan PkM 2027.
+        $this->call(RubrikSeeder::class);
+
         // Jalankan Sinkronisasi LDAP
         // $this->call(LdapDosenSeeder::class);
     }

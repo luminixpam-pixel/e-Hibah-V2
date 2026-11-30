@@ -73,24 +73,16 @@
 
                 <tbody>
                     @php
-                        $components = [
-                            'Judul',
-                            'Plagiasi',
-                            'Pendahuluan',
-                            'Rumusan Masalah',
-                            'Outcome',
-                            'Kebaruan Ide',
-                            'Metode'
-                        ];
-                        // $bobot dikirim controller dari
-                        // ReviewerController::BOBOT_PENILAIAN (satu
-                        // sumber bobot dengan perhitungan backend).
+                        // Kriteria + bobot dari rubrik database
+                        // (ReviewerController::isiReview via
+                        // Rubrik::untukProposal) — satu sumber dengan
+                        // perhitungan backend, bukan konstanta di kode.
                     @endphp
 
-                    @foreach($components as $index => $comp)
+                    @foreach($kriterias as $kriteria)
                     <tr>
-                        <td class="text-start">{{ $comp }}</td>
-                        <td>{{ $bobot[$index] }}</td>
+                        <td class="text-start">{{ $kriteria->nama }}</td>
+                        <td>{{ number_format($kriteria->bobot, 0) }}</td>
                         <td>
                             {{-- F18: type="text" + inputmode, bukan
                                  type="number". Input number bawaan
@@ -99,16 +91,17 @@
                                  (min/max/step) sehingga angka tidak
                                  menempel; dengan type text setiap
                                  ketikan digit masuk, lalu JS di bawah
-                                 membuang non-digit dan menjepit 0–5.
-                                 Validasi akhir tetap di server
-                                 (integer 0–5). --}}
-                            <input type="text" name="nilai_{{ $index + 1 }}"
+                                 membuang non-digit dan menjepit
+                                 0–skor maks. Validasi akhir tetap di
+                                 server (integer, hanya skor yang
+                                 diizinkan rubrik). --}}
+                            <input type="text" name="nilai[{{ $kriteria->id }}]"
                                 class="form-control form-control-sm input-nilai"
-                                inputmode="numeric" pattern="[0-5]" autocomplete="off"
-                                placeholder="0–5"
-                                value="{{ old('nilai_'.($index + 1)) }}">
+                                inputmode="numeric" pattern="[0-9]" autocomplete="off"
+                                placeholder="0–{{ $rubrik->skor_maks }}"
+                                value="{{ old('nilai.'.$kriteria->id) }}">
                         </td>
-                        <td id="score_{{ $index + 1 }}">-</td>
+                        <td id="score_{{ $kriteria->id }}">-</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -153,22 +146,27 @@
             <h5 class="fw-bold">Total Nilai: <span id="total_nilai">0</span></h5>
         </div>
 
-        {{-- KEPUTUSAN REVIEW --}}
+        {{-- REKOMENDASI KELAYAKAN (hanya track PkM) --}}
+        @if($rubrik->track === 'pkm')
         <div class="mt-3">
-            <label for="status" class="form-label fw-bold">Keputusan Review:</label>
-            <select name="status" id="status" class="form-select" required>
-                <option value="">Pilih Keputusan</option>
-                <option value="disetujui">Disetujui</option>
-                <option value="ditolak">Ditolak</option>
+            <label for="rekomendasi" class="form-label fw-bold">Rekomendasi Kelayakan:</label>
+            <select name="rekomendasi" id="rekomendasi" class="form-select" required>
+                <option value="">Pilih Rekomendasi</option>
+                <option value="Layak" {{ old('rekomendasi') === 'Layak' ? 'selected' : '' }}>Layak</option>
+                <option value="Layak dengan Revisi" {{ old('rekomendasi') === 'Layak dengan Revisi' ? 'selected' : '' }}>Layak dengan Revisi</option>
+                <option value="Tidak Layak" {{ old('rekomendasi') === 'Tidak Layak' ? 'selected' : '' }}>Tidak Layak</option>
             </select>
         </div>
+        @endif
 
         {{-- CATATAN UMUM --}}
         <div class="mt-3 p-3 rounded" style="background:#f2fff1; border:1px solid #cfeccc;">
             <strong>Catatan:</strong><br>
-            Skor: 0–5<br>
+            Rubrik: {{ $rubrik->nama }}<br>
+            Skor yang diizinkan: {{ implode(', ', $rubrik->skor_diizinkan ?? []) }} (maks {{ $rubrik->skor_maks }})<br>
             Nilai = Bobot × Skor<br>
-            Total Nilai = (Σ Nilai ÷ 190) × 500 — normalisasi ke skala 0–500
+            Total Nilai = Σ (Skor ÷ Skor Maks × Bobot × Skala ÷ 100) — skala 0–{{ $rubrik->skala }}
+            @if($rubrik->skala === 500)
             <br><br>
             <strong>Rentang Nilai (skala 0–500):</strong><br>
             • Baik Sekali: 401 - 500 <br>
@@ -176,6 +174,11 @@
             • Sedang: 201 - 300 <br>
             • Kurang: 101 - 200 <br>
             • Sangat Kurang: 0 - 100
+            @endif
+            <br><br>
+            Penilaian reviewer hanya menilai kualitas/kelayakan proposal.
+            Keputusan akhir pendanaan adalah kewenangan Yayasan dan
+            dicatat admin di halaman review selesai.
         </div>
 
         {{-- TOMBOL SUBMIT --}}
@@ -199,21 +202,20 @@
 
     {{-- SCRIPT PERHITUNGAN --}}
 <script>
-    // Bobot dari ReviewerController::BOBOT_PENILAIAN (satu sumber bobot
-    // dengan backend). Total di sini hanya tampilan: backend menghitung
-    // ulang dari komponen saat submit
-    // (ReviewerController::hitungTotalNilai), jadi skor tersimpan
-    // selalu sama dengan rumus di bawah ini.
-    const bobot = @json($bobot);
-    const MAX_SCORE = 5;
-    const TOTAL_BOBOT = bobot.reduce((a, b) => a + b, 0);
-    const MAX_TOTAL = MAX_SCORE * TOTAL_BOBOT;
+    // Kriteria + bobot dari rubrik database (satu sumber dengan
+    // backend). Total di sini hanya tampilan: backend menghitung
+    // ulang dari komponen saat submit (Rubrik::hitungTotal), jadi
+    // skor tersimpan selalu sama dengan rumus di bawah ini.
+    // Rumus: round(Σ (skor ÷ skor_maks × bobot × skala ÷ 100)).
+    const kriteria = @json($kriterias->map(fn ($k) => ['id' => $k->id, 'bobot' => (float) $k->bobot])->values()->all());
+    const SKOR_MAKS = {{ $rubrik->skor_maks }};
+    const SKALA = {{ $rubrik->skala }};
 
-    // Nilai komponen hanya 0-5: buang karakter non-digit lalu jepit.
+    // Nilai komponen hanya 0-skormaks: buang karakter non-digit lalu jepit.
     function batasiNilai(input) {
         let angka = input.value.replace(/[^0-9]/g, '');
         if (angka !== '') {
-            angka = String(Math.min(MAX_SCORE, Math.max(0, parseInt(angka, 10))));
+            angka = String(Math.min(SKOR_MAKS, Math.max(0, parseInt(angka, 10))));
         }
         if (input.value !== angka) {
             input.value = angka;
@@ -233,23 +235,20 @@
     }
 
     function hitung() {
-        let totalSkor = 0;
+        let total = 0;
 
-        for (let i = 1; i <= bobot.length; i++) {
+        kriteria.forEach((item) => {
             let skor = parseInt(
-                document.querySelector(`input[name=nilai_${i}]`).value
+                document.querySelector(`input[name="nilai[${item.id}]"]`).value
             ) || 0;
 
-            let subtotal = skor * bobot[i - 1];
-            document.getElementById("score_" + i).innerText = subtotal;
+            let subtotal = skor * item.bobot;
+            document.getElementById("score_" + item.id).innerText = subtotal;
 
-            totalSkor += subtotal;
-        }
+            total += (skor / SKOR_MAKS) * item.bobot * SKALA / 100;
+        });
 
-        // 🔥 Normalisasi ke 0–500 (sama dengan backend).
-        let nilaiAkhir = Math.round((totalSkor / MAX_TOTAL) * 500);
-
-        document.getElementById("total_nilai").innerText = nilaiAkhir;
+        document.getElementById("total_nilai").innerText = Math.round(total);
     }
 
     document.querySelectorAll("input.input-nilai").forEach(el => {

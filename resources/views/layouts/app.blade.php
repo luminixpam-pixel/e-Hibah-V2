@@ -1373,7 +1373,10 @@ body.sidebar-collapsed .sidebar-toggle {
     ]);
 
     $isReviewerMenuActive = ($routeName === 'admin.reviewer.index');
-    $isRiwayatMenuActive = ($routeName === 'admin.riwayatDosen' || $routeName === 'admin.dosen.detail');
+    $isRiwayatMenuActive = ($routeName === 'admin.riwayatDosen' || $routeName === 'admin.dosen.detail'
+        // Rubrik Penilaian (Tier 2, 30 Nov 2026): halamannya ada di
+        // submenu Data Hibah, jadi submenu harus terbuka di sana.
+        || str_starts_with((string) $routeName, 'admin.rubrik.'));
 
     // F7 (uji manual 29 Nov 2026): ketiga variabel di atas dihitung
     // tapi TIDAK PERNAH dipakai — submenu selalu dirender tertutup,
@@ -1679,6 +1682,9 @@ body.sidebar-collapsed .sidebar-toggle {
                 @if(Auth::user()->role === 'admin')
                 <a href="{{ route('admin.riwayatDosen') }}">
                     <i class="bi bi-person-vcard"></i> Riwayat Dosen
+                </a>
+                <a href="{{ route('admin.rubrik.index') }}">
+                    <i class="bi bi-list-check"></i> Rubrik Penilaian
                 </a>
                 @endif
             </div>

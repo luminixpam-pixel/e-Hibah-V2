@@ -26,6 +26,7 @@ use App\Models\Fakultas;
 use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -42,6 +43,9 @@ function t1Fakultas(): Fakultas
 
 function t1Proposal(User $pengaju, array $attrs = []): Proposal
 {
+    // Form isi-review (t1b) butuh rubrik dari database.
+    (new RubrikSeeder)->run();
+
     return Proposal::create(array_merge([
         'user_id' => $pengaju->id,
         'judul' => 'Proposal uji Temuan 1',

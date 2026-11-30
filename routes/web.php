@@ -23,6 +23,7 @@ use App\Http\Controllers\ProposalMemberController;
 use App\Http\Controllers\ProposalReviewerController;
 use App\Http\Controllers\ReviewerController;
 use App\Http\Controllers\RoleDashboardController;
+use App\Http\Controllers\RubrikController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SkemaController;
 use App\Http\Controllers\TemplateController;
@@ -350,6 +351,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::post('/admin/reviewer/{user}', 'setReviewer')->name('admin.reviewer.set');
         Route::post('/admin/reviewer/{user}/remove', 'removeReviewer')->name('admin.reviewer.remove');
     });
+
+    // Rubrik penilaian (Tier 2, 30 Nov 2026) — dikelola superadmin
+    // (role admin). Tidak ada create/delete: track tetap 3
+    // (penelitian, khusus, pkm).
+    Route::get('/admin/rubrik', [RubrikController::class, 'index'])->name('admin.rubrik.index');
+    Route::get('/admin/rubrik/{rubrik}/edit', [RubrikController::class, 'edit'])->name('admin.rubrik.edit');
+    Route::put('/admin/rubrik/{rubrik}', [RubrikController::class, 'update'])->name('admin.rubrik.update');
 
     // Dokumen Management (upload, toggle, hapus)
     Route::get('/admin/dokumen', [AdminDocumentController::class, 'index'])->name('admin.dokumen.index');

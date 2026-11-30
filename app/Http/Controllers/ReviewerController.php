@@ -6,47 +6,16 @@ use App\Helpers\NotificationHelper;
 use App\Models\ActivityLog;
 use App\Models\Proposal;
 use App\Models\Review;
+use App\Models\Rubrik;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 // ⬅️ WAJIB INI
 use Illuminate\Support\Facades\Auth; // ✅ TAMBAH INI (buat notif bell)
+use Illuminate\Validation\Rule;
 
 class ReviewerController extends Controller
 {
-    /**
-     * Bobot tiap komponen penilaian review (urutan sesuai form
-     * isi-review). Satu-satunya sumber bobot: form dan perhitungan
-     * total memakai konstanta ini.
-     */
-    public const BOBOT_PENILAIAN = [5, 5, 5, 3, 5, 5, 10];
-
-    /**
-     * Skala nilai akhir review: total mentah (maks Σ bobot × 5 = 190)
-     * dinormalisasi ke 0–500. Skala ini yang dipakai rentang kategori,
-     * skor tersimpan, dan rata-rata di halaman review selesai.
-     */
-    public const SKALA_NILAI_AKHIR = 500;
-
-    /**
-     * Hitung total nilai akhir (0–500) dari 7 nilai komponen (0–5).
-     * Rumus: round((Σ nilai_i × bobot_i) / 190 × 500). Backend
-     * menghitung ulang dari komponen — angka yang ditampilkan JS di
-     * form hanya tampilan, form tidak mengirim total.
-     */
-    public static function hitungTotalNilai(array $nilai): int
-    {
-        $totalMentah = 0;
-
-        foreach (self::BOBOT_PENILAIAN as $index => $bobot) {
-            $totalMentah += ((int) ($nilai[$index] ?? 0)) * $bobot;
-        }
-
-        $maksMentah = 5 * array_sum(self::BOBOT_PENILAIAN);
-
-        return (int) round(($totalMentah / $maksMentah) * self::SKALA_NILAI_AKHIR);
-    }
-
     /**
      * Kategori nilai akhir pada skala 0–500. Rentang menutup tanpa
      * celah: 0–100 Sangat Kurang, 101–200 Kurang, 201–300 Sedang,
@@ -442,11 +411,19 @@ class ReviewerController extends Controller
             return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
-        // Bobot dari satu sumber (self::BOBOT_PENILAIAN) agar form dan
-        // perhitungan backend tidak bisa berbeda diam-diam.
-        $bobot = self::BOBOT_PENILAIAN;
+        // Rubrik penilaian dari database (Tier 2, 30 Nov 2026):
+        // track ditentukan kategori skema proposal
+        // (Rubrik::untukProposal). Tanpa rubrik, form tidak bisa
+        // dinilai — admin harus menjalankan RubrikSeeder dulu.
+        $rubrik = Rubrik::untukProposal($proposal);
 
-        return view('reviewer.isi-review', compact('proposal', 'bobot'));
+        if (! $rubrik) {
+            return $this->safeBackWithError('Rubrik penilaian untuk proposal ini belum tersedia. Minta admin menjalankan seeder rubrik.');
+        }
+
+        $kriterias = $rubrik->kriteriaAktif()->get();
+
+        return view('reviewer.isi-review', compact('proposal', 'rubrik', 'kriterias'));
     }
 
     /**
@@ -490,86 +467,106 @@ class ReviewerController extends Controller
             return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
-        // ✅ validasi
-        $validated = $request->validate([
-            'nilai_1' => 'required|integer|min:0|max:5',
-            'nilai_2' => 'required|integer|min:0|max:5',
-            'nilai_3' => 'required|integer|min:0|max:5',
-            'nilai_4' => 'required|integer|min:0|max:5',
-            'nilai_5' => 'required|integer|min:0|max:5',
-            'nilai_6' => 'required|integer|min:0|max:5',
-            'nilai_7' => 'required|integer|min:0|max:5',
+        // Rubrik penilaian dari database (Tier 2, 30 Nov 2026).
+        // Tanpa rubrik, submit tidak bisa dinilai.
+        $rubrik = Rubrik::untukProposal($proposal);
+
+        if (! $rubrik) {
+            return $this->safeBackWithError('Rubrik penilaian untuk proposal ini belum tersedia. Minta admin menjalankan seeder rubrik.');
+        }
+
+        $kriterias = $rubrik->kriteriaAktif()->get();
+
+        // ✅ validasi: satu nilai per kriteria AKTIF rubrik, bernama
+        // nilai[<kriteria_id>], dan hanya skor yang diizinkan rubrik
+        // (penelitian/khusus: 1/2/4/5; PkM: 1–4). Tidak ada lagi
+        // nilai_1..nilai_7, dan TIDAK ADA keputusan review
+        // (disetujui/ditolak) di penilaian reviewer — keputusan
+        // pendanaan adalah kewenangan Yayasan (dicatat admin di
+        // halaman review selesai). Kolom reviews.status tetap ada
+        // untuk data lama, tetapi tidak lagi diisi form ini.
+        $aturanNilai = ['nilai' => ['required', 'array', 'size:'.count($kriterias)]];
+
+        foreach ($kriterias as $kriteria) {
+            $aturanNilai['nilai.'.$kriteria->id] = ['required', 'integer', Rule::in($rubrik->skor_diizinkan)];
+        }
+
+        $request->validate(array_merge($aturanNilai, [
             'catatan' => 'nullable|string',
             'komentar' => 'nullable|string',
-            'status' => 'nullable|in:disetujui,ditolak',
+            'rekomendasi' => $rubrik->track === 'pkm'
+                ? 'required|in:Layak,Layak dengan Revisi,Tidak Layak'
+                : 'nullable|in:Layak,Layak dengan Revisi,Tidak Layak',
             'rekomendasi_biaya' => 'nullable|numeric|min:0',
-        ], array_merge(
+        ]), array_merge(
             \App\Helpers\PesanValidasi::pesan([
-                'nilai_1' => 'Nilai kriteria 1',
-                'nilai_2' => 'Nilai kriteria 2',
-                'nilai_3' => 'Nilai kriteria 3',
-                'nilai_4' => 'Nilai kriteria 4',
-                'nilai_5' => 'Nilai kriteria 5',
-                'nilai_6' => 'Nilai kriteria 6',
-                'nilai_7' => 'Nilai kriteria 7',
+                'nilai' => 'Nilai kriteria',
                 'catatan' => 'Catatan',
                 'komentar' => 'Komentar',
-                'status' => 'Keputusan review',
+                'rekomendasi' => 'Rekomendasi kelayakan',
                 'rekomendasi_biaya' => 'Rekomendasi biaya',
             ]),
             [
-                'nilai_1.max' => 'Nilai kriteria 1 maksimal 5.',
-                'nilai_2.max' => 'Nilai kriteria 2 maksimal 5.',
-                'nilai_3.max' => 'Nilai kriteria 3 maksimal 5.',
-                'nilai_4.max' => 'Nilai kriteria 4 maksimal 5.',
-                'nilai_5.max' => 'Nilai kriteria 5 maksimal 5.',
-                'nilai_6.max' => 'Nilai kriteria 6 maksimal 5.',
-                'nilai_7.max' => 'Nilai kriteria 7 maksimal 5.',
+                'nilai.size' => 'Semua kriteria rubrik wajib dinilai ('.count($kriterias).' kriteria).',
+                'nilai.*.in' => 'Nilai harus salah satu dari skor yang diizinkan rubrik ('.implode(', ', $rubrik->skor_diizinkan).').',
             ]
         ));
 
-        // Total akhir dihitung backend dari komponen (skala 0–500):
-        // round((Σ nilai_i × bobot_i) / 190 × 500). Angka yang
-        // ditampilkan JS di form hanya tampilan — form tidak mengirim
-        // total, jadi skor tersimpan tidak bisa berbeda dari yang
-        // dihitung di sini.
-        $finalScore500 = self::hitungTotalNilai([
-            $request->nilai_1,
-            $request->nilai_2,
-            $request->nilai_3,
-            $request->nilai_4,
-            $request->nilai_5,
-            $request->nilai_6,
-            $request->nilai_7,
-        ]);
+        $nilai = array_map('intval', $request->input('nilai', []));
+
+        // Total akhir dihitung backend dari rubrik (satu rumus semua
+        // track): round(Σ (skor_i / skor_maks) × bobot_i × skala/100).
+        // Angka yang ditampilkan JS di form hanya tampilan — form
+        // tidak mengirim total, jadi skor tersimpan tidak bisa
+        // berbeda dari yang dihitung di sini.
+        $totalAkhir = $rubrik->hitungTotal($nilai);
+
+        // Nilai disimpan ke nilai_1..nilai_N mengikuti URUTAN
+        // kriteria aktif, supaya hasil-review (dan snapshot) bisa
+        // memetakan posisi ke kriteria tanpa bergantung pada id.
+        $dataNilai = [];
+
+        foreach ($kriterias as $posisi => $kriteria) {
+            $dataNilai['nilai_'.($posisi + 1)] = $nilai[$kriteria->id];
+        }
+
+        // Snapshot rubrik saat submit: nama + bobot + urutan beku,
+        // jadi perubahan rubrik oleh admin tidak mengubah rincian
+        // review yang sudah tersimpan.
+        $snapshot = [
+            'rubrik_id' => $rubrik->id,
+            'track' => $rubrik->track,
+            'nama' => $rubrik->nama,
+            'skala' => $rubrik->skala,
+            'skor_maks' => $rubrik->skor_maks,
+            'kriteria' => $kriterias->map(fn ($kriteria) => [
+                'id' => $kriteria->id,
+                'nama' => $kriteria->nama,
+                'bobot' => (float) $kriteria->bobot,
+                'urutan' => (int) $kriteria->urutan,
+            ])->values()->all(),
+        ];
 
         // simpan review
-        Review::create([
+        Review::create(array_merge($dataNilai, [
             'proposal_id' => $proposal->id,
             'reviewer_id' => Auth::user()->id,
-            'nilai_1' => $request->nilai_1,
-            'nilai_2' => $request->nilai_2,
-            'nilai_3' => $request->nilai_3,
-            'nilai_4' => $request->nilai_4,
-            'nilai_5' => $request->nilai_5,
-            'nilai_6' => $request->nilai_6,
-            'nilai_7' => $request->nilai_7,
-            'total_score' => $finalScore500,
+            'rubrik_id' => $rubrik->id,
+            'rubrik_snapshot' => $snapshot,
+            'rekomendasi' => $request->rekomendasi,
+            'total_score' => $totalAkhir,
             // Form isi-review mengirim field `komentar` (bukan `catatan`);
             // simpan ke kolom `catatan` agar tampil di hasil review.
             'catatan' => $request->catatan ?? $request->komentar,
-            // Keputusan review dari form (disetujui/ditolak); kolom
-            // `status` ditambah migrasi 2026_11_26_140000.
-            'status' => $request->status,
             'rekomendasi_biaya' => $request->rekomendasi_biaya,
-        ]);
+        ]));
 
         // update status proposal
         $this->updateProposalStatus($proposal);
 
-        $this->logActivity("Reviewer mengirim review untuk proposal ID {$id} (skor: {$finalScore500})");
+        $this->logActivity("Reviewer mengirim review untuk proposal ID {$id} (skor: {$totalAkhir})");
 
-        return redirect()->route('proposal.index')->with('success', 'Review berhasil dikirim dengan skor: '.$finalScore500);
+        return redirect()->route('proposal.index')->with('success', 'Review berhasil dikirim dengan skor: '.$totalAkhir);
     }
 
     /**

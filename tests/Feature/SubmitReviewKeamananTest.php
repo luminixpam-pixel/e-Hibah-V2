@@ -2,8 +2,10 @@
 
 use App\Models\Fakultas;
 use App\Models\Proposal;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -39,17 +41,20 @@ function f6dBuatProposal(User $pengaju, Skema $skema, array $attrs = []): Propos
     ], $attrs));
 }
 
-function f6dPayloadReview(array $attrs = []): array
+function f6dPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-    ], $attrs);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $attrs);
 }
 
 test('reviewer yang tidak ditugaskan submit review: ditolak 403 dan review tidak tersimpan', function () {
@@ -96,7 +101,7 @@ test('reviewer yang ditugaskan tetap bisa submit review', function () {
     ]);
 });
 
-test('komentar dan keputusan review dari form tersimpan (komentar ke kolom catatan)', function () {
+test('komentar dari form tersimpan ke kolom catatan; keputusan status tidak lagi disimpan (Tier 2)', function () {
     $pengaju = f6dBuatUser('pengaju', ['name' => 'Dr. Andi']);
     $reviewer = f6dBuatUser('reviewer', ['name' => 'Sinta']);
     $skema = f6dBuatSkema();
@@ -104,6 +109,9 @@ test('komentar dan keputusan review dari form tersimpan (komentar ke kolom catat
 
     $proposal->reviewers()->sync([$reviewer->id]);
 
+    // Form lama mengirim 'status' => 'disetujui': sejak Tier 2
+    // (30 Nov 2026) penilaian reviewer tidak lagi berisi keputusan
+    // Diterima/Ditolak — nilai itu diabaikan, kolom status tetap null.
     $response = $this->actingAs($reviewer)
         ->post(route('review.simpan', $proposal->id), f6dPayloadReview([
             'komentar' => 'Perlu perbaikan metode.',
@@ -116,6 +124,6 @@ test('komentar dan keputusan review dari form tersimpan (komentar ke kolom catat
         'proposal_id' => $proposal->id,
         'reviewer_id' => $reviewer->id,
         'catatan' => 'Perlu perbaikan metode.',
-        'status' => 'disetujui',
+        'status' => null,
     ]);
 });

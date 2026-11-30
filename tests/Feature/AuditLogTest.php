@@ -4,8 +4,10 @@ use App\Models\ActivityLog;
 use App\Models\Fakultas;
 use App\Models\HibahPeriod;
 use App\Models\Proposal;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -41,6 +43,22 @@ function f6hProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));
+}
+
+function f6hPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
+{
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $attrs);
 }
 
 function f6hPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []): array
@@ -122,17 +140,11 @@ test('submit review tercatat di audit log', function () {
     $proposal = f6hProposal($pengaju, $skema, ['status' => 'Sedang Direview']);
     $proposal->reviewers()->sync([$reviewer->id]);
 
-    // Semua nilai 4: skor murni 4 x 38 = 152; 152/190 x 500 = 400.
-    $response = $this->actingAs($reviewer)->post(route('review.simpan', $proposal->id), [
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
+    // Semua nilai 4 (rubrik penelitian): (4/5×15)+(4/5×40)+(4/5×30)+(4/5×15)
+    // = 12+32+24+12 = 80 → 80×5 = 400.
+    $response = $this->actingAs($reviewer)->post(route('review.simpan', $proposal->id), f6hPayloadReview([
         'catatan' => 'Bagus.',
-    ]);
+    ]));
 
     $response->assertSessionHas('success');
     $this->assertDatabaseHas('activity_logs', [

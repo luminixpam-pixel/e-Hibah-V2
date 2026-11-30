@@ -41,7 +41,9 @@
 use App\Models\Fakultas;
 use App\Models\Proposal;
 use App\Models\Review;
+use App\Models\Rubrik;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -58,6 +60,9 @@ function d2d3Fakultas(): Fakultas
 
 function d2d3Proposal(User $pengaju, array $attrs = []): Proposal
 {
+    // Form isi-review butuh rubrik dari database.
+    (new RubrikSeeder)->run();
+
     return Proposal::create(array_merge([
         'user_id' => $pengaju->id,
         'judul' => 'Proposal uji D2D3',
@@ -66,6 +71,22 @@ function d2d3Proposal(User $pengaju, array $attrs = []): Proposal
         'status' => 'Lolos Administrasi',
         'biaya' => 1000000,
     ], $attrs));
+}
+
+function d2d3PayloadReview(array $skor = [5, 5, 5, 5]): array
+{
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 5;
+    }
+
+    return ['nilai' => $nilai];
 }
 
 // --- D2: opsi reviewer di halaman plotting ---
@@ -219,15 +240,7 @@ test('d2d3: submit-review kedua dengan previous URL teracuni kembali ke dashboar
 
     $response = $this->actingAs($reviewer)
         ->from(route('notifications.count'))
-        ->post(route('review.simpan', $proposal->id), [
-            'nilai_1' => 5,
-            'nilai_2' => 5,
-            'nilai_3' => 5,
-            'nilai_4' => 5,
-            'nilai_5' => 5,
-            'nilai_6' => 5,
-            'nilai_7' => 5,
-        ]);
+        ->post(route('review.simpan', $proposal->id), d2d3PayloadReview());
 
     $response->assertRedirect(route('dashboard.reviewer'));
     $response->assertSessionHas('error', 'Anda sudah mengirim review untuk proposal ini.');

@@ -12,8 +12,10 @@ use App\Models\Fakultas;
 use App\Models\HibahPeriod;
 use App\Models\Proposal;
 use App\Models\Review;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -69,6 +71,9 @@ function ptProposal(User $user, Skema $skema, array $attrs = []): Proposal
  */
 function ptProposalDireview(User $pengaju, Skema $skema, array $attrs = []): array
 {
+    // Form isi-review butuh rubrik dari database.
+    (new RubrikSeeder)->run();
+
     $reviewer1 = ptUser('reviewer', ['name' => 'Sinta']);
     $reviewer2 = ptUser('reviewer', ['name' => 'Dewi']);
     $proposal = ptProposal($pengaju, $skema, array_merge([
@@ -80,17 +85,20 @@ function ptProposalDireview(User $pengaju, Skema $skema, array $attrs = []): arr
     return [$proposal, $reviewer1, $reviewer2];
 }
 
-function ptPayloadReview(array $override = []): array
+function ptPayloadReview(array $override = [], array $skor = [4, 4, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-    ], $override);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $override);
 }
 
 // --- Perpanjang berhasil ---

@@ -14,8 +14,10 @@
 use App\Models\Fakultas;
 use App\Models\HibahPeriod;
 use App\Models\Proposal;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Jetstream\Features;
 use Laravel\Jetstream\Http\Livewire\DeleteUserForm;
@@ -50,6 +52,9 @@ function kaaBuatSkema(array $attrs = []): Skema
 
 function kaaBuatProposalUntukReview(User $pengaju, Skema $skema, array $attrs = []): Proposal
 {
+    // Form isi-review butuh rubrik dari database.
+    (new RubrikSeeder)->run();
+
     $fakultas = Fakultas::first() ?? Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
 
     return Proposal::create(array_merge([
@@ -64,17 +69,20 @@ function kaaBuatProposalUntukReview(User $pengaju, Skema $skema, array $attrs = 
     ], $attrs));
 }
 
-function kaaPayloadReview(array $attrs = []): array
+function kaaPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-    ], $attrs);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $attrs);
 }
 
 /* ------------------------------------------------------------------ */

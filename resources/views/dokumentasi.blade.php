@@ -34,7 +34,7 @@
         <tbody>
             <tr><td>admin</td><td>Administrator TI: kelola pengguna dan peran, kelola reviewer, kelola dokumen dan templat, menetapkan keputusan proposal.</td></tr>
             <tr><td>pengaju</td><td>Dosen/ketua pengusul: membuat proposal (draft lalu submit), mengundang anggota tim, mengisi logbook, mengunggah luaran dan laporan, mengirim RTL atas temuan Monev.</td></tr>
-            <tr><td>reviewer</td><td>Menilai proposal yang ditugaskan dengan rubrik 7 kriteria berbobot (skor maks 190, skala 500) beserta rekomendasi biaya.</td></tr>
+            <tr><td>reviewer</td><td>Menilai proposal yang ditugaskan dengan rubrik yang dikelola di database (per track: penelitian, khusus, PkM) beserta rekomendasi biaya.</td></tr>
             <tr><td>verifikator</td><td>Memeriksa kelengkapan administrasi proposal: Lolos Administrasi atau Revisi Administrasi beserta alasan.</td></tr>
             <tr><td>lppm</td><td>Pengelola LPPM: plotting reviewer (2 reviewer + tenggat), memantau progres review, membuat temuan Monev, menerbitkan pengumuman, mengelola master data.</td></tr>
             <tr><td>dekan</td><td>Pimpinan fakultas: melihat laporan akhir dosen di fakultasnya.</td></tr>
@@ -53,7 +53,7 @@
         <li><strong>Pengajuan</strong> — pengaju memilih skema, mengisi RAB per komponen (total otomatis, divalidasi terhadap plafon skema), menyimpan draft, lalu submit dan menerima nomor pengajuan. Kuota per kategori skema dan status blacklist diperiksa saat submit.</li>
         <li><strong>Verifikasi</strong> — verifikator memeriksa proposal yang berstatus Dikirim; hasilnya Lolos Administrasi atau Revisi Administrasi (alasan wajib). Pengaju dapat mengirim ulang hasil revisi tanpa memakan kuota baru.</li>
         <li><strong>Plotting</strong> — LPPM menugaskan 2 reviewer beserta tenggat pada proposal yang lolos administrasi; pencocokan memberi skor berdasarkan bidang keahlian dan fakultas yang sama, serta mengecualikan pengusul dan anggota tim.</li>
-        <li><strong>Review</strong> — reviewer menilai dengan rubrik 7 kriteria dan mengisi rekomendasi biaya; LPPM memantau progres (jumlah review masuk dari yang ditugaskan).</li>
+        <li><strong>Review</strong> — reviewer menilai dengan rubrik dari database (kriteria + bobot per track, dikelola admin lewat menu Rubrik Penilaian) dan mengisi rekomendasi biaya; LPPM memantau progres (jumlah review masuk dari yang ditugaskan).</li>
         <li><strong>Keputusan</strong> — admin menetapkan Disetujui / Ditolak / Direvisi; riwayat keputusan tercatat di activity log.</li>
         <li><strong>Pasca-hibah</strong> — proposal yang Disetujui dilanjutkan dengan logbook, luaran, laporan kemajuan/akhir, dan temuan Monev (Open &rarr; In_Review &rarr; Closed) beserta RTL dan bukti perbaikan.</li>
     </ol>

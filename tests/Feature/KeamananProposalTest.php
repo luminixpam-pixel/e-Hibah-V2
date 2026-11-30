@@ -8,8 +8,10 @@ use App\Models\HibahPeriod;
 use App\Models\Proposal;
 use App\Models\ProposalMember;
 use App\Models\Review;
+use App\Models\Rubrik;
 use App\Models\Skema;
 use App\Models\User;
+use Database\Seeders\RubrikSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -707,17 +709,20 @@ test('kp: pencarian reviewer menolak kata kunci yang terlalu panjang', function 
 // tenggat lewat. Admin tidak pernah sampai ke sini karena route
 // sudah di dalam grup middleware role:reviewer (diuji juga di bawah).
 
-function kpPayloadReview(array $override = []): array
+function kpPayloadReview(array $override = [], array $skor = [4, 4, 4, 4]): array
 {
-    return array_merge([
-        'nilai_1' => 4,
-        'nilai_2' => 4,
-        'nilai_3' => 4,
-        'nilai_4' => 4,
-        'nilai_5' => 4,
-        'nilai_6' => 4,
-        'nilai_7' => 4,
-    ], $override);
+    (new RubrikSeeder)->run();
+
+    $kriterias = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->get();
+
+    $nilai = [];
+
+    foreach ($kriterias as $posisi => $kriteria) {
+        $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
+    }
+
+    return array_merge(['nilai' => $nilai], $override);
 }
 
 function kpProposalDireview(User $pengaju, Skema $skema, array $reviewerIds, array $attrs = []): Proposal
