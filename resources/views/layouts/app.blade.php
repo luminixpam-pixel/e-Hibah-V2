@@ -621,8 +621,11 @@
    tanpa memaksa halaman melebar; layout kolom di dalamnya tetap
    dihitung algoritma tabel lewat anonymous table box. Hanya
    berlaku di dalam #mainContent, jadi tabel PDF/print di luar
-   layout ini tidak tersentuh. */
-#mainContent table:not(.table-responsive table) {
+   layout ini tidak tersentuh.
+   Dikecualikan: tabel FullCalendar (.fc-scrollgrid) — display:
+   block merusak layout tabelnya sehingga grid bulan terlihat
+   kosong padahal DOM-nya lengkap (kalender blank, 30 Nov 2026). */
+#mainContent table:not(.table-responsive table):not(.fc-scrollgrid) {
     display: block;
     overflow-x: auto;
     max-width: 100%;
@@ -1140,7 +1143,7 @@ body {
 }
 
 /* TABLE */
-#mainContent table {
+#mainContent table:not(.fc-scrollgrid) {
     border-radius: 12px;
     overflow: hidden;
 }
