@@ -456,7 +456,17 @@
                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
                         <div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>
                         @foreach ($batasRabAwal['aturan'] as $aturan)
-                            <div class="small text-muted">{{ $aturan['label'] }} ({{ isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%' }}): {{ implode(', ', $aturan['komponen']) }}</div>
+                            @php
+                                $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
+                                // Sub-batas (T4b uji manual #13): tanpa
+                                // catatan ini pengguna hanya melihat maks
+                                // bucket 25% lalu bingung saat peringatan
+                                // sub-batas 20% muncul.
+                                if (isset($aturan['subBatas'])) {
+                                    $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
+                                }
+                            @endphp
+                            <div class="small text-muted">{{ $aturan['label'] }} ({{ $teksBatasRab }}): {{ implode(', ', $aturan['komponen']) }}</div>
                         @endforeach
                         <div class="small text-muted">Komponen kustom dari Setelan masuk bucket {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                     </div>
@@ -807,6 +817,13 @@ const SKEMA_INFO = {
     @endforeach
 };
 
+/* Batas RAB track skema pertama di dropdown (T4a uji manual #13):
+   dipakai sebagai fallback labelBucketRab() saat belum ada skema
+   terpilih — sumber yang sama dengan daftar server di atas, supaya
+   sufiks bucket saran tetap tampil walau pengguna mengetik nama
+   komponen sebelum memilih skema. */
+const BATAS_RAB_AWAL = @json($batasRabAwal);
+
 function formatRupiah(n) {
     return 'Rp ' + new Intl.NumberFormat('id-ID').format(n);
 }
@@ -825,20 +842,31 @@ function bucketKomponenRab(nama, batas) {
 }
 
 /* Label bucket + batas untuk satu nama komponen RAB (T4 uji manual
-   regresi #12): "Publikasi — Luaran (maks 10%)". Dipakai sebagai
-   sub-teks saran autocomplete. Komponen kustom/tidak dikenal masuk
-   bucket fallback. */
+   regresi #12, diperbaiki T4a/T4b uji #13): dipakai sebagai sub-teks
+   saran autocomplete — hanya sufiksnya saja, karena nama sudah tampil
+   tebal di baris pertama saran; "Publikasi" mendapat sub "— Luaran
+   (maks 10%)", bukan nama yang diulang. Bila belum ada skema terpilih
+   (T4a: pengguna mengetik sebelum memilih skema, saat itu fungsi ini
+   mengembalikan null dan saran tampil tanpa sufiks sama sekali),
+   pakai BATAS_RAB_AWAL (track skema pertama — sumber yang sama dengan
+   daftar server di atas). Komponen yang kena sub-batas (Honorarium di
+   track PkM, T4b) menampilkan juga sub-batasnya di sufiks. Komponen
+   kustom/tidak dikenal masuk bucket fallback. */
 function labelBucketRab(nama) {
     var info = skemaTerpilih();
-    if (!info || !info.batas) {
+    var batas = (info && info.batas) ? info.batas : BATAS_RAB_AWAL;
+    if (!batas) {
         return null;
     }
-    var bucket = bucketKomponenRab(nama, info.batas);
-    for (var i = 0; i < info.batas.aturan.length; i++) {
-        var aturan = info.batas.aturan[i];
+    var bucket = bucketKomponenRab(nama, batas);
+    for (var i = 0; i < batas.aturan.length; i++) {
+        var aturan = batas.aturan[i];
         if (aturan.bucket === bucket) {
-            var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
-            return nama + ' — ' + aturan.label + ' (' + batas + ')';
+            var teksBatas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+            if (aturan.subBatas && aturan.subBatas.komponen.indexOf(nama) !== -1) {
+                teksBatas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
+            }
+            return '— ' + aturan.label + ' (' + teksBatas + ')';
         }
     }
     return null;
@@ -855,6 +883,11 @@ function renderDaftarKomponenRab(info) {
     var html = '<div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>';
     info.batas.aturan.forEach(function (aturan) {
         var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
+        // Sub-batas (T4b): tampilkan juga di daftar JS supaya konsisten
+        // dengan daftar server dan peringatan live.
+        if (aturan.subBatas) {
+            batas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
+        }
         html += '<div class="small text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
     });
     html += '<div class="small text-muted">Komponen kustom dari Setelan masuk bucket ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';

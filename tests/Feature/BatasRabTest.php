@@ -529,3 +529,73 @@ test('rab: halaman edit menampilkan daftar nama komponen RAB yang sama', functio
     $response->assertSee('Luaran (maks 10%)');
     $response->assertSee('Penelitian (maks 55%)');
 });
+
+// --- T4a + T4b uji manual #13 (30 Nov 2026 sore) ---
+
+test('rab: pkm ditolak bila Honorarium saja 22% walau bucket honor masih di bawah 25%', function () {
+    // Bucket honor 22% lolos dari maks 25%, tetapi Honorarium saja
+    // 22% melanggar sub-batas 20% — pesan yang keluar HARUS pesan
+    // sub-batas 20%, bukan pesan bucket 25%. Inilah sumber laporan
+    // T4b: daftar hanya menulis maks bucket 25% sehingga peringatan
+    // 20% terasa salah, padahal penegakannya benar (panduan PkM:
+    // honor tim maks 20%, sedangkan 25% adalah batas gabungan
+    // Honorarium + Upah dan Jasa).
+    $rab = [
+        ['nama_komponen' => 'Honorarium', 'jumlah' => 2200000, 'keterangan' => ''],
+        ['nama_komponen' => 'Teknologi dan Intervensi', 'jumlah' => 3800000, 'keterangan' => ''],
+        ['nama_komponen' => 'Pelatihan dan Pemberdayaan', 'jumlah' => 2000000, 'keterangan' => ''],
+        ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 1500000, 'keterangan' => ''],
+        ['nama_komponen' => 'Biaya Lainnya', 'jumlah' => 500000, 'keterangan' => ''],
+    ];
+
+    expect(Setting::cekBatasRab($rab, 'pkm'))
+        ->toBe('Honorarium melebihi batas 20% dari total RAB (saat ini 22%).');
+});
+
+test('rab: halaman create track pkm menampilkan sub-batas Honorarium 20% di daftar komponen', function () {
+    brbPeriodeAktif();
+    $user = brbUser('pengaju');
+    brbSkema(['kategori' => 'PkM', 'bidang' => null, 'jalur' => Skema::JALUR_FAKULTAS, 'plafon' => 15000000]);
+
+    $response = $this->actingAs($user)->get(route('proposal.create'));
+
+    $response->assertOk();
+    $response->assertSee('Nama komponen yang diizinkan');
+    // T4b: daftar harus jujur soal sub-batas, bukan hanya maks bucket.
+    $response->assertSee('Honorarium dan Upah/Jasa (maks 25%; Honorarium saja maks 20%)');
+    $response->assertSee('Teknologi dan Intervensi (min 35%)');
+    $response->assertSee('Pelatihan dan Pemberdayaan (maks 20%)');
+    $response->assertSee('Perjalanan Dinas (maks 15%)');
+    $response->assertSee('Biaya Lainnya (maks 5%)');
+    // T4a: data fallback label saran (BATAS_RAB_AWAL) ter-render di
+    // halaman supaya sufiks bucket tetap tampil walau skema belum
+    // dipilih. Isi dropdown saran sendiri dirender JS sehingga hanya
+    // bisa dicek manual di browser.
+    $response->assertSee('BATAS_RAB_AWAL', false);
+});
+
+test('rab: halaman edit track pkm menampilkan sub-batas Honorarium 20% di daftar komponen', function () {
+    brbPeriodeAktif();
+    $user = brbUser('pengaju');
+    $skema = brbSkema(['kategori' => 'PkM', 'bidang' => null, 'jalur' => Skema::JALUR_FAKULTAS, 'plafon' => 15000000]);
+    $draft = brbProposalDraft($user, $skema);
+
+    $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
+
+    $response->assertOk();
+    $response->assertSee('Nama komponen yang diizinkan');
+    $response->assertSee('Honorarium dan Upah/Jasa (maks 25%; Honorarium saja maks 20%)');
+    $response->assertSee('Teknologi dan Intervensi (min 35%)');
+});
+
+test('rab: halaman create track penelitian tidak menampilkan sub-batas honor PkM', function () {
+    brbPeriodeAktif();
+    $user = brbUser('pengaju');
+    brbSkema();
+
+    $response = $this->actingAs($user)->get(route('proposal.create'));
+
+    $response->assertOk();
+    $response->assertSee('Honorarium (maks 20%)');
+    $response->assertDontSee('Honorarium saja maks 20%');
+});
