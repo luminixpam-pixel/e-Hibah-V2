@@ -258,7 +258,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     openPopupBtnCalendar.addEventListener("click", ()=>{
         openProposalPopup();
-        // Hardening (uji #10): tanpa Bootstrap (CDN gagal), `bootstrap`
+        // Hardening (uji #10): tanpa Bootstrap (file gagal dimuat), `bootstrap`
         // tidak terdefinisi dan baris getInstance ini melempar.
         if (typeof bootstrap !== 'undefined') { bootstrap.Modal.getInstance(document.getElementById("eventModal"))?.hide(); }
     });
@@ -346,7 +346,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             document.getElementById("eventDate").innerText=dateText;
             // Hardening (uji #10): guard typeof bootstrap — tanpa Bootstrap
-            // (CDN gagal), baris ini melempar; judul/tanggal tetap terisi.
+            // (file gagal dimuat), baris ini melempar; judul/tanggal tetap terisi.
             var eventModalEl = document.getElementById("eventModal");
             if (typeof bootstrap !== 'undefined' && eventModalEl) {
                 new bootstrap.Modal(eventModalEl).show();

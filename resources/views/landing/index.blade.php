@@ -9,7 +9,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css') }}" rel="stylesheet">
 
     <style>
         :root {
@@ -1629,7 +1629,8 @@
                         data-scheme-kategori="{{ $skema->kategori }}"
                         data-scheme-plafon="Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}"
                         data-scheme-tim="{{ $timRinci }}"
-                        data-scheme-kuota="{{ $kuotaTeks }}">
+                        data-scheme-kuota="{{ $kuotaTeks }}"
+                        data-scheme-syarat="{{ $skema->syarat }}">
                         <div class="scheme-card-head">
                             <div class="scheme-number">{{ $loop->iteration }}</div>
                             <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
@@ -1981,7 +1982,7 @@
                 </div>
                 <div class="scheme-modal-row">
                     <dt>Persyaratan</dt>
-                    <dd>Persyaratan tiap skema belum ditetapkan.</dd>
+                    <dd id="scheme-modal-syarat">Persyaratan tiap skema belum ditetapkan.</dd>
                 </div>
                 <div class="scheme-modal-row">
                     <dt>Alur Pengajuan</dt>
@@ -2089,6 +2090,7 @@
                 const modalPlafon = document.getElementById('scheme-modal-plafon');
                 const modalTim = document.getElementById('scheme-modal-tim');
                 const modalKuota = document.getElementById('scheme-modal-kuota');
+                const modalSyarat = document.getElementById('scheme-modal-syarat');
                 const modalClose = document.getElementById('scheme-modal-close');
                 const modalDismiss = document.getElementById('scheme-modal-dismiss');
                 let lastFocusedCard = null;
@@ -2102,6 +2104,7 @@
                     modalPlafon.textContent = 'Pagu maks. ' + (card.dataset.schemePlafon || '');
                     modalTim.textContent = card.dataset.schemeTim || '';
                     modalKuota.textContent = 'Kuota: ' + (card.dataset.schemeKuota || '');
+                    modalSyarat.textContent = card.dataset.schemeSyarat || 'Persyaratan tiap skema belum ditetapkan.';
 
                     lastFocusedCard = card;
                     schemeModal.classList.add('open');

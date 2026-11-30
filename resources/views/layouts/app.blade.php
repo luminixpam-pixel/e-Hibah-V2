@@ -9,9 +9,16 @@
 
     <title>@yield('title', 'E-Hibah')</title>
 
-    {{-- Bootstrap & Icons --}}
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    {{-- Bootstrap & Icons — SELF-HOSTED (30 Nov 2026): file Bootstrap
+         5.3.0 + Icons 1.11.1 disalin ke public/vendor/ agar aplikasi
+         tidak lagi bergantung ke CDN jsDelivr. CDN yang gagal dimuat
+         pernah mematikan klik (Temuan 1 uji #9) dan diduga kuat jadi
+         penyebab F14; file lokal menghilangkan kelas kegagalan itu.
+         Versi TIDAK diubah (5.3.0 / 1.11.1) dan guard `typeof
+         bootstrap` tetap dipertahankan sebagai pengaman bila file
+         lokal gagal dimuat. --}}
+    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/1.11.1/font/bootstrap-icons.css') }}" rel="stylesheet">
 
     {{-- Bootstrap JS dimuat di <head> (sinkron) agar semua komponen
          data-API (dropdown pengguna, modal) sudah aktif SEBELUM pengguna
@@ -19,7 +26,7 @@
          dari CDN sehingga klik pertama kadang tidak direspons bila
          script belum selesai diunduh (B9: dropdown baru terbuka di
          klik kedua; B10: tombol Edit Profile tidak merespons). --}}
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
     {{-- Font --}}
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1918,7 +1925,7 @@ document.addEventListener("DOMContentLoaded",()=>{
         const wrapper=document.createElement('div');
         wrapper.innerHTML=`<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
         alertPlaceholder.appendChild(wrapper);
-        // Hardening (uji #10): tanpa Bootstrap (CDN gagal), baris ini melempar
+        // Hardening (uji #10): tanpa Bootstrap (file gagal dimuat), baris ini melempar
         // di dalam setTimeout 5 detik setelah load. Tanpa Bootstrap, alert
         // tetap tampil sebagai alert biasa (tombol tutupnya tidak berfungsi).
         if (typeof bootstrap !== 'undefined') {
@@ -2306,8 +2313,9 @@ document.addEventListener('DOMContentLoaded', function () {
     var cancelBtn = document.getElementById('ehibahConfirmCancel');
     var okBtn = document.getElementById('ehibahConfirmOk');
     // Temuan 1 (uji manual regresi #9, 29 Nov 2026): SEMUA alur
-    // konfirmasi aplikasi bergantung pada `bootstrap` global dari CDN
-    // di <head> (bootstrap.bundle.min.js). Bila CDN itu gagal
+    // konfirmasi aplikasi bergantung pada `bootstrap` global dari
+    // file lokal di <head> (bootstrap.bundle.min.js — dulu dari CDN;
+    // Temuan 1 terjadi saat CDN itu gagal dimuat). Bila file itu gagal
     // dimuat, baris `new bootstrap.Modal(...)` di bawah melempar
     // ReferenceError SEBELUM window.ehibahConfirm sempat terdefinisi
     // — lalu pemanggilnya (mis. handler change select keputusan

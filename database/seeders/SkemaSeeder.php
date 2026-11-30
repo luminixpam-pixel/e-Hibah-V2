@@ -14,12 +14,24 @@ class SkemaSeeder extends Seeder
         // Kuota (jumlah proposal per skema) BELUM diberikan LPPM — JANGAN
         // dikarang. Kuota 0 berarti "Belum ditetapkan" di halaman cek
         // kuota dan pengecekan kuota dilewati (lihat checkPengajuan).
+        //
+        // SYARAT (diisi 30 Nov 2026 dari Panduan Pelaksanaan Penelitian,
+        // Publikasi dan HKI Universitas YARSI Edisi II, Februari 2025).
+        // Ambang Sinta Kompetisi Kesehatan ditulis ">100": panduan
+        // menulis "<100" di satu bagian, tetapi ">100" di dua bagian
+        // lain (Kompetisi Humaniora + Standar Peneliti) — kemungkinan
+        // salah ketik, perlu konfirmasi LPPM.
+        $pembinaan = 'Peneliti tunggal atau lebih (ketua + anggota). Maksimal 1 proposal sebagai ketua dan 1 proposal sebagai anggota. Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. Mahasiswa boleh dilibatkan membantu tugas akhir. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
+        $kompetisi = 'Ketua + 1 atau 2 anggota (maksimal 3 orang). Ketua memenuhi minimal satu kriteria: S2 dengan pengalaman minimal 3 kali hibah (2 di antaranya publikasi jurnal nasional terakreditasi atau 1 jurnal internasional sebagai penulis pertama); S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua; atau skor Sinta Overall >100. Yang memenuhi kriteria dapat mengusulkan 3 proposal (2 sebagai ketua + 1 sebagai anggota, atau sebaliknya). Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
+        $khusus = 'Dana di atas Rp25 juta (plafon sistem Rp50 juta sesuai jawaban LPPM 27 November 2026). Wajib melibatkan mahasiswa. Ketua memenuhi minimal satu kriteria: S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua; H-index Scopus >2; atau skor Sinta Overall >300. Maksimal 1 proposal Khusus; pengusul Khusus tidak dapat menjadi ketua di skema umum tetapi dapat menjadi anggota pada 1 proposal umum. Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
+        $humaniora = 'Bidang: hukum & HAM, ekonomi, TI, psikologi. ';
+
         $data = [
-            ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Kesehatan.', 'syarat' => null],
-            ['kategori' => 'Pembinaan', 'bidang' => 'Humaniora', 'plafon' => 10000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Humaniora.', 'syarat' => null],
-            ['kategori' => 'Kompetisi', 'bidang' => 'Kesehatan', 'plafon' => 25000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Kesehatan.', 'syarat' => null],
-            ['kategori' => 'Kompetisi', 'bidang' => 'Humaniora', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Humaniora.', 'syarat' => null],
-            ['kategori' => 'Khusus', 'bidang' => null, 'plafon' => 50000000, 'kuota' => 0, 'deskripsi' => 'Skema Khusus (hanya 1 orang sebagai ketua, tanpa anggota).', 'syarat' => null],
+            ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Kesehatan.', 'syarat' => $pembinaan],
+            ['kategori' => 'Pembinaan', 'bidang' => 'Humaniora', 'plafon' => 10000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Humaniora.', 'syarat' => $humaniora.$pembinaan],
+            ['kategori' => 'Kompetisi', 'bidang' => 'Kesehatan', 'plafon' => 25000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Kesehatan.', 'syarat' => $kompetisi],
+            ['kategori' => 'Kompetisi', 'bidang' => 'Humaniora', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Humaniora.', 'syarat' => $humaniora.$kompetisi],
+            ['kategori' => 'Khusus', 'bidang' => null, 'plafon' => 50000000, 'kuota' => 0, 'deskripsi' => 'Skema Khusus (hanya 1 orang sebagai ketua, tanpa anggota).', 'syarat' => $khusus],
         ];
 
         foreach ($data as $row) {

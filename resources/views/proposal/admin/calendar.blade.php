@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // tampilkan modal
             document.getElementById('eventTitle').innerText = 'Judul: ' + info.event.title;
             document.getElementById('eventDate').innerText = 'Tanggal: ' + info.event.start.toISOString().split('T')[0];
-            // Hardening (uji #10): tanpa Bootstrap (CDN gagal), `new bootstrap.Modal`
+            // Hardening (uji #10): tanpa Bootstrap (file gagal dimuat), `new bootstrap.Modal`
             // melempar — klik event kalender tidak boleh melempar. Judul/tanggal di
             // atas tetap terisi; modalnya saja yang tidak terbuka.
             var eventModalEl = document.getElementById('eventModal');
