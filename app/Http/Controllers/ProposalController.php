@@ -1896,24 +1896,45 @@ class ProposalController extends Controller
     {
         $proposal = Proposal::findOrFail($id);
 
-        // Gunakan after_or_equal:today agar tidak error gara-gara selisih jam/menit
+        // Gunakan after_or_equal:today agar tidak error gara-gara selisih jam/menit.
+        // Batas atas tenggat (T7 uji manual regresi #12): paling lambat
+        // 2 tahun dari sekarang — tahun tak wajar (mis. 202623) ditolak
+        // validasi. Format yang diterima tidak berubah (datetime-local
+        // 'Y-m-d\TH:i' seperti test yang ada).
         $request->validate([
             'reviewer_1' => 'required|exists:users,id',
             'reviewer_2' => 'required|exists:users,id',
-            'review_deadline' => 'required|date|after_or_equal:today',
+            'review_deadline' => 'required|date|after_or_equal:today|before:'.now()->addYears(2)->format('Y-m-d'),
         ], [
             'reviewer_1.required' => 'Reviewer 1 harus dipilih dari list.',
             'reviewer_2.required' => 'Reviewer 2 harus dipilih dari list.',
             'review_deadline.after_or_equal' => 'Tenggat waktu tidak boleh tanggal yang sudah lewat.',
+            'review_deadline.before' => 'Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.',
         ]);
 
         // Proteksi tambahan
-        // Hanya proposal yang Lolos Administrasi yang boleh di-plotting.
-        // Sebelumnya plotting bisa dilakukan pada proposal Draft /
-        // Dikirim / bahkan yang sudah direview, sehingga proposal
-        // bisa meloncat langsung ke Sedang Direview tanpa verifikasi.
-        if ($proposal->status !== 'Lolos Administrasi') {
-            return back()->withInput()->with('error', 'Hanya proposal yang Lolos Administrasi yang bisa di-plotting (status: '.$proposal->status.').');
+        // Proposal yang Lolos Administrasi boleh di-plotting, dan
+        // proposal yang Sedang Direview boleh diganti reviewernya
+        // (T5 uji manual regresi #12) — sebelumnya hanya Lolos
+        // Administrasi. Status lain tetap ditolak.
+        if (! in_array($proposal->status, ['Lolos Administrasi', 'Sedang Direview'], true)) {
+            return back()->withInput()->with('error', 'Hanya proposal yang Lolos Administrasi atau Sedang Direview yang bisa di-plotting/diubah reviewernya (status: '.$proposal->status.').');
+        }
+
+        // Penjaga baru (T5): reviewer yang SUDAH mengirim review untuk
+        // proposal ini tidak boleh diganti — sync() akan menghapus
+        // penugasannya sementara review lamanya menggantung. Yang dicek
+        // hanya reviewer yang benar-benar diganti (tidak ada di pasangan
+        // baru); pengajuan ulang pasangan yang sama (mis. hanya mengubah
+        // tenggat lewat form ini) tetap diizinkan.
+        if ($proposal->status === 'Sedang Direview') {
+            $reviewerLama = $proposal->reviewers->pluck('id')->all();
+            $reviewerBaru = [(int) $request->reviewer_1, (int) $request->reviewer_2];
+            $diganti = array_values(array_diff($reviewerLama, $reviewerBaru));
+
+            if ($diganti !== [] && Review::where('proposal_id', $proposal->id)->whereIn('reviewer_id', $diganti)->exists()) {
+                return back()->withInput()->with('error', 'Reviewer tidak bisa diganti karena sudah ada review yang masuk untuk proposal ini.');
+            }
         }
 
         if ($request->reviewer_1 == $request->reviewer_2) {
@@ -1984,9 +2005,10 @@ class ProposalController extends Controller
      * sementara proposal masih "Sedang Direview": tanpa ini reviewer
      * tidak bisa lagi membuka form isi-review maupun submit, dan
      * proposal mentok di tahap review. Berbeda dengan assignReviewer
-     * (plotting ulang, hanya dari "Lolos Administrasi"), method ini
-     * hanya mengubah review_deadline — status, reviewer, dan review
-     * yang sudah masuk tidak disentuh.
+     * (T5: plotting ulang dari "Lolos Administrasi" ATAU penggantian
+     * reviewer dari "Sedang Direview"), method ini hanya mengubah
+     * review_deadline — status, reviewer, dan review yang sudah
+     * masuk tidak disentuh.
      */
     public function perpanjangTenggat(Request $request, $id)
     {
@@ -1999,13 +2021,16 @@ class ProposalController extends Controller
             abort(403, 'Hanya admin atau LPPM yang boleh memperpanjang tenggat review.');
         }
 
-        // Gunakan after_or_equal:today agar tidak error gara-gara selisih jam/menit
+        // Gunakan after_or_equal:today agar tidak error gara-gara selisih jam/menit.
+        // Batas atas tenggat (T7 uji manual regresi #12): sama dengan
+        // assignReviewer — paling lambat 2 tahun dari sekarang.
         $request->validate([
-            'review_deadline' => 'required|date|after_or_equal:today',
+            'review_deadline' => 'required|date|after_or_equal:today|before:'.now()->addYears(2)->format('Y-m-d'),
         ], [
             'review_deadline.required' => 'Tenggat review baru wajib diisi.',
             'review_deadline.date' => 'Tenggat review baru harus berupa tanggal yang valid.',
             'review_deadline.after_or_equal' => 'Tenggat waktu tidak boleh tanggal yang sudah lewat.',
+            'review_deadline.before' => 'Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.',
         ]);
 
         // Hanya proposal yang sedang direview yang tenggatnya bisa
@@ -2182,12 +2207,27 @@ class ProposalController extends Controller
         // berbeda: tidak ada alasan kode yang membedakan kedua form —
         // keduanya POST ke assignReviewer yang sama).
         $kandidat = [];
+        $jumlahKandidat = [];
         $penilai = new ProposalReviewerController();
         foreach ($proposals as $proposal) {
             $kandidat[$proposal->id] = $penilai->candidatesFor($proposal);
+            $jumlahKandidat[$proposal->id] = $penilai->jumlahKandidat($proposal);
+
+            // Sedang Direview: reviewer yang sedang ditugaskan harus
+            // tetap bisa dipilih di form ubah reviewer (T5 uji manual
+            // regresi #12) — candidatesFor sengaja mengeluarkan yang
+            // sudah ditugaskan.
+            if ($proposal->status === 'Sedang Direview') {
+                $sudahAda = $kandidat[$proposal->id]->map(fn ($k) => $k['user']->id)->all();
+                foreach ($proposal->reviewers as $rev) {
+                    if (! in_array($rev->id, $sudahAda, true)) {
+                        $kandidat[$proposal->id]->push(['user' => $rev, 'skor' => 0, 'alasan' => ['Reviewer saat ini']]);
+                    }
+                }
+            }
         }
 
-        return view('proposal.proposal-perlu-direview', compact('proposals', 'reviewers', 'kandidat'));
+        return view('proposal.proposal-perlu-direview', compact('proposals', 'reviewers', 'kandidat', 'jumlahKandidat'));
     }
 
     public function proposalSedangDireview()

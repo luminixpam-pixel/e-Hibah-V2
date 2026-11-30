@@ -357,3 +357,169 @@ test('halaman plotting memperingatkan bila kandidat reviewer kurang dari 2', fun
     $response->assertSee('Kandidat reviewer hanya 1 orang');
     $response->assertSee('penugasan butuh 2 reviewer berbeda');
 });
+
+// --- T5: penggantian reviewer dari proposal Sedang Direview ---
+
+test('t5: admin bisa mengganti reviewer proposal Sedang Direview bila belum ada review masuk', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f3User('admin', ['name' => 'Admin']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $reviewer3 = f3User('reviewer', ['name' => 'Agus']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal ganti reviewer', 'status' => 'Sedang Direview', 'review_deadline' => now()->addWeek()]);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    $response = $this->actingAs($admin)
+        ->post(route('proposal.assignReviewer', $proposal->id), [
+            'reviewer_1' => $reviewer1->id,
+            'reviewer_2' => $reviewer3->id,
+            'review_deadline' => now()->addWeeks(2)->format('Y-m-d\\TH:i'),
+        ]);
+
+    $response->assertSessionHas('success');
+    expect($proposal->fresh()->status)->toBe('Sedang Direview');
+    expect($proposal->fresh()->reviewers->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$reviewer1->id, $reviewer3->id])->sort()->values()->all());
+});
+
+test('t5: penggantian reviewer yang sudah mengirim review ditolak', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f3User('admin', ['name' => 'Admin']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $reviewer3 = f3User('reviewer', ['name' => 'Agus']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal ganti reviewer', 'status' => 'Sedang Direview', 'review_deadline' => now()->addWeek()]);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer1->id,
+        'nilai_1' => 4,
+        'nilai_2' => 4,
+        'nilai_3' => 4,
+        'nilai_4' => 4,
+        'nilai_5' => 4,
+        'nilai_6' => 4,
+        'nilai_7' => 4,
+        'total_score' => 400,
+        'catatan' => 'Bagus.',
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->post(route('proposal.assignReviewer', $proposal->id), [
+            'reviewer_1' => $reviewer3->id,
+            'reviewer_2' => $reviewer2->id,
+            'review_deadline' => now()->addWeeks(2)->format('Y-m-d\\TH:i'),
+        ]);
+
+    $response->assertSessionHas('error');
+    expect($proposal->fresh()->status)->toBe('Sedang Direview');
+    expect($proposal->fresh()->reviewers->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$reviewer1->id, $reviewer2->id])->sort()->values()->all());
+});
+
+test('t5: pengajuan ulang pasangan reviewer yang sama tetap diizinkan (hanya ubah tenggat)', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f3User('admin', ['name' => 'Admin']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal ganti reviewer', 'status' => 'Sedang Direview', 'review_deadline' => now()->addWeek()]);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer1->id,
+        'nilai_1' => 4,
+        'nilai_2' => 4,
+        'nilai_3' => 4,
+        'nilai_4' => 4,
+        'nilai_5' => 4,
+        'nilai_6' => 4,
+        'nilai_7' => 4,
+        'total_score' => 400,
+        'catatan' => 'Bagus.',
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->post(route('proposal.assignReviewer', $proposal->id), [
+            'reviewer_1' => $reviewer1->id,
+            'reviewer_2' => $reviewer2->id,
+            'review_deadline' => now()->addWeeks(2)->format('Y-m-d\\TH:i'),
+        ]);
+
+    $response->assertSessionHas('success');
+    expect($proposal->fresh()->review_deadline->greaterThan(now()->addWeek()))->toBeTrue();
+});
+
+test('t5: perpanjangan tenggat tetap berfungsi untuk proposal Sedang Direview', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f3User('admin', ['name' => 'Admin']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal perpanjang', 'status' => 'Sedang Direview', 'review_deadline' => now()->addWeek()]);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+    $tenggatLama = $proposal->review_deadline;
+
+    $response = $this->actingAs($admin)
+        ->post(route('proposal.perpanjangTenggat', $proposal->id), [
+            'review_deadline' => now()->addWeeks(2)->format('Y-m-d\\TH:i'),
+        ]);
+
+    $response->assertSessionHas('success');
+    expect($proposal->fresh()->review_deadline->greaterThan($tenggatLama))->toBeTrue();
+    expect($proposal->fresh()->reviewers->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$reviewer1->id, $reviewer2->id])->sort()->values()->all());
+});
+
+// --- T7: label ID reviewer, batas tenggat, peringatan kandidat > 10 ---
+
+test('t7: label opsi reviewer di plotting memuat ID', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = f3User('lppm', ['name' => 'Lppm']);
+    $reviewer = f3User('reviewer', ['name' => 'Sinta']);
+    $skema = f3Skema();
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+
+    $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
+
+    $response->assertOk();
+    $response->assertSee('Sinta (ID '.$reviewer->id.')');
+});
+
+test('t7: tenggat dengan tahun tak wajar ditolak validasi', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = f3User('lppm', ['name' => 'Lppm']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+
+    $response = $this->actingAs($lppm)
+        ->post(route('proposal.assignReviewer', $proposal->id), [
+            'reviewer_1' => $reviewer1->id,
+            'reviewer_2' => $reviewer2->id,
+            'review_deadline' => '2030-01-01T10:00',
+        ]);
+
+    $response->assertSessionHasErrors('review_deadline');
+    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+});
+
+test('t7: halaman plotting memperingatkan bila kandidat lebih dari 10', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = f3User('lppm', ['name' => 'Lppm']);
+    for ($i = 1; $i <= 11; $i++) {
+        f3User('reviewer', ['name' => 'Reviewer '.$i]);
+    }
+    $skema = f3Skema();
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+
+    $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
+
+    $response->assertOk();
+    $response->assertSee('Menampilkan 10 dari 11 kandidat');
+});

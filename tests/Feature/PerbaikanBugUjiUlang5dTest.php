@@ -239,9 +239,11 @@ test('ub5d: form perpanjang tenggat muncul untuk lppm dan admin pada proposal Se
         $response->assertSee('Perpanjang Tenggat');
         $response->assertSee(route('proposal.perpanjangTenggat', $proposal->id));
         $response->assertSee('Simpan Tenggat Baru');
-        // Form plotting (assignReviewer) tidak dirender untuk proposal
-        // yang sedang direview — hanya form perpanjang tenggat.
-        $response->assertDontSee(route('proposal.assignReviewer', $proposal->id));
+        // Perubahan perilaku yang disengaja (T5 uji manual regresi
+        // #12): form Ubah Reviewer kini JUGA dirender untuk proposal
+        // yang sedang direview — dulu hanya form perpanjang tenggat.
+        $response->assertSee(route('proposal.assignReviewer', $proposal->id));
+        $response->assertSee('Ubah Reviewer');
     }
 });
 

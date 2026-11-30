@@ -144,19 +144,16 @@
                                                 <span class="status-badge {{ $proposal->status === 'Review Selesai' ? 'bg-finish' : 'bg-ongoing' }}">
                                                     {{ $proposal->status }}
                                                 </span>
-                                                {{-- Label SELALU "Perpanjang Tenggat" bila reviewer
-                                                     sudah ditugaskan (F2 uji manual 29 Nov 2026):
-                                                     assignReviewer hanya menerima proposal
-                                                     "Lolos Administrasi", jadi reviewer yang
-                                                     sudah ditugaskan TIDAK BISA diubah dari
-                                                     halaman ini — satu-satunya aksi adalah
-                                                     memperpanjang tenggat. Label lama
-                                                     "Ubah Tenggat & Reviewer" menjanjikan
-                                                     pergantian reviewer yang pasti ditolak
-                                                     server. --}}
+                                                {{-- T5 uji manual regresi #12: untuk proposal
+                                                     "Sedang Direview" reviewer kini BISA diubah
+                                                     dari halaman ini (dulu hanya tenggat yang
+                                                     bisa diperpanjang — lihat komentar F2 lama
+                                                     di bawah yang sudah tidak berlaku). Tombol
+                                                     membuka wadah berisi form Ubah Reviewer +
+                                                     form Perpanjang Tenggat. --}}
                                                 <button class="btn btn-sm btn-link p-0 text-decoration-none small fw-bold"
                                                         onclick="document.getElementById('form-{{ $proposal->id }}').classList.toggle('d-none')">
-                                                    Perpanjang Tenggat
+                                                    {{ $proposal->status === 'Sedang Direview' ? 'Ubah Reviewer & Tenggat' : 'Perpanjang Tenggat' }}
                                                 </button>
                                             </div>
                                             @foreach($proposal->reviewers as $rev)
@@ -179,33 +176,81 @@
                                             <span class="status-badge bg-waiting">Menunggu Pemilihan</span>
                                             <button class="btn btn-sm btn-link p-0 text-decoration-none small fw-bold"
                                                     onclick="document.getElementById('form-{{ $proposal->id }}').classList.toggle('d-none')">
-                                                {{ $proposal->status === 'Sedang Direview' ? 'Perpanjang Tenggat' : 'Ubah Tenggat & Reviewer' }}
+                                                {{ $proposal->status === 'Sedang Direview' ? 'Ubah Reviewer & Tenggat' : 'Ubah Tenggat & Reviewer' }}
                                             </button>
                                         </div>
                                     @endif
 
-                                    {{-- Proposal "Sedang Direview": reviewer sudah ditugaskan dan
-                                         tidak bisa diubah; hanya tenggat yang bisa diperpanjang.
-                                         Form ini TIDAK boleh ke assignReviewer — endpoint itu hanya
-                                         menerima status "Lolos Administrasi", sehingga submit untuk
-                                         proposal yang sedang direview selalu ditolak. --}}
+                                    {{-- Peringatan bila kandidat terpotong 10 teratas
+                                         (T7 uji manual regresi #12). --}}
+                                    @if (($jumlahKandidat[$proposal->id] ?? 0) > 10)
+                                        <div class="alert alert-info small mb-2" role="alert">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            Menampilkan 10 dari {{ $jumlahKandidat[$proposal->id] }} kandidat reviewer — reviewer yang dicari tidak ada di daftar mungkin berada di luar 10 teratas, atau dikeluarkan karena ia pengusul, anggota tim, atau sudah ditugaskan.
+                                        </div>
+                                    @endif
+
+                                    {{-- Proposal "Sedang Direview" (T5 uji manual
+                                         regresi #12): wadah berisi form Ubah
+                                         Reviewer DAN form Perpanjang Tenggat.
+                                         Penggantian reviewer yang sudah mengirim
+                                         review ditolak server (guard di
+                                         assignReviewer) — lihat pesan di form. --}}
                                     @if($proposal->status === 'Sedang Direview')
-                                        <form id="form-{{ $proposal->id }}" action="{{ route('proposal.perpanjangTenggat', $proposal->id) }}"
-                                              method="POST" class="reviewer-form {{ $isAssigned ? 'd-none border-top pt-2 mt-2' : '' }}">
-                                            @csrf
-                                            <div class="small text-muted">Reviewer sudah ditugaskan dan tidak dapat diubah dari halaman ini.</div>
-                                            @forelse($proposal->reviewers as $rev)
-                                                <div class="small text-dark"><i class="bi bi-person-check-fill me-2 text-primary"></i>{{ $rev->name }}</div>
-                                            @empty
-                                                <div class="small text-muted">Belum ada reviewer ditugaskan.</div>
-                                            @endforelse
-                                            <div class="deadline-group">
-                                                <label>Tenggat Penilaian Baru</label>
-                                                <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
-                                                       value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" required>
-                                            </div>
-                                            <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan Tenggat Baru</button>
-                                        </form>
+                                        <div id="form-{{ $proposal->id }}" class="{{ $isAssigned ? 'd-none border-top pt-2 mt-2' : '' }}">
+                                            <form action="{{ route('proposal.assignReviewer', $proposal->id) }}"
+                                                  method="POST" class="reviewer-form">
+                                                @csrf
+                                                <div class="small fw-bold text-muted">Ubah Reviewer</div>
+                                                <div class="small text-muted">Reviewer yang sudah mengirim review tidak dapat diganti.</div>
+                                                <div>
+                                                    <label class="small fw-bold text-muted">Reviewer 1</label>
+                                                    <select name="reviewer_1" class="form-select form-select-sm @error('reviewer_1') is-invalid @enderror" required>
+                                                        <option value="">— Pilih reviewer —</option>
+                                                        @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
+                                                            <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $proposal->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('reviewer_1')
+                                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                                <div>
+                                                    <label class="small fw-bold text-muted">Reviewer 2</label>
+                                                    <select name="reviewer_2" class="form-select form-select-sm @error('reviewer_2') is-invalid @enderror" required>
+                                                        <option value="">— Pilih reviewer —</option>
+                                                        @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
+                                                            <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $proposal->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('reviewer_2')
+                                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                                <div class="deadline-group">
+                                                    <label>Tenggat Penilaian</label>
+                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
+                                                           value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Ubah Reviewer</button>
+                                            </form>
+                                            <form action="{{ route('proposal.perpanjangTenggat', $proposal->id) }}"
+                                                  method="POST" class="reviewer-form border-top pt-2 mt-2">
+                                                @csrf
+                                                <div class="small fw-bold text-muted">Perpanjang Tenggat</div>
+                                                @forelse($proposal->reviewers as $rev)
+                                                    <div class="small text-dark"><i class="bi bi-person-check-fill me-2 text-primary"></i>{{ $rev->name }}</div>
+                                                @empty
+                                                    <div class="small text-muted">Belum ada reviewer ditugaskan.</div>
+                                                @endforelse
+                                                <div class="deadline-group">
+                                                    <label>Tenggat Penilaian Baru</label>
+                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
+                                                           value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan Tenggat Baru</button>
+                                            </form>
+                                        </div>
                                     @else
                                     <form id="form-{{ $proposal->id }}" action="{{ route('proposal.assignReviewer', $proposal->id) }}"
                                           method="POST" class="reviewer-form {{ $isAssigned ? 'd-none border-top pt-2 mt-2' : '' }}">
@@ -226,7 +271,7 @@
                                             <select name="reviewer_1" class="form-select form-select-sm @error('reviewer_1') is-invalid @enderror" required>
                                                 <option value="">— Pilih reviewer —</option>
                                                 @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
-                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $proposal->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $proposal->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
                                                 @endforeach
                                             </select>
                                             @error('reviewer_1')
@@ -239,7 +284,7 @@
                                             <select name="reviewer_2" class="form-select form-select-sm @error('reviewer_2') is-invalid @enderror" required>
                                                 <option value="">— Pilih reviewer —</option>
                                                 @foreach (($kandidat[$proposal->id] ?? collect()) as $k)
-                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $proposal->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $proposal->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
                                                 @endforeach
                                             </select>
                                             @error('reviewer_2')
@@ -249,7 +294,7 @@
                                         <div class="deadline-group">
                                             <label>Tenggat Penilaian</label>
                                             <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
-                                                   value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" required>
+                                                   value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
                                         </div>
                                         <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan</button>
                                     </form>

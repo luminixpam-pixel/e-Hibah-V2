@@ -139,7 +139,7 @@ test('f2f4: penugasan reviewer dari select native perlu-direview mengubah status
 
 // --- F2: label tombol saat reviewer sudah ditugaskan ---
 
-test('f2f4: tombol toggle berlabel Perpanjang Tenggat untuk proposal Sedang Direview', function () {
+test('f2f4: tombol toggle berlabel Ubah Reviewer & Tenggat untuk proposal Sedang Direview', function () {
     $pengaju = f2f4User('pengaju', ['name' => 'Dr. Andi']);
     $reviewer1 = f2f4User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f2f4User('reviewer', ['name' => 'Dewi']);
@@ -154,9 +154,16 @@ test('f2f4: tombol toggle berlabel Perpanjang Tenggat untuk proposal Sedang Dire
 
     $response->assertOk();
     $response->assertSee('Proposal sedang direview F2');
+    // Perubahan perilaku yang disengaja (T5 uji manual regresi #12):
+    // reviewer kini bisa diubah dari halaman ini — tombol toggle
+    // "Ubah Reviewer & Tenggat", form Ubah Reviewer + form
+    // Perpanjang Tenggat sama-sama dirender.
+    $response->assertSee('Ubah Reviewer & Tenggat');
+    $response->assertSee('Ubah Reviewer');
     $response->assertSee('Perpanjang Tenggat');
-    $response->assertSee('Reviewer sudah ditugaskan dan tidak dapat diubah dari halaman ini');
     $response->assertSee('Simpan Tenggat Baru');
+    $response->assertSee(route('proposal.assignReviewer', $proposal->id));
+    $response->assertDontSee('tidak dapat diubah dari halaman ini');
     $response->assertDontSee('Ubah Tenggat & Reviewer');
 });
 

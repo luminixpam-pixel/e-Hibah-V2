@@ -23,11 +23,44 @@ class ProposalReviewerController extends Controller
             ->get();
 
         $kandidat = [];
+        $jumlahKandidat = [];
         foreach ($proposals as $proposal) {
             $kandidat[$proposal->id] = $this->candidatesFor($proposal);
+            $jumlahKandidat[$proposal->id] = $this->jumlahKandidat($proposal);
         }
 
-        return view('proposal.plotting', compact('proposals', 'kandidat'));
+        return view('proposal.plotting', compact('proposals', 'kandidat', 'jumlahKandidat'));
+    }
+
+    /**
+     * Query dasar kandidat reviewer: semua user role reviewer kecuali
+     * pengusul, anggota tim, dan reviewer yang sudah ditugaskan.
+     * Dipakai candidatesFor() (dipotong 10 teratas) dan
+     * jumlahKandidat() (hitungan penuh, T7 uji manual regresi #12).
+     */
+    private function kandidatQuery(Proposal $proposal): \Illuminate\Database\Eloquent\Builder
+    {
+        $terkecuali = collect([$proposal->user_id])
+            ->merge($proposal->members->pluck('user_id'))
+            ->merge($proposal->reviewers->pluck('id'))
+            ->filter()
+            ->unique()
+            ->all();
+
+        return User::where('role', 'reviewer')
+            ->whereNotIn('id', $terkecuali !== [] ? $terkecuali : [0])
+            ->orderBy('name');
+    }
+
+    /**
+     * Jumlah kandidat reviewer untuk satu proposal (T7 uji manual
+     * regresi #12): hitungan penuh tanpa potongan ->take(10) di
+     * candidatesFor(), supaya blade bisa memperingatkan bila daftar
+     * yang tampil terpotong.
+     */
+    public function jumlahKandidat(Proposal $proposal): int
+    {
+        return $this->kandidatQuery($proposal)->count();
     }
 
     /**
@@ -42,17 +75,7 @@ class ProposalReviewerController extends Controller
     {
         $pengaju = $proposal->user;
 
-        $terkecuali = collect([$proposal->user_id])
-            ->merge($proposal->members->pluck('user_id'))
-            ->merge($proposal->reviewers->pluck('id'))
-            ->filter()
-            ->unique()
-            ->all();
-
-        $reviewers = User::where('role', 'reviewer')
-            ->whereNotIn('id', $terkecuali !== [] ? $terkecuali : [0])
-            ->orderBy('name')
-            ->get();
+        $reviewers = $this->kandidatQuery($proposal)->get();
 
         return $reviewers->map(function (User $reviewer) use ($proposal, $pengaju) {
             $skor = 0;

@@ -67,6 +67,16 @@
                     </div>
                 @endif
 
+                {{-- T7 uji manual regresi #12: daftar opsi dipotong 10
+                     teratas (candidatesFor) — beri tahu bila ada
+                     kandidat yang tidak tampil. --}}
+                @if (($jumlahKandidat[$p->id] ?? 0) > 10)
+                    <div class="alert alert-info small mb-3" role="alert">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Menampilkan 10 dari {{ $jumlahKandidat[$p->id] }} kandidat reviewer — reviewer yang dicari tidak ada di daftar mungkin berada di luar 10 teratas, atau dikeluarkan karena ia pengusul, anggota tim, atau sudah ditugaskan.
+                    </div>
+                @endif
+
                 <form action="{{ route('proposal.assignReviewer', $p->id) }}" method="POST" class="plotting-assign-form">
                     @csrf
                     <div class="row g-2">
@@ -90,7 +100,7 @@
                             <select name="reviewer_1" class="form-select form-select-sm @error('reviewer_1') is-invalid @enderror" required>
                                 <option value="">— Pilih reviewer —</option>
                                 @foreach (($kandidat[$p->id] ?? collect()) as $k)
-                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $p->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_1', $p->reviewers->get(0)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
                                 @endforeach
                             </select>
                             @error('reviewer_1')
@@ -103,7 +113,7 @@
                             <select name="reviewer_2" class="form-select form-select-sm @error('reviewer_2') is-invalid @enderror" required>
                                 <option value="">— Pilih reviewer —</option>
                                 @foreach (($kandidat[$p->id] ?? collect()) as $k)
-                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $p->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }}@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
+                                    <option value="{{ $k['user']->id }}" @selected((string) old('reviewer_2', $p->reviewers->get(1)?->id) === (string) $k['user']->id)>{{ $k['user']->name }} (ID {{ $k['user']->id }})@if ($k['skor'] > 0) — Skor {{ $k['skor'] }} ({{ implode(', ', $k['alasan']) }})@endif</option>
                                 @endforeach
                             </select>
                             @error('reviewer_2')
@@ -116,7 +126,7 @@
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label small text-nowrap">Tenggat Penilaian</label>
                             <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
-                                   value="{{ old('review_deadline', $p->review_deadline?->format('Y-m-d\\TH:i')) }}" required>
+                                   value="{{ old('review_deadline', $p->review_deadline?->format('Y-m-d\\TH:i')) }}" min="{{ now()->format('Y-m-d\\TH:i') }}" required>
                             @error('review_deadline')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
