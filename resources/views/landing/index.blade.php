@@ -517,12 +517,6 @@
             margin: 12px 0 8px;
         }
 
-        .doc-card p {
-            color: var(--muted);
-            font-size: 13px;
-            line-height: 1.6;
-        }
-
         .doc-card .btn-primary {
             margin-top: auto;
             align-self: flex-start;
@@ -1767,7 +1761,6 @@
                 <div class="doc-card">
                     <span class="doc-icon"><i class="bi bi-file-earmark-pdf"></i></span>
                     <h3>{{ $doc->judul }}</h3>
-                    <p>Diunggah {{ $doc->created_at->translatedFormat('d F Y') }}.</p>
                     <a href="{{ route('dokumen.download', $doc->id) }}" class="btn-primary"><i class="bi bi-download"></i> Unduh Panduan</a>
                 </div>
                 @endforeach

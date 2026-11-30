@@ -172,6 +172,8 @@ test('landing menampilkan tombol Unduh Panduan untuk dokumen visible dan menyemb
     $response->assertSee('Unduh Panduan Hibah');
     $response->assertSee('Panduan Penelitian Edisi II');
     $response->assertSee(route('dokumen.download', $visible->id));
+    // Tanggal unggah sengaja tidak ditampilkan di kartu landing.
+    $response->assertDontSee('Diunggah');
     $response->assertDontSee('Draf Internal Disembunyikan');
 });
 
