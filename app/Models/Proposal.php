@@ -63,6 +63,18 @@ class Proposal extends Model
     ];
 
     /**
+     * Default atribut di level model: status_pendanaan proposal baru
+     * selalu 'Proses' (sama dengan default kolom di migrasi
+     * create_proposals). Tanpa ini, Proposal::create() yang tidak
+     * mengisi kolom tersebut hanya mengandalkan default DB — benar
+     * di insert biasa, tetapi rapuh bila ada jalur yang mengisi null
+     * eksplisit (kolom ini NOT NULL).
+     */
+    protected $attributes = [
+        'status_pendanaan' => 'Proses',
+    ];
+
+    /**
      * 7 tema unggulan roadmap (DRAF Panduan PkM 2027) — validasi
      * `in:` memakai daftar ini persis, jangan diubah ejaannya.
      *

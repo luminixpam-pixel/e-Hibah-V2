@@ -26,8 +26,11 @@ class RubrikController extends Controller
      */
     public function index()
     {
+        // Urutan tampil: penelitian, khusus, pkm. FIELD() hanya ada
+        // di MySQL — di SQLite (test suite) query ini 500 — jadi
+        // pakai CASE yang portabel di MySQL maupun SQLite.
         $rubriks = Rubrik::with('kriterias')
-            ->orderByRaw("FIELD(track, 'penelitian', 'khusus', 'pkm')")
+            ->orderByRaw("CASE track WHEN 'penelitian' THEN 0 WHEN 'khusus' THEN 1 WHEN 'pkm' THEN 2 ELSE 3 END")
             ->get();
 
         return view('admin.rubrik.index', compact('rubriks'));

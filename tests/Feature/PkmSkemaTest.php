@@ -767,9 +767,13 @@ test('pkm: penilaian Monev ditolak untuk proposal penelitian dan yang belum dida
     );
     $response->assertSessionHas('error', 'Penilaian Monev PkM hanya bisa dibuat untuk proposal skema PkM.');
 
+    // "Belum didanai" = status_pendanaan default 'Proses', BUKAN
+    // null: kolom ini NOT NULL (default 'Proses' di migrasi), jadi
+    // null eksplisit gagal constraint saat insert. isDidanai()
+    // tetap false untuk 'Proses' (butuh 'Disetujui' di kedua kolom).
     $proposalBelumDidanai = pkmProposal($pengaju, pkmSkema(), $periode, [
         'status' => 'Dikirim',
-        'status_pendanaan' => null,
+        'status_pendanaan' => 'Proses',
     ]);
 
     $response = $this->actingAs($lppm)->post(

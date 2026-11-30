@@ -17,6 +17,17 @@ class HibahPeriod extends Model
     ];
 
     /**
+     * Default atribut di level model (bukan hanya default kolom di
+     * database): Eloquent TIDAK mengisi default DB ke instance yang
+     * baru dibuat — tanpa ini, HibahPeriod::create() tanpa 'track'
+     * menghasilkan track null di memori, walau migrasi memberi
+     * default 'penelitian'. Nilainya sama dengan default migrasi.
+     */
+    protected $attributes = [
+        'track' => 'penelitian',
+    ];
+
+    /**
      * Track siklus yang diterima periode ini: 'penelitian' (hanya
      * skema penelitian/Khusus), 'pkm' (hanya skema PkM), atau
      * 'semua' (kedua track). Default 'penelitian' (lihat migrasi).

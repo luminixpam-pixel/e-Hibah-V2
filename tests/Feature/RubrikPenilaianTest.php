@@ -185,7 +185,12 @@ test('rb: submit review via form baru menyimpan total, rubrik_id, dan snapshot',
         ->and($snapshot['skala'])->toBe(500)
         ->and($snapshot['skor_maks'])->toBe(5)
         ->and(array_column($snapshot['kriteria'], 'nama'))->toBe(['Rekam Jejak', 'Urgensi', 'Metode', 'Referensi'])
-        ->and(array_column($snapshot['kriteria'], 'bobot'))->toBe([15.0, 40.0, 30.0, 15.0]);
+        // Bobot disimpan sebagai JSON di rubrik_snapshot: round-trip
+        // JSON menormalkan float bulat (15.0) menjadi int (15) —
+        // pola yang sama dipakai test seeder di atas (cast ke float
+        // dulu). Builder snapshot sudah (float) sejak awal, jadi
+        // yang disesuaikan adalah assertion ini, bukan builder.
+        ->and(array_map(fn ($bobot) => (float) $bobot, array_column($snapshot['kriteria'], 'bobot')))->toBe([15.0, 40.0, 30.0, 15.0]);
 });
 
 test('rb: submit review menolak skor yang tidak diizinkan rubrik (3 untuk penelitian)', function () {
@@ -198,7 +203,13 @@ test('rb: submit review menolak skor yang tidak diizinkan rubrik (3 untuk peneli
         ->from(route('reviewer.isi-review', $proposal->id))
         ->post(route('review.simpan', $proposal->id), rbPayloadReview('penelitian', [3, 5, 4, 4]));
 
-    $response->assertSessionHasErrors('nilai');
+    // Aturan validasi memakai key bersarang nilai.<kriteria_id>
+    // (ReviewerController@submitReview) — error tercatat di key
+    // itu, bukan 'nilai'. Skor 3 ada di kriteria pertama, jadi
+    // assert key bersarangnya; validasinya sendiri bekerja.
+    $kriteriaPertama = Rubrik::where('track', 'penelitian')->firstOrFail()
+        ->kriteriaAktif()->firstOrFail();
+    $response->assertSessionHasErrors('nilai.'.$kriteriaPertama->id);
     $this->assertDatabaseCount('reviews', 0);
 });
 
