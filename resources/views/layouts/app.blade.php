@@ -622,10 +622,27 @@
    dihitung algoritma tabel lewat anonymous table box. Hanya
    berlaku di dalam #mainContent, jadi tabel PDF/print di luar
    layout ini tidak tersentuh.
-   Dikecualikan: tabel FullCalendar (.fc-scrollgrid) — display:
+   Dikecualikan: SEMUA tabel FullCalendar di dalam .fc — display:
    block merusak layout tabelnya sehingga grid bulan terlihat
-   kosong padahal DOM-nya lengkap (kalender blank, 30 Nov 2026). */
-#mainContent table:not(.table-responsive table):not(.fc-scrollgrid) {
+   kosong padahal DOM-nya lengkap (kalender blank, 30 Nov 2026).
+   Pengecualian lama berbasis class .fc-scrollgrid saja TIDAK
+   cukup (Tugas E, 30 Nov 2026): FullCalendar 6.1.8 me-render
+   tabel lain tanpa class itu — table.fc-col-header (header
+   kolom), table.fc-scrollgrid-sync-table (isi daygrid), tabel
+   slot timegrid dan tabel sumbu jam yang bahkan TIDAK PUNYA
+   class (theme.getClass("table") kosong di tema standar) —
+   semuanya tetap kena aturan ini. Lebih parah lagi, CSS
+   FullCalendar sendiri memberi `.fc-scrollgrid-section table
+   { height: 1px }` pada tabel-tabel bersarang itu: tidak
+   berbahaya bagi tabel asli (height tabel = minimum), tapi
+   begitu display: block mengubah tabel jadi block box, 1px
+   menjadi tinggi mutlak dan overflow memotong isinya — inilah
+   yang meruntuhkan 24 baris slot minggu/hari ke ~0 px, dan
+   yang membuat tabel bulan menyusut mengikuti isi
+   (shrink-to-fit, kolom ~45 px) beserta event yang terpotong.
+   Karena itu pengecualiannya adalah subtree .fc seutuhnya,
+   bukan satu nama class. */
+#mainContent table:not(.table-responsive table):not(.fc table) {
     display: block;
     overflow-x: auto;
     max-width: 100%;
@@ -1142,8 +1159,12 @@ body {
     color: white !important;
 }
 
-/* TABLE */
-#mainContent table:not(.fc-scrollgrid) {
+/* TABLE — sudut membulat tabel data. Dikecualikan: semua tabel
+   FullCalendar di dalam .fc (lihat catatan Tugas E pada aturan
+   display:block di atas): overflow: hidden pada tabel slot
+   timegrid ikut memotong baris slot yang tingginya sudah 1px
+   karena `.fc-scrollgrid-section table { height: 1px }`. */
+#mainContent table:not(.fc table) {
     border-radius: 12px;
     overflow: hidden;
 }

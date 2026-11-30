@@ -56,8 +56,12 @@
    tanpa memaksa halaman melebar; layout kolom di dalamnya tetap
    dihitung algoritma tabel lewat anonymous table box. Hanya
    berlaku di dalam #mainContent, jadi tabel PDF/print di luar
-   layout ini tidak tersentuh. */
-#mainContent table:not(.table-responsive table) {
+   layout ini tidak tersentuh.
+   Dikecualikan: semua tabel FullCalendar di dalam .fc (Tugas E,
+   30 Nov 2026) — display: block merusak layout tabel FC. Salinan
+   aturan ini di layouts/app.blade.php memakai pengecualian yang
+   sama; keduanya harus dijaga tetap sejalan. */
+#mainContent table:not(.table-responsive table):not(.fc table) {
     display: block;
     overflow-x: auto;
     max-width: 100%;
