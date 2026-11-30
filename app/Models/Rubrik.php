@@ -79,21 +79,28 @@ class Rubrik extends Model
      * 'Khusus' → rubrik 'khusus', 'PkM' → 'pkm', 'Kompetisi' →
      * 'kompetisi', dst. Rubrik baru yang dibuat admin untuk suatu
      * kategori langsung dipakai proposal berkategori itu, tanpa
-     * ubah kode. Bila kategori itu belum punya rubrik sendiri,
-     * dipakai rubrik 'penelitian' (fallback). Null bila rubrik
-     * yang dicari belum di-seed atau sedang nonaktif.
+     * ubah kode.
+     *
+     * Dua keadaan dibedakan dengan tegas:
+     * - Kategori PUNYA baris rubrik sendiri: pakai bila aktif,
+     *   null bila dinonaktifkan admin — JANGAN fallback ke
+     *   penelitian, karena proposal akan dinilai dengan rubrik
+     *   yang salah (komponen/bobot berbeda) dan toggle nonaktif
+     *   jadi tidak berpengaruh.
+     * - Kategori BELUM punya baris rubrik sama sekali (mis.
+     *   Kompetisi/Pembinaan): fallback ke rubrik 'penelitian'.
+     * Null bila rubrik penelitian belum di-seed atau sedang
+     * nonaktif.
      */
     public static function untukProposal(Proposal $proposal): ?self
     {
         $kategori = $proposal->skema?->kategori;
 
         if ($kategori) {
-            $rubrik = self::where('track', mb_strtolower($kategori))
-                ->where('aktif', true)
-                ->first();
+            $rubrik = self::where('track', mb_strtolower($kategori))->first();
 
             if ($rubrik) {
-                return $rubrik;
+                return $rubrik->aktif ? $rubrik : null;
             }
         }
 
