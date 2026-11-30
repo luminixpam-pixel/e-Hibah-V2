@@ -15,6 +15,12 @@
     @if (session('error'))
         <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
+    {{-- Pesan validasi (mis. aksi tidak valid) harus terlihat: sebelumnya
+         halaman ini hanya menampilkan session success/error, sehingga
+         kegagalan validasi akan tampak seperti "tombol tidak merespons". --}}
+    @if ($errors->any())
+        <div class="alert alert-danger">{{ $errors->first() }}</div>
+    @endif
 
     <h5 class="fw-bold mt-4 mb-3">Menunggu Jawaban ({{ $undanganMenunggu->count() }})</h5>
 
@@ -39,7 +45,21 @@
                             <i class="bi bi-check-lg me-1"></i>Setuju
                         </button>
                     </form>
-                    <form action="{{ route('anggota.konfirmasi', $m->id) }}" method="POST" class="d-inline" data-ehibah-confirm="Tolak undangan menjadi anggota tim proposal ini? Ketua pengusul akan diberi tahu." data-ehibah-confirm-title="Tolak Undangan" data-ehibah-confirm-label="Tolak Undangan" data-ehibah-confirm-btn="btn-danger">
+                    {{-- T3 (uji manual #13, 30 Nov 2026): form Tolak SENGAJA tanpa
+                         data-ehibah-confirm. Atribut itu membuat submit ditahan
+                         handler global di layouts/app.blade.php dan baru terkirim
+                         bila promise modal window.ehibahConfirm resolve — bila
+                         rantai modal itu gagal (Bootstrap tidak termuat / IIFE
+                         layout gagal sebelum ehibahConfirm terdefinisi), klik
+                         Tolak mati total tanpa pesan apa pun, persis gejala uji
+                         #13 (4x klik Tolak tanpa toast/modal). Menjawab undangan
+                         adalah alur inti yang harus jalan tanpa JS, seperti tombol
+                         Setuju di sebelahnya: keduanya sama-sama tidak bisa
+                         dijawab ulang (guard controller) dan penolakan bisa
+                         dipulihkan ketua dengan mengundang ulang — jadi tanpa
+                         konfirmasi modal pun tetap aman. Bila rantai modal layout
+                         sudah diperkeras, atribut confirm boleh dipasang lagi. --}}
+                    <form action="{{ route('anggota.konfirmasi', $m->id) }}" method="POST" class="d-inline">
                         @csrf
                         <input type="hidden" name="aksi" value="tolak">
                         <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -72,6 +92,9 @@
         </div>
     @endif
 
-    <a href="{{ route('dashboard.pengaju') }}" class="btn btn-outline-primary mt-4">Kembali ke Dashboard</a>
+    {{-- T3: halaman ini dipakai semua peran, jadi kembali lewat route dashboard
+         umum (dialihkan ke dashboard sesuai role) — sebelumnya memakai
+         dashboard.pengaju yang 403 untuk reviewer/verifikator/dll. --}}
+    <a href="{{ route('dashboard') }}" class="btn btn-outline-primary mt-4">Kembali ke Dashboard</a>
 </div>
 @endsection
