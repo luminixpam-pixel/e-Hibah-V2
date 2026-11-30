@@ -2,8 +2,21 @@
 
 use Database\Seeders\SkemaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    // Pastikan test menguji source Blade saat ini, bukan compiled view
+    // basi di storage/framework/views. Terbukti 30 Nov 2026: response
+    // landing tidak mengandung 'DRAF' padahal komentar CSS tanpa
+    // kondisi di <head> (landing/index.blade.php:640-642) sudah
+    // mengandung kata itu — artinya view yang ter-render dikompilasi
+    // sebelum commit 44f9ec8, sementara kode PHP-nya (Skema::label())
+    // sudah baru. Tanpa ini, perubahan Blade bisa lolos dari test di
+    // mesin dev yang compiled view-nya basi.
+    Artisan::call('view:clear');
+});
 
 test('landing menampilkan tujuh skema resmi dari database dengan plafon dan kuota yang benar', function () {
     (new SkemaSeeder)->run();
