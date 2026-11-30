@@ -123,3 +123,22 @@ test('proposal tanpa keputusan menampilkan state kosong di halaman tinjau', func
     $response->assertSee('Riwayat Keputusan');
     $response->assertSee('Belum ada keputusan pendanaan untuk proposal ini.');
 });
+
+test('t6: halaman tinjau menampilkan tautan ke Proposal Selesai hanya untuk admin', function () {
+    $pengaju = f4cUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f4cUser('admin', ['name' => 'Admin Utama']);
+    $skema = f4cSkema();
+    $proposal = f4cProposalDikirim($pengaju, $skema, ['judul' => 'Proposal belum diputuskan']);
+
+    // Admin melihat tautan ke titik keputusan yang dirancang
+    // (/proposal-selesai); pengaju tidak. Tidak ada form keputusan
+    // duplikat di halaman ini (T6 disengaja).
+    $this->actingAs($admin)->get(route('proposal.tinjau', $proposal->id))
+        ->assertOk()
+        ->assertSee('Keputusan pendanaan dicatat di halaman Proposal Selesai')
+        ->assertSee(route('monitoring.reviewSelesai'));
+
+    $this->actingAs($pengaju)->get(route('proposal.tinjau', $proposal->id))
+        ->assertOk()
+        ->assertDontSee('Keputusan pendanaan dicatat di halaman Proposal Selesai');
+});

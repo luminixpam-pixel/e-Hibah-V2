@@ -142,6 +142,15 @@
             @empty
                 <p class="text-muted mb-0">Belum ada keputusan pendanaan untuk proposal ini.</p>
             @endforelse
+            {{-- T6 uji manual regresi #12: keputusan pendanaan sengaja
+                 TIDAK dibuatkan form di halaman ini — titik keputusan
+                 yang dirancang adalah /proposal-selesai. Tautan ini
+                 hanya tampil untuk admin. --}}
+            @if (auth()->user()?->role === 'admin')
+                <a href="{{ route('monitoring.reviewSelesai') }}" class="btn btn-sm btn-outline-primary mt-2">
+                    <i class="bi bi-check2-square me-1"></i>Keputusan pendanaan dicatat di halaman Proposal Selesai
+                </a>
+            @endif
         </div>
     </div>
 
