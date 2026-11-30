@@ -7,6 +7,7 @@ use App\Models\Luaran;
 use App\Models\Proposal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
  * Luaran pasca-hibah (Fase 5, story 9).
@@ -97,7 +98,7 @@ class LuaranController extends Controller
         }
 
         $validated = $request->validate([
-            'jenis' => 'required|in:Jurnal,Prosiding,HKI,Paten,Buku',
+            'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
             'file' => 'nullable|file|mimes:pdf|max:2048',
@@ -154,7 +155,7 @@ class LuaranController extends Controller
         }
 
         $validated = $request->validate([
-            'jenis' => 'required|in:Jurnal,Prosiding,HKI,Paten,Buku',
+            'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
             'file' => 'nullable|file|mimes:pdf|max:2048',

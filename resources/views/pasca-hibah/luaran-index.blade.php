@@ -58,7 +58,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h4 class="fw-extrabold text-dark mb-1">Luaran Pasca-Hibah</h4>
-                <p class="text-muted small">Proposal yang disetujui pendanaannya. Pilih proposal untuk melihat dan mencatat luarannya (jurnal, prosiding, HKI, paten, buku).</p>
+                <p class="text-muted small">Proposal yang disetujui pendanaannya. Pilih proposal untuk melihat dan mencatat luarannya (jurnal, prosiding, HKI, paten, buku; untuk PkM: berita media, video, produk/intervensi, outcome mitra).</p>
             </div>
             <div class="text-end">
                 <div class="text-success small fw-bold">

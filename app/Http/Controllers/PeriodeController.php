@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\PesanValidasi;
 use App\Models\HibahPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Master data periode hibah (Fase 6, story 15).
@@ -51,7 +52,9 @@ class PeriodeController extends Controller
 
     /**
      * Simpan periode baru. Nama wajib; tanggal selesai tidak boleh
-     * lebih awal dari tanggal mulai.
+     * lebih awal dari tanggal mulai. Track wajib: 'penelitian'
+     * (hanya skema penelitian/Khusus), 'pkm' (hanya skema PkM),
+     * atau 'semua' (kedua track) — lihat HibahPeriod::TRACKS.
      */
     public function store(Request $request)
     {
@@ -59,10 +62,12 @@ class PeriodeController extends Controller
             'nama' => 'required|string|max:255',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+            'track' => ['required', Rule::in(HibahPeriod::TRACKS)],
         ], PesanValidasi::pesan([
             'nama' => 'Nama periode',
             'start_date' => 'Tanggal mulai',
             'end_date' => 'Tanggal selesai',
+            'track' => 'Track periode',
         ]));
 
         HibahPeriod::create($validated);
@@ -87,10 +92,12 @@ class PeriodeController extends Controller
             'nama' => 'required|string|max:255',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+            'track' => ['required', Rule::in(HibahPeriod::TRACKS)],
         ], PesanValidasi::pesan([
             'nama' => 'Nama periode',
             'start_date' => 'Tanggal mulai',
             'end_date' => 'Tanggal selesai',
+            'track' => 'Track periode',
         ]));
 
         $periode->update($validated);

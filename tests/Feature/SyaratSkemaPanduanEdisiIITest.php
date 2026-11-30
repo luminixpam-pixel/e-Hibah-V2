@@ -11,6 +11,11 @@
 // Kompetisi Kesehatan memakai ">100" (panduan menulis "<100" di
 // satu bagian tetapi ">100" di dua bagian lain — kemungkinan
 // salah ketik, perlu konfirmasi LPPM).
+//
+// Sejak Tugas C (Tier 2, 30 Nov 2026) seeder JUGA membuat 2 baris
+// PkM (DRAF Panduan PkM 2027) — total 7 baris. Hitungan di bawah
+// memakai 7; isi syarat penelitian diuji di sini, syarat PkM di
+// PkmSkemaTest.
 // Helper berprefix sy agar tidak bentrok dengan file test lain.
 
 use App\Models\Skema;
@@ -22,7 +27,8 @@ uses(RefreshDatabase::class);
 test('sy1: seeder mengisi syarat kelima skema penelitian dari Panduan Edisi II', function () {
     (new SkemaSeeder)->run();
 
-    $this->assertEquals(5, Skema::count());
+    // 5 penelitian + 2 PkM (Tugas C).
+    $this->assertEquals(7, Skema::count());
 
     $pembinaanKes = Skema::where('kategori', 'Pembinaan')->where('bidang', 'Kesehatan')->firstOrFail();
     $this->assertStringContainsString('Peneliti tunggal atau lebih', $pembinaanKes->syarat);
@@ -51,11 +57,11 @@ test('sy1: seeder mengisi syarat kelima skema penelitian dari Panduan Edisi II',
     $this->assertStringContainsString('Wajib melibatkan mahasiswa', $khusus->syarat);
 });
 
-test('sy2: seeder idempotent — dijalankan dua kali, syarat tetap terisi dan tetap lima baris', function () {
+test('sy2: seeder idempotent — dijalankan dua kali, syarat tetap terisi dan tetap tujuh baris', function () {
     (new SkemaSeeder)->run();
     (new SkemaSeeder)->run();
 
-    $this->assertEquals(5, Skema::count());
+    $this->assertEquals(7, Skema::count());
     $this->assertEquals(0, Skema::whereNull('syarat')->count());
 
     $kompetisiKes = Skema::where('kategori', 'Kompetisi')->where('bidang', 'Kesehatan')->firstOrFail();

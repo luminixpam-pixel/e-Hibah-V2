@@ -206,6 +206,32 @@ class ProposalController extends Controller
             'rab.*.jumlah.min' => 'Jumlah RAB tidak boleh kurang dari 0.',
             'rab.*.keterangan.string' => 'Keterangan RAB harus berupa teks.',
             'rab.*.keterangan.max' => 'Keterangan RAB maksimal 500 karakter.',
+            // Field pengajuan PkM (Tier 2, Tugas C): wajib saat submit
+            // track PkM, boleh kosong saat draft.
+            'jalur_koordinasi.required' => 'Jalur koordinasi wajib dipilih untuk proposal PkM.',
+            'jalur_koordinasi.in' => 'Jalur koordinasi yang dipilih tidak valid.',
+            'mitra_nama.required' => 'Nama mitra wajib diisi untuk proposal PkM.',
+            'mitra_nama.string' => 'Nama mitra harus berupa teks.',
+            'mitra_nama.max' => 'Nama mitra maksimal 255 karakter.',
+            'mitra_kontribusi.required' => 'Kontribusi mitra wajib diisi untuk proposal PkM.',
+            'mitra_kontribusi.string' => 'Kontribusi mitra harus berupa teks.',
+            'surat_mitra.required' => 'Surat kesediaan mitra wajib diunggah untuk proposal PkM.',
+            'surat_mitra.file' => 'Surat kesediaan mitra harus berupa berkas.',
+            'surat_mitra.mimes' => 'Surat kesediaan mitra harus berformat PDF, DOC, atau DOCX.',
+            'surat_mitra.max' => 'Ukuran surat kesediaan mitra maksimal 100 MB.',
+            'sdg.required' => 'SDG wajib diisi untuk proposal PkM.',
+            'sdg.string' => 'SDG harus berupa teks.',
+            'sdg.max' => 'SDG maksimal 255 karakter.',
+            'sdg_target.required' => 'Target SDG wajib diisi untuk proposal PkM.',
+            'sdg_target.string' => 'Target SDG harus berupa teks.',
+            'sdg_target.max' => 'Target SDG maksimal 500 karakter.',
+            'tema_unggulan.required' => 'Tema unggulan roadmap wajib dipilih untuk proposal PkM.',
+            'tema_unggulan.in' => 'Tema unggulan yang dipilih tidak valid.',
+            'mahasiswa_jumlah.required' => 'Jumlah mahasiswa wajib diisi untuk proposal PkM.',
+            'mahasiswa_jumlah.integer' => 'Jumlah mahasiswa harus berupa bilangan bulat.',
+            'mahasiswa_jumlah.min' => 'Jumlah mahasiswa minimal 1 orang untuk proposal PkM.',
+            'mahasiswa_peran.required' => 'Peran mahasiswa wajib diisi untuk proposal PkM.',
+            'mahasiswa_peran.string' => 'Peran mahasiswa harus berupa teks.',
         ];
     }
 
@@ -330,14 +356,157 @@ class ProposalController extends Controller
      * Lampirkan path berkas yang sudah tersimpan ke redirect-back
      * (flash `file_tersimpan`) agar form menampilkannya dan kirim
      * ulang bisa memakai berkas itu tanpa unggah ulang (bug #5/#6).
+     * Parameter ketiga melakukan hal yang sama untuk surat kesediaan
+     * mitra PkM (flash `surat_mitra_tersimpan`).
      */
-    private function sertakanFileTersimpan(\Illuminate\Http\RedirectResponse $redirect, ?string $filePathAwal): \Illuminate\Http\RedirectResponse
+    private function sertakanFileTersimpan(\Illuminate\Http\RedirectResponse $redirect, ?string $filePathAwal, ?string $suratMitraPathAwal = null): \Illuminate\Http\RedirectResponse
     {
         if ($filePathAwal) {
             $redirect->with('file_tersimpan', $filePathAwal);
         }
 
+        if ($suratMitraPathAwal) {
+            $redirect->with('surat_mitra_tersimpan', $suratMitraPathAwal);
+        }
+
         return $redirect;
+    }
+
+    /**
+     * Simpan surat kesediaan mitra PkM yang baru diunggah ke disk
+     * LEBIH AWAL, sebelum validasi dan cek pengajuan — cermin
+     * simpanFileUnggahanAwal() (bug #5) untuk berkas proposal: bila
+     * request kemudian gagal dan form di-reload, surat tidak hilang
+     * sehingga pengguna tidak perlu mengunggah ulang. Hanya berkas
+     * yang lolos aturan dasar (format PDF/DOC/DOCX, maks 100 MB)
+     * yang disimpan.
+     *
+     * @return string|null path berkas di disk 'public', atau null bila tidak ada unggahan baru yang valid
+     */
+    private function simpanSuratMitraAwal(Request $request): ?string
+    {
+        if (! $request->hasFile('surat_mitra') || ! $request->file('surat_mitra')->isValid()) {
+            return null;
+        }
+
+        $file = $request->file('surat_mitra');
+        $ekstensi = strtolower($file->getClientOriginalExtension());
+
+        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 102400 * 1024) {
+            return null;
+        }
+
+        $finalName = 'surat-mitra_'.time().'_'.bin2hex(random_bytes(3)).'.'.$ekstensi;
+        $path = $file->storeAs('surat_mitra', $finalName, 'public');
+
+        $lama = $this->suratMitraTersimpanSebelumnya($request);
+        if ($lama && $lama !== $path) {
+            Storage::disk('public')->delete($lama);
+        }
+
+        return $path;
+    }
+
+    /**
+     * Path surat mitra dari percobaan submit sebelumnya (hidden input
+     * `surat_mitra_tersimpan`), bila berkasnya masih ada di disk.
+     * Path dibatasi ke folder surat_mitra agar nilai dari client
+     * tidak bisa menunjuk berkas lain (bug #5).
+     */
+    private function suratMitraTersimpanSebelumnya(Request $request): ?string
+    {
+        $path = trim((string) $request->input('surat_mitra_tersimpan', ''));
+
+        if ($path === '' || ! str_starts_with($path, 'surat_mitra/') || str_contains($path, '..')) {
+            return null;
+        }
+
+        if (! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['pdf', 'doc', 'docx'], true)) {
+            return null;
+        }
+
+        return Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    /**
+     * Aturan validasi field pengajuan PkM (Tier 2, Tugas C; DRAF
+     * Panduan PkM 2027 Bab IV–V). Draft ($isSubmit false): semua
+     * nullable, hanya format yang divalidasi bila diisi. Submit:
+     * semua wajib — jalur koordinasi, mitra + kontribusinya, surat
+     * kesediaan mitra, SDG + target, tema unggulan roadmap, dan
+     * mahasiswa (jumlah + peran). Surat mitra ($wajibSurat) hanya
+     * wajib bila belum ada berkasnya dari percobaan sebelumnya /
+     * proposal yang sudah tersimpan — kehadiran berkas lama dicek
+     * terpisah di alur kirim (update()/submit()).
+     *
+     * @return array<string, mixed>
+     */
+    private function aturanFieldPkm(bool $isSubmit, bool $wajibSurat): array
+    {
+        if (! $isSubmit) {
+            return [
+                'jalur_koordinasi' => 'nullable|in:Fakultas/SPS,PPKS,YARSI TB Care',
+                'mitra_nama' => 'nullable|string|max:255',
+                'mitra_kontribusi' => 'nullable|string',
+                'surat_mitra' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
+                'sdg' => 'nullable|string|max:255',
+                'sdg_target' => 'nullable|string|max:500',
+                'tema_unggulan' => ['nullable', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
+                'mahasiswa_jumlah' => 'nullable|integer|min:0',
+                'mahasiswa_peran' => 'nullable|string',
+            ];
+        }
+
+        return [
+            'jalur_koordinasi' => 'required|in:Fakultas/SPS,PPKS,YARSI TB Care',
+            'mitra_nama' => 'required|string|max:255',
+            'mitra_kontribusi' => 'required|string',
+            'surat_mitra' => ($wajibSurat ? 'required' : 'nullable').'|file|mimes:pdf,doc,docx|max:102400',
+            'sdg' => 'required|string|max:255',
+            'sdg_target' => 'required|string|max:500',
+            'tema_unggulan' => ['required', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
+            'mahasiswa_jumlah' => 'required|integer|min:1',
+            'mahasiswa_peran' => 'required|string',
+        ];
+    }
+
+    /**
+     * Data field PkM dari request untuk disimpan ke proposal. Bila
+     * skema BUKAN PkM, semua field dikembalikan null — supaya data
+     * PkM tidak tertinggal diam-diam bila pengguna mengganti skema
+     * dari PkM ke penelitian di form edit. Surat mitra (path berkas)
+     * tidak diisi di sini: ditangani pemanggil karena butuh hapus
+     * berkas lama bila diganti.
+     *
+     * @return array<string, mixed>
+     */
+    private function dataFieldPkm(Request $request, ?Skema $skema): array
+    {
+        $kosong = [
+            'jalur_koordinasi' => null,
+            'mitra_nama' => null,
+            'mitra_kontribusi' => null,
+            'sdg' => null,
+            'sdg_target' => null,
+            'tema_unggulan' => null,
+            'mahasiswa_jumlah' => null,
+            'mahasiswa_peran' => null,
+        ];
+
+        if (! $skema || $skema->kategori !== 'PkM') {
+            return $kosong;
+        }
+
+        return [
+            'jalur_koordinasi' => $request->jalur_koordinasi,
+            'mitra_nama' => $request->mitra_nama,
+            'mitra_kontribusi' => $request->mitra_kontribusi,
+            'sdg' => $request->sdg,
+            'sdg_target' => $request->sdg_target,
+            'tema_unggulan' => $request->tema_unggulan,
+            'mahasiswa_jumlah' => $request->mahasiswa_jumlah !== null && $request->mahasiswa_jumlah !== '' ? (int) $request->mahasiswa_jumlah : null,
+            'mahasiswa_peran' => $request->mahasiswa_peran,
+        ];
     }
 
     /**
@@ -569,6 +738,131 @@ class ProposalController extends Controller
     }
 
     /**
+     * Gate track periode (Tier 2, Tugas C): track skema harus
+     * diizinkan periode aktif (HibahPeriod::izinkanTrack). Periode
+     * 'penelitian' menolak skema PkM, periode 'pkm' menolak skema
+     * penelitian, periode 'semua' menerima keduanya. Hanya dipakai
+     * saat submit/kirim — simpan draft tidak di-gate (selaras dengan
+     * cek plafon / kuota / batas RAB yang juga hanya saat submit).
+     * Track skema diturunkan dari kategori via
+     * Setting::trackDariKategori ('PkM' → pkm, lainnya termasuk
+     * Khusus → penelitian): periode hanya mengenal track
+     * penelitian|pkm|semua, jadi Khusus ikut periode penelitian.
+     */
+    private function cekTrackPeriode(?Skema $skema, ?HibahPeriod $periode): ?string
+    {
+        if (! $skema || ! $periode) {
+            return null;
+        }
+
+        $trackSkema = Setting::trackDariKategori($skema->kategori);
+
+        if ($periode->izinkanTrack($trackSkema)) {
+            return null;
+        }
+
+        return $trackSkema === 'pkm'
+            ? 'Skema PkM belum dibuka pada periode ini.'
+            : 'Skema penelitian belum dibuka pada periode ini.';
+    }
+
+    /**
+     * Aturan maks 2 usulan PkM per dosen per periode (DRAF Panduan
+     * PkM 2027 Bab IV): tiap dosen maks 2 usulan (1 ketua + 1 anggota,
+     * atau 2 anggota), kumulatif semua jalur dalam satu periode.
+     * Ditegakkan saat submit/kirim PkM (bukan saat simpan draft),
+     * untuk ketua pengusul DAN tiap anggota tim.
+     *
+     * Aturan hitung yang dipakai di sini: ketua = proposals.user_id;
+     * anggota = baris ProposalMember berstatus_konfirmasi 'Diterima'
+     * (anggota yang masih 'Menunggu' belum mengonfirmasi dan yang
+     * 'Ditolak' sudah bukan anggota, jadi keduanya tidak dihitung —
+     * selaras dengan Proposal::isAnggotaDiterima()). Hanya proposal
+     * PkM yang sudah dikirim (bukan Draft) pada periode yang sama
+     * yang dihitung; proposal yang sedang diedit/dikirim
+     * dikecualikan. Catatan: ini berbeda dari countParticipation()
+     * (kuota skema) yang menghitung anggota tanpa memandang status
+     * konfirmasi — sengaja, karena kuota skema dan batas usulan PkM
+     * adalah dua aturan berbeda.
+     */
+    private function cekBatasUsulanPkm(User $user, array $memberUserIds, ?HibahPeriod $periode, ?int $exceptProposalId = null): ?string
+    {
+        if (! $periode) {
+            return null;
+        }
+
+        $hitung = function (int $dosenId) use ($periode, $exceptProposalId): int {
+            $sebagaiKetua = Proposal::where('user_id', $dosenId)
+                ->where('periode_id', $periode->id)
+                ->where('status', '!=', 'Draft')
+                ->whereHas('skema', fn ($q) => $q->where('kategori', 'PkM'))
+                ->when($exceptProposalId, fn ($q) => $q->where('id', '!=', $exceptProposalId))
+                ->count();
+
+            $sebagaiAnggota = ProposalMember::where('user_id', $dosenId)
+                ->where('status_konfirmasi', 'Diterima')
+                ->whereHas('proposal', function ($q) use ($periode, $exceptProposalId) {
+                    $q->where('periode_id', $periode->id)
+                        ->where('status', '!=', 'Draft')
+                        ->whereHas('skema', fn ($s) => $s->where('kategori', 'PkM'));
+                    if ($exceptProposalId) {
+                        $q->where('id', '!=', $exceptProposalId);
+                    }
+                })
+                ->count();
+
+            return $sebagaiKetua + $sebagaiAnggota;
+        };
+
+        if ($hitung((int) $user->id) >= 2) {
+            return 'Anda sudah mencapai batas 2 usulan PkM pada periode ini (sebagai ketua atau anggota).';
+        }
+
+        foreach ($memberUserIds as $memberId) {
+            $member = User::find($memberId);
+            if (! $member) {
+                continue;
+            }
+            if ($hitung((int) $member->id) >= 2) {
+                return "Anggota {$member->name} sudah mencapai batas 2 usulan PkM pada periode ini (sebagai ketua atau anggota).";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Kelengkapan field PkM pada proposal yang sudah tersimpan
+     * (dipakai submit() — kirim draft dari daftar, tanpa isi ulang
+     * form). Mengembalikan pesan error, atau null bila lengkap.
+     * Surat mitra dicek dari kolom surat_mitra_path (bukan input
+     * file — di jalur ini tidak ada unggahan baru).
+     */
+    private function cekKelengkapanPkm(Proposal $proposal): ?string
+    {
+        if ($proposal->skema?->kategori !== 'PkM') {
+            return null;
+        }
+
+        $kosong = trim((string) $proposal->jalur_koordinasi) === ''
+            || trim((string) $proposal->mitra_nama) === ''
+            || trim((string) $proposal->mitra_kontribusi) === ''
+            || trim((string) $proposal->surat_mitra_path) === ''
+            || trim((string) $proposal->sdg) === ''
+            || trim((string) $proposal->sdg_target) === ''
+            || trim((string) $proposal->tema_unggulan) === ''
+            || $proposal->mahasiswa_jumlah === null
+            || (int) $proposal->mahasiswa_jumlah < 1
+            || trim((string) $proposal->mahasiswa_peran) === '';
+
+        if ($kosong) {
+            return 'Lengkapi data PkM (jalur koordinasi, mitra, surat kesediaan mitra, SDG, tema unggulan, dan mahasiswa) sebelum mengirim pengajuan.';
+        }
+
+        return null;
+    }
+
+    /**
      * Normalisasi baris RAB menjadi daftar nama + jumlah rupiah bulat
      * untuk cek batas per bucket (Setting::cekBatasRab). Dipakai
      * store()/update() dari input form (jumlah masih bisa berbentuk
@@ -690,7 +984,18 @@ class ProposalController extends Controller
         }
 
         $list_fakultas = \App\Models\Fakultas::all();
+        // Dropdown skema difilter ke track yang diizinkan periode
+        // aktif (Tier 2, Tugas C): periode 'penelitian' hanya
+        // menampilkan skema penelitian/Khusus, periode 'pkm' hanya
+        // skema PkM, periode 'semua' menampilkan semuanya.
+        $periodeAktif = $this->activePeriod();
         $list_skema = \App\Models\Skema::orderBy('kategori')->orderBy('bidang')->get();
+
+        if ($periodeAktif && $periodeAktif->track !== 'semua') {
+            $list_skema = $list_skema->filter(
+                fn ($s) => Setting::trackDariKategori($s->kategori) === $periodeAktif->track
+            )->values();
+        }
         $all_dosen = \App\Models\User::whereIn('role', ['pengaju', 'reviewer'])
             ->orderBy('name')
             ->get();
@@ -812,7 +1117,8 @@ class ProposalController extends Controller
 
         // Di luar masa hibah tidak ada pengajuan baru — sebelum file
         // disimpan atau validasi apa pun dijalankan.
-        if (! $this->activePeriod()) {
+        $periodeAktif = $this->activePeriod();
+        if (! $periodeAktif) {
             return redirect()->back()->withInput()->with('error', 'Masa pengajuan proposal telah berakhir.');
         }
 
@@ -825,12 +1131,16 @@ class ProposalController extends Controller
         // request kemudian gagal dan form di-reload.
         $filePathAwal = $this->simpanFileUnggahanAwal($request);
 
+        // Surat kesediaan mitra PkM diperlakukan sama (Tier 2, Tugas C).
+        $suratMitraPathAwal = $this->simpanSuratMitraAwal($request);
+
         // 2. Akun yang ditandai memiliki tanggungan tidak boleh mengajukan baru.
         if ($user->is_blacklisted) {
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
                     ->with('error', 'Akun Anda ditandai memiliki tanggungan laporan (blacklist) sehingga tidak dapat mengajukan proposal baru. Silakan hubungi LPPM.'),
-                $filePathAwal
+                $filePathAwal,
+                $suratMitraPathAwal
             );
         }
 
@@ -848,9 +1158,20 @@ class ProposalController extends Controller
         // (`file_tersimpan`), unggahan baru tidak wajib diulang (bug #5).
         $komponenRab = Setting::daftarKomponenRab();
         $fileSudahTersimpan = $this->fileTersimpanSebelumnya($request);
+
+        // Skema sudah diketahui sebelum validasi agar aturan field PkM
+        // bisa digabung (wajib saat submit PkM, nullable saat draft).
+        // Surat mitra wajib diunggah bila belum ada berkasnya dari
+        // percobaan sebelumnya maupun unggahan baru saat ini.
+        $skemaDipilih = $request->filled('skema_id') ? Skema::find($request->skema_id) : null;
+        $isPkm = $skemaDipilih?->kategori === 'PkM';
+        $wajibSuratMitra = $isPkm && $suratMitraPathAwal === null && $this->suratMitraTersimpanSebelumnya($request) === null;
+        $aturanPkmDraft = $isPkm ? $this->aturanFieldPkm(false, false) : [];
+        $aturanPkmSubmit = $isPkm ? $this->aturanFieldPkm(true, $wajibSuratMitra) : [];
+
         try {
             if ($isDraft) {
-                $request->validate([
+                $request->validate(array_merge([
                     'judul' => 'required|string|max:255',
                     'nama_ketua' => 'nullable|string|max:255',
                     'fakultas_prodi' => 'nullable|exists:fakultas,id',
@@ -861,9 +1182,9 @@ class ProposalController extends Controller
                     'rab.*.nama_komponen' => ['nullable', 'string', 'max:255', Rule::in($komponenRab)],
                     'rab.*.jumlah' => 'nullable|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
-                ], $this->pesanValidasiPengajuan());
+                ], $aturanPkmDraft), $this->pesanValidasiPengajuan());
             } else {
-                $request->validate([
+                $request->validate(array_merge([
                     'judul' => 'required|string|max:255',
                     'nama_ketua' => 'required|string|max:255',
                     'fakultas_prodi' => 'required|exists:fakultas,id',
@@ -874,7 +1195,7 @@ class ProposalController extends Controller
                     'rab.*.nama_komponen' => ['required', 'string', 'max:255', Rule::in($komponenRab)],
                     'rab.*.jumlah' => 'required|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
-                ], $this->pesanValidasiPengajuan());
+                ], $aturanPkmSubmit), $this->pesanValidasiPengajuan());
             }
         } catch (ValidationException $e) {
             // Validasi gagal: bawa berkas yang sudah tersimpan agar form
@@ -885,11 +1206,14 @@ class ProposalController extends Controller
             if ($filePathAwal && ! isset($e->errors()['file'])) {
                 $redirect->with('file_tersimpan', $filePathAwal);
             }
+            if ($suratMitraPathAwal && ! isset($e->errors()['surat_mitra'])) {
+                $redirect->with('surat_mitra_tersimpan', $suratMitraPathAwal);
+            }
 
             return $redirect;
         }
 
-        $skema = $request->filled('skema_id') ? Skema::find($request->skema_id) : null;
+        $skema = $skemaDipilih;
 
         // 4. Selesaikan nama anggota menjadi user (bila terdaftar).
         $anggotaInput = array_values(array_filter(
@@ -900,14 +1224,21 @@ class ProposalController extends Controller
 
         // 5. Cek kuota per skema + blacklist anggota + batas ukuran tim
         // (hanya saat submit). Gagal di sini tetap membawa berkas yang
-        // sudah tersimpan (bug #5/#6).
+        // sudah tersimpan (bug #5/#6). Gate track periode + batas
+        // 2 usulan PkM (Tier 2, Tugas C) juga hanya saat submit.
         if (! $isDraft && $skema) {
+            if ($error = $this->cekTrackPeriode($skema, $periodeAktif)) {
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
+            }
             $error = $this->checkPengajuan($user, $skema, $memberUserIds);
             if ($error) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
             }
             if ($error = $this->cekBatasTim($skema, count($anggotaResolved))) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
+            }
+            if ($isPkm && ($error = $this->cekBatasUsulanPkm($user, $memberUserIds, $periodeAktif))) {
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
             }
         }
 
@@ -920,7 +1251,8 @@ class ProposalController extends Controller
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
                     ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').').'),
-                $filePathAwal
+                $filePathAwal,
+                $suratMitraPathAwal
             );
         }
 
@@ -931,7 +1263,8 @@ class ProposalController extends Controller
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
                     ->with('error', 'Total RAB harus lebih dari 0. Isi minimal satu komponen RAB dengan jumlah lebih dari 0.'),
-                $filePathAwal
+                $filePathAwal,
+                $suratMitraPathAwal
             );
         }
 
@@ -946,20 +1279,25 @@ class ProposalController extends Controller
             if ($errorRab) {
                 return $this->sertakanFileTersimpan(
                     redirect()->back()->withInput()->with('error', $errorRab),
-                    $filePathAwal
+                    $filePathAwal,
+                    $suratMitraPathAwal
                 );
             }
         }
 
         try {
-            $proposal = DB::transaction(function () use ($request, $user, $isDraft, $skema, $anggotaResolved, $rabTotal, $filePathAwal) {
+            $proposal = DB::transaction(function () use ($request, $user, $isDraft, $skema, $anggotaResolved, $rabTotal, $filePathAwal, $suratMitraPathAwal, $periodeAktif) {
                 // Berkas sudah disimpan di awal request (bug #5); bila
                 // tidak ada unggahan baru, pakai berkas dari percobaan
                 // submit sebelumnya (hidden input `file_tersimpan`).
                 // Upload File (wajib saat submit, opsional saat draft).
                 $filePath = $filePathAwal ?? $this->fileTersimpanSebelumnya($request);
 
-                $proposal = Proposal::create([
+                // Surat mitra PkM: pola yang sama (hidden input
+                // `surat_mitra_tersimpan`).
+                $suratMitraPath = $suratMitraPathAwal ?? $this->suratMitraTersimpanSebelumnya($request);
+
+                $proposal = Proposal::create(array_merge([
                     'judul' => $request->judul,
                     'nama_ketua' => $request->nama_ketua ?: $user->name,
                     'fakultas_prodi' => $request->fakultas_prodi,
@@ -969,8 +1307,10 @@ class ProposalController extends Controller
                     'status' => $isDraft ? 'Draft' : 'Dikirim',
                     'user_id' => $user->id,
                     'skema_id' => $skema?->id,
-                    'periode_id' => $this->activePeriod()?->id,
-                ]);
+                    'periode_id' => $periodeAktif?->id,
+                ], $this->dataFieldPkm($request, $skema), [
+                    'surat_mitra_path' => $skema?->kategori === 'PkM' ? $suratMitraPath : null,
+                ]));
 
                 $this->saveRabItems($proposal, (array) $request->input('rab', []));
                 $this->syncMembers($proposal, $anggotaResolved);
@@ -1024,7 +1364,18 @@ class ProposalController extends Controller
         $users = \App\Models\User::whereIn('role', ['pengaju', 'reviewer'])
             ->orderBy('name')
             ->get();
+        // Dropdown skema difilter ke track periode aktif (Tier 2,
+        // Tugas C) — sama seperti create(), tetapi skema proposal ini
+        // sendiri selalu ditampilkan agar tetap bisa disimpan walau
+        // track-nya kini tidak lagi dibuka periode aktif.
         $list_skema = Skema::orderBy('kategori')->orderBy('bidang')->get();
+        $periodeAktif = $this->activePeriod();
+        if ($periodeAktif && $periodeAktif->track !== 'semua') {
+            $list_skema = $list_skema->filter(
+                fn ($s) => (int) $s->id === (int) $proposal->skema_id
+                    || Setting::trackDariKategori($s->kategori) === $periodeAktif->track
+            )->values();
+        }
         // Pilihan nama komponen RAB: bawaan + kustom dari settings
         // (key 'rab_komponen_kustom'); dipakai datalist di form.
         $daftarKomponenRab = Setting::daftarKomponenRab();
@@ -1095,6 +1446,9 @@ class ProposalController extends Controller
         // kemudian gagal dan form di-reload.
         $filePathBaru = $this->simpanFileUnggahanAwal($request);
 
+        // Surat kesediaan mitra PkM diperlakukan sama (Tier 2, Tugas C).
+        $suratMitraBaru = $this->simpanSuratMitraAwal($request);
+
         // Baris RAB yang sepenuhnya kosong diabaikan sebelum validasi (bug #7).
         $this->saringBarisRabKosong($request);
 
@@ -1102,11 +1456,20 @@ class ProposalController extends Controller
         // #15): '1e5' / '1.000.000' / 'Rp 1.500.000' menjadi angka.
         $this->normalisasiJumlahRab($request);
 
+        // Skema sudah diketahui sebelum validasi agar aturan field PkM
+        // bisa digabung: wajib saat kirim PkM, nullable saat simpan
+        // draft. Surat mitra tidak diwajibkan di aturan (berkas lama
+        // di proposal / dari percobaan sebelumnya sudah cukup) —
+        // kehadirannya dicek di blok kirim di bawah.
+        $skemaDipilih = $request->filled('skema_id') ? Skema::find($request->skema_id) : $proposal->skema;
+        $isPkm = $skemaDipilih?->kategori === 'PkM';
+        $aturanPkm = $isPkm ? $this->aturanFieldPkm($kirimPengajuan, false) : [];
+
         // Validasi: draft boleh dilengkapi bertahap; pengiriman dan revisi harus lengkap.
         // Nama komponen RAB harus ada di daftar bawaan + kustom (settings
         // key 'rab_komponen_kustom'); bila key belum ada, daftar kustom kosong.
         try {
-            $request->validate([
+            $request->validate(array_merge([
                 'judul' => 'required|string|max:255',
                 'nama_ketua' => 'required|string|max:255',
                 'fakultas_prodi' => 'required|exists:fakultas,id',
@@ -1117,7 +1480,7 @@ class ProposalController extends Controller
                 'rab.*.nama_komponen' => ['nullable', 'string', 'max:255', Rule::in(Setting::daftarKomponenRab())],
                 'rab.*.jumlah' => 'nullable|numeric|min:0',
                 'rab.*.keterangan' => 'nullable|string|max:500',
-            ], $this->pesanValidasiPengajuan());
+            ], $aturanPkm), $this->pesanValidasiPengajuan());
         } catch (ValidationException $e) {
             // Validasi gagal: berkas lama tetap tertaut di proposal
             // (tidak disentuh), dan berkas baru yang sudah tersimpan
@@ -1128,11 +1491,14 @@ class ProposalController extends Controller
             if ($filePathBaru && ! isset($e->errors()['file'])) {
                 $redirect->with('file_tersimpan', $filePathBaru);
             }
+            if ($suratMitraBaru && ! isset($e->errors()['surat_mitra'])) {
+                $redirect->with('surat_mitra_tersimpan', $suratMitraBaru);
+            }
 
             return $redirect;
         }
 
-        $skema = $request->filled('skema_id') ? Skema::find($request->skema_id) : $proposal->skema;
+        $skema = $skemaDipilih;
 
         $anggotaInput = array_values(array_filter(
             array_map(fn ($v) => trim((string) $v), (array) $request->input('anggota', []))
@@ -1147,26 +1513,41 @@ class ProposalController extends Controller
                 return $this->sertakanFileTersimpan(
                     redirect()->back()->withInput()
                         ->with('error', 'Akun Anda ditandai memiliki tanggungan laporan (blacklist) sehingga tidak dapat mengajukan proposal baru. Silakan hubungi LPPM.'),
-                    $filePathBaru
+                    $filePathBaru,
+                    $suratMitraBaru
                 );
             }
             if (! $skema) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Pilih skema hibah terlebih dahulu sebelum mengirim pengajuan.'), $filePathBaru);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Pilih skema hibah terlebih dahulu sebelum mengirim pengajuan.'), $filePathBaru, $suratMitraBaru);
+            }
+            // Gate track periode (Tier 2, Tugas C): skema PkM hanya
+            // bisa dikirim bila periode aktif mengizinkannya.
+            if ($error = $this->cekTrackPeriode($skema, $this->activePeriod())) {
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
             }
             // Pesan disamakan dengan pesan validasi server
             // 'File proposal wajib diunggah.' (bug #4d); berkas bisa
             // berasal dari proposal, unggahan baru, atau percobaan
             // sebelumnya (`file_tersimpan`).
             if (! $proposal->file_path && ! $filePathBaru && ! $this->fileTersimpanSebelumnya($request)) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'File proposal wajib diunggah.'), $filePathBaru);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'File proposal wajib diunggah.'), $filePathBaru, $suratMitraBaru);
+            }
+            // Surat kesediaan mitra PkM: wajib ada — dari proposal,
+            // unggahan baru, atau percobaan sebelumnya
+            // (`surat_mitra_tersimpan`).
+            if ($isPkm && ! $proposal->surat_mitra_path && ! $suratMitraBaru && ! $this->suratMitraTersimpanSebelumnya($request)) {
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Surat kesediaan mitra wajib diunggah untuk proposal PkM.'), $filePathBaru, $suratMitraBaru);
             }
             // Proposal yang dikirim ulang tidak dihitung sebagai keikutsertaan baru.
             $error = $this->checkPengajuan($user, $skema, $memberUserIds, (int) $proposal->id);
             if ($error) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
             }
             if ($error = $this->cekBatasTim($skema, count($anggotaResolved))) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru);
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
+            }
+            if ($isPkm && ($error = $this->cekBatasUsulanPkm($user, $memberUserIds, $this->activePeriod(), (int) $proposal->id))) {
+                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
             }
         }
 
@@ -1184,11 +1565,11 @@ class ProposalController extends Controller
         }
 
         if ($kirimPengajuan && ! $hasRab) {
-            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Isi minimal satu komponen RAB sebelum mengirim pengajuan.'), $filePathBaru);
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Isi minimal satu komponen RAB sebelum mengirim pengajuan.'), $filePathBaru, $suratMitraBaru);
         }
         // RAB yang semua komponennya 0 juga ditolak (selaras dengan store()).
         if ($kirimPengajuan && $hasRab && $rabTotal <= 0) {
-            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Total RAB harus lebih dari 0. Isi minimal satu komponen RAB dengan jumlah lebih dari 0.'), $filePathBaru);
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Total RAB harus lebih dari 0. Isi minimal satu komponen RAB dengan jumlah lebih dari 0.'), $filePathBaru, $suratMitraBaru);
         }
         // Plafon hanya dicek saat kirim pengajuan, bukan saat simpan draft —
         // selaras dengan store() (bug #7: simpan draft di form edit dulu
@@ -1197,7 +1578,8 @@ class ProposalController extends Controller
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
                     ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').').'),
-                $filePathBaru
+                $filePathBaru,
+                $suratMitraBaru
             );
         }
 
@@ -1212,12 +1594,13 @@ class ProposalController extends Controller
             if ($errorRab) {
                 return $this->sertakanFileTersimpan(
                     redirect()->back()->withInput()->with('error', $errorRab),
-                    $filePathBaru
+                    $filePathBaru,
+                    $suratMitraBaru
                 );
             }
         }
 
-        DB::transaction(function () use ($request, $proposal, $user, $kirimPengajuan, $skema, $anggotaResolved, $rabInput, $rabTotal, $hasRab, $filePathBaru) {
+        DB::transaction(function () use ($request, $proposal, $user, $kirimPengajuan, $skema, $anggotaResolved, $rabInput, $rabTotal, $hasRab, $filePathBaru, $suratMitraBaru) {
             // Handle File: berkas baru sudah disimpan di awal request
             // (bug #5); bila tidak ada unggahan baru, pakai berkas dari
             // percobaan sebelumnya (`file_tersimpan`). Berkas lama
@@ -1231,13 +1614,35 @@ class ProposalController extends Controller
                 $proposal->file_path = $filePathDipakai;
             }
 
-            $data = [
+            // Surat mitra PkM: pola yang sama (hidden input
+            // `surat_mitra_tersimpan`). Bila skema bukan lagi PkM,
+            // surat lama dihapus dan path-nya dikosongkan.
+            $suratMitraDipakai = $suratMitraBaru ?? $this->suratMitraTersimpanSebelumnya($request);
+            $suratMitraPathAkhir = $proposal->surat_mitra_path;
+
+            if ($skema?->kategori === 'PkM') {
+                if ($suratMitraDipakai) {
+                    if ($proposal->surat_mitra_path && $proposal->surat_mitra_path !== $suratMitraDipakai) {
+                        Storage::disk('public')->delete($proposal->surat_mitra_path);
+                    }
+                    $suratMitraPathAkhir = $suratMitraDipakai;
+                }
+            } else {
+                if ($proposal->surat_mitra_path) {
+                    Storage::disk('public')->delete($proposal->surat_mitra_path);
+                }
+                $suratMitraPathAkhir = null;
+            }
+
+            $data = array_merge([
                 'judul' => $request->judul,
                 'nama_ketua' => $request->nama_ketua,
                 'fakultas_prodi' => $request->fakultas_prodi,
                 'anggota' => array_column($anggotaResolved, 'nama'),
                 'skema_id' => $skema?->id,
-            ];
+            ], $this->dataFieldPkm($request, $skema), [
+                'surat_mitra_path' => $suratMitraPathAkhir,
+            ]);
             if ($hasRab) {
                 $data['biaya'] = $rabTotal;
             }
@@ -1295,7 +1700,8 @@ class ProposalController extends Controller
         }
 
         // Di luar masa hibah proposal tidak bisa dikirim.
-        if (! $this->activePeriod()) {
+        $periodeAktif = $this->activePeriod();
+        if (! $periodeAktif) {
             return back()->with('error', 'Masa pengajuan proposal telah berakhir.');
         }
 
@@ -1303,10 +1709,22 @@ class ProposalController extends Controller
             return back()->with('error', 'Pilih skema hibah terlebih dahulu sebelum mengirim pengajuan.');
         }
 
+        // Gate track periode (Tier 2, Tugas C): skema PkM hanya bisa
+        // dikirim bila periode aktif mengizinkannya.
+        if ($error = $this->cekTrackPeriode($proposal->skema, $periodeAktif)) {
+            return back()->with('error', $error);
+        }
+
         if (! $proposal->file_path) {
             // Disamakan dengan pesan file di pesanValidasiPengajuan() (bug #4):
             // "File proposal wajib diunggah." — tidak dikunci test lama.
             return back()->with('error', 'File proposal wajib diunggah.');
+        }
+
+        // Data PkM harus lengkap sebelum dikirim (field-fieldnya
+        // diisi lewat form edit; di jalur ini tidak ada isi ulang).
+        if ($error = $this->cekKelengkapanPkm($proposal)) {
+            return back()->with('error', $error);
         }
 
         $memberUserIds = $proposal->members()->whereNotNull('user_id')->pluck('user_id')->all();
@@ -1323,6 +1741,13 @@ class ProposalController extends Controller
         }
 
         if ($error = $this->cekBatasTim($proposal->skema, $jumlahAnggota)) {
+            return back()->with('error', $error);
+        }
+
+        // Batas 2 usulan PkM per dosen per periode (Tier 2, Tugas C).
+        if ($proposal->skema->kategori === 'PkM'
+            && ($error = $this->cekBatasUsulanPkm($user, $memberUserIds, $periodeAktif, (int) $proposal->id))
+        ) {
             return back()->with('error', $error);
         }
 

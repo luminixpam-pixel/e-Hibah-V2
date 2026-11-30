@@ -43,22 +43,52 @@ class SkemaController extends Controller
     }
 
     /**
-     * Simpan skema baru. Pasangan (kategori, bidang) unik — satu kategori
-     * boleh punya dua bidang (Kesehatan/Humaniora), tetapi pasangan yang
-     * sama tidak boleh duplikat. Khusus tidak punya bidang.
+     * Aturan validasi simpan/ubah skema. Pasangan (kategori, bidang)
+     * unik — satu kategori boleh punya dua bidang (Kesehatan/
+     * Humaniora), tetapi pasangan yang sama tidak boleh duplikat.
+     * Khusus tidak punya bidang. PkM (Tier 2, Tugas C) juga tidak
+     * punya bidang; kuncinya (kategori, jalur) — jalur wajib untuk
+     * PkM dan dilarang untuk kategori lain.
+     *
+     * @return array<string, mixed>
      */
-    public function store(Request $request)
+    private function aturanValidasi(Request $request, ?Skema $skema = null): array
     {
-        $validated = $request->validate([
-            'kategori' => ['required', 'in:Pembinaan,Kompetisi,Khusus', Rule::unique('skemas', 'kategori')->where(fn ($q) => $request->filled('bidang') ? $q->where('bidang', $request->bidang) : $q->whereNull('bidang'))],
-            'bidang' => ['nullable', 'in:Kesehatan,Humaniora', Rule::prohibitedIf($request->input('kategori') === 'Khusus')],
+        $kategori = $request->input('kategori');
+        $isPkm = $kategori === 'PkM';
+
+        $unik = Rule::unique('skemas', 'kategori');
+
+        if ($isPkm) {
+            $unik = $unik->where(fn ($q) => $q->where('jalur', $request->input('jalur'))->whereNull('bidang'));
+        } else {
+            $unik = $unik->where(fn ($q) => $request->filled('bidang') ? $q->where('bidang', $request->bidang) : $q->whereNull('bidang'));
+        }
+
+        if ($skema) {
+            $unik = $unik->ignore($skema->id);
+        }
+
+        return [
+            'kategori' => ['required', 'in:Pembinaan,Kompetisi,Khusus,PkM', $unik],
+            'bidang' => ['nullable', 'in:Kesehatan,Humaniora', Rule::prohibitedIf(in_array($kategori, ['Khusus', 'PkM'], true))],
+            'jalur' => ['nullable', 'string', Rule::in(Skema::JALURS), Rule::requiredIf($isPkm), Rule::prohibitedIf(! $isPkm)],
             'plafon' => 'required|numeric|min:0',
             'kuota' => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
             'syarat' => 'nullable|string',
-        ], PesanValidasi::pesan([
+        ];
+    }
+
+    /**
+     * Simpan skema baru.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate($this->aturanValidasi($request), PesanValidasi::pesan([
             'kategori' => 'Kategori',
             'bidang' => 'Bidang',
+            'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
             'deskripsi' => 'Deskripsi',
@@ -79,22 +109,16 @@ class SkemaController extends Controller
     }
 
     /**
-     * Simpan perubahan skema. Unique pasangan (kategori, bidang)
-     * mengabaikan diri sendiri, jadi menyimpan tanpa mengubah pasangan
-     * tidak kena error duplikat.
+     * Simpan perubahan skema. Unique pasangan (kategori, bidang) —
+     * atau (kategori, jalur) untuk PkM — mengabaikan diri sendiri,
+     * jadi menyimpan tanpa mengubah pasangan tidak kena error duplikat.
      */
     public function update(Request $request, Skema $skema)
     {
-        $validated = $request->validate([
-            'kategori' => ['required', 'in:Pembinaan,Kompetisi,Khusus', Rule::unique('skemas', 'kategori')->where(fn ($q) => $request->filled('bidang') ? $q->where('bidang', $request->bidang) : $q->whereNull('bidang'))->ignore($skema->id)],
-            'bidang' => ['nullable', 'in:Kesehatan,Humaniora', Rule::prohibitedIf($request->input('kategori') === 'Khusus')],
-            'plafon' => 'required|numeric|min:0',
-            'kuota' => 'required|integer|min:0',
-            'deskripsi' => 'nullable|string',
-            'syarat' => 'nullable|string',
-        ], PesanValidasi::pesan([
+        $validated = $request->validate($this->aturanValidasi($request, $skema), PesanValidasi::pesan([
             'kategori' => 'Kategori',
             'bidang' => 'Bidang',
+            'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
             'deskripsi' => 'Deskripsi',

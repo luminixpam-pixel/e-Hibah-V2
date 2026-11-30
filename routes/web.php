@@ -14,6 +14,7 @@ use App\Http\Controllers\LaporanKemajuanController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\LuaranController;
 use App\Http\Controllers\MonevController;
+use App\Http\Controllers\MonevPenilaianController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PeriodeController;
@@ -213,6 +214,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:lppm')->name('monev.verifikasi');
     Route::get('/monev/{finding}/download/{jenis}', [MonevController::class, 'download'])->name('monev.download');
     Route::get('/monev/{finding}/preview/{jenis}', [MonevController::class, 'preview'])->name('monev.preview');
+
+    // Penilaian Monev PkM — Monev I / Monev II (Tier 2, Tugas C;
+    // DRAF Panduan PkM 2027, 7.4–7.7). Hanya proposal PkM yang
+    // didanai; otorisasi per role dicek di controller, store khusus LPPM.
+    Route::get('/monev-penilaian', [MonevPenilaianController::class, 'index'])->name('monev-penilaian.index');
+    Route::get('/monev-penilaian/{proposal}', [MonevPenilaianController::class, 'show'])->name('monev-penilaian.show');
+    Route::post('/monev-penilaian/{proposal}', [MonevPenilaianController::class, 'store'])
+        ->middleware('role:lppm')->name('monev-penilaian.store');
 
     // Dokumen (lihat & unduh — semua role yang login)
     Route::get('/dokumen', [AdminDocumentController::class, 'index'])->name('dokumen.index');

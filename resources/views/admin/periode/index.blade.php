@@ -21,6 +21,7 @@
     <th>Nama Periode</th>
     <th>Tanggal Mulai</th>
     <th>Tanggal Selesai</th>
+    <th>Track</th>
     <th>Aksi</th>
 </tr>
 </thead>
@@ -30,6 +31,7 @@
     <td>{{ $periode->nama }}</td>
     <td>{{ $periode->start_date ? $periode->start_date->format('d M Y') : '-' }}</td>
     <td>{{ $periode->end_date ? $periode->end_date->format('d M Y') : '-' }}</td>
+    <td>{{ $periode->labelTrack() }}</td>
     <td>
         <a href="{{ route('admin.periode.edit', $periode) }}" class="btn btn-sm btn-warning">Ubah</a>
         <form action="{{ route('admin.periode.destroy', $periode) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus periode {{ $periode->nama }}? Proposal yang memakai periode ini akan kehilangan periodenya." data-ehibah-confirm-title="Hapus Periode" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
@@ -41,7 +43,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="4" class="text-center text-muted">Belum ada periode.</td>
+    <td colspan="5" class="text-center text-muted">Belum ada periode.</td>
 </tr>
 @endforelse
 </tbody>

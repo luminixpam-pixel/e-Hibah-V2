@@ -21,6 +21,31 @@ class Luaran extends Model
     ];
 
     /**
+     * Satu sumber kebenaran jenis luaran — dipakai validasi
+     * LuaranController (store/update) dan opsi di blade luaran.
+     * Empat jenis terakhir khusus PkM (DRAF Panduan PkM 2027,
+     * luaran wajib Bab IV).
+     *
+     * TIDAK ADA gate "luaran akademik min 1" di sistem: keputusan
+     * sengaja (Tier 2, Tugas C) — luaran akademik min 1 adalah
+     * kewajiban administratif yang diverifikasi LPPM saat laporan
+     * akhir, bukan penolakan otomatis di form luaran.
+     *
+     * @var array<int, string>
+     */
+    public const JENIS = [
+        'Jurnal',
+        'Prosiding',
+        'HKI',
+        'Paten',
+        'Buku',
+        'Berita Media',
+        'Video',
+        'Produk/Intervensi',
+        'Outcome Mitra',
+    ];
+
+    /**
      * Proposal yang didanai dan menghasilkan luaran ini.
      */
     public function proposal()

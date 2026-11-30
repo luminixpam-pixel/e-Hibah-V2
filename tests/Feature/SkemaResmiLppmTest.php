@@ -64,10 +64,11 @@ function skPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = [])
     ], $override);
 }
 
-test('seeder menghasilkan lima skema dengan plafon resmi LPPM dan kuota belum ditetapkan', function () {
+test('seeder menghasilkan tujuh skema dengan plafon resmi LPPM dan kuota belum ditetapkan', function () {
     (new SkemaSeeder)->run();
 
-    $this->assertEquals(5, Skema::count());
+    // 5 penelitian + 2 PkM (Tugas C, Tier 2).
+    $this->assertEquals(7, Skema::count());
 
     $this->assertDatabaseHas('skemas', ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0]);
     $this->assertDatabaseHas('skemas', ['kategori' => 'Pembinaan', 'bidang' => 'Humaniora', 'plafon' => 10000000, 'kuota' => 0]);
@@ -79,11 +80,11 @@ test('seeder menghasilkan lima skema dengan plafon resmi LPPM dan kuota belum di
     $this->assertEquals(0, Skema::where('deskripsi', 'like', '%[DUMMY]%')->count());
 });
 
-test('seeder idempotent: dijalankan dua kali tetap lima baris', function () {
+test('seeder idempotent: dijalankan dua kali tetap tujuh baris', function () {
     (new SkemaSeeder)->run();
     (new SkemaSeeder)->run();
 
-    $this->assertEquals(5, Skema::count());
+    $this->assertEquals(7, Skema::count());
 });
 
 test('seeder memperbarui baris skema lama di tempat sehingga proposal yang sudah ada tetap valid', function () {
@@ -116,7 +117,8 @@ test('seeder memperbarui baris skema lama di tempat sehingga proposal yang sudah
     $this->assertEquals(15000000, (int) $proposal->fresh()->skema->plafon);
     $this->assertEquals('Kompetisi Kesehatan', $draftKompetisi->fresh()->skema->label());
     $this->assertEquals(25000000, (int) $draftKompetisi->fresh()->skema->plafon);
-    $this->assertEquals(5, Skema::count());
+    // 5 penelitian + 2 PkM (Tugas C).
+    $this->assertEquals(7, Skema::count());
 });
 
 test('label skema dan batas ukuran tim mengikuti angka resmi LPPM', function () {

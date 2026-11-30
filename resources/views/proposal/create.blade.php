@@ -232,6 +232,196 @@
                     </div>
                 </div>
 
+                {{-- Data PkM (Tier 2, Tugas C): hanya tampil bila skema
+                     PkM dipilih (diatur JS updateSkemaInfo). Wajib saat
+                     kirim pengajuan PkM, boleh kosong saat draft.
+                     Sumber: DRAF Panduan Hibah Internal PkM UY 2027
+                     (Rev 25 Nov 2026) — status DRAF, belum final. --}}
+                <div id="seksiPkm" style="display: none;">
+                    <div class="proposal-team-info">
+                        <i class="bi bi-people"></i>
+                        <span>
+                            Data pengabdian (PkM) — wajib diisi bila mengajukan skema PkM.
+                            Mitra wajib melampirkan surat kesediaan; mahasiswa dilibatkan
+                            secara substantif; tiap dosen maksimal 2 usulan PkM per periode.
+                        </span>
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="jalur_koordinasi">
+                            Jalur Koordinasi
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <select
+                            name="jalur_koordinasi"
+                            id="jalur_koordinasi"
+                            class="proposal-input"
+                        >
+                            <option value="" disabled
+                                {{ old('jalur_koordinasi') ? '' : 'selected' }}>
+                                Pilih jalur koordinasi...
+                            </option>
+
+                            @foreach (\App\Models\Proposal::JALUR_KOORDINASI as $jalur)
+                                <option value="{{ $jalur }}"
+                                    {{ old('jalur_koordinasi') == $jalur ? 'selected' : '' }}>
+                                    {{ $jalur }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="mitra_nama">
+                            Nama Mitra
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="mitra_nama"
+                            id="mitra_nama"
+                            class="proposal-input"
+                            value="{{ old('mitra_nama') }}"
+                            placeholder="Nama mitra (mis. Puskesmas Kelurahan ...)"
+                            maxlength="255"
+                        >
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="mitra_kontribusi">
+                            Kontribusi Mitra
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <textarea
+                            name="mitra_kontribusi"
+                            id="mitra_kontribusi"
+                            class="proposal-input"
+                            rows="3"
+                            placeholder="Jelaskan kontribusi mitra (tempat, peserta, data baseline, ...)."
+                        >{{ old('mitra_kontribusi') }}</textarea>
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="surat_mitra">
+                            Surat Kesediaan Mitra
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="file"
+                            name="surat_mitra"
+                            id="surat_mitra"
+                            class="proposal-input"
+                            accept=".pdf,.doc,.docx"
+                        >
+
+                        <small>Format PDF/DOC/DOCX, maks 100 MB.</small>
+
+                        @php $suratMitraTersimpan = old('surat_mitra_tersimpan', session('surat_mitra_tersimpan')); @endphp
+                        @if ($suratMitraTersimpan)
+                            <div class="proposal-file-name selected">
+                                <span>Surat mitra sudah diunggah: {{ basename($suratMitraTersimpan) }} — akan dipakai bila Anda tidak memilih file baru.</span>
+                            </div>
+                            <input type="hidden" name="surat_mitra_tersimpan" value="{{ $suratMitraTersimpan }}">
+                        @endif
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="sdg">
+                            SDG
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="sdg"
+                            id="sdg"
+                            class="proposal-input"
+                            value="{{ old('sdg') }}"
+                            placeholder="Mis. SDG 3 – Kehidupan Sehat dan Sejahtera"
+                            maxlength="255"
+                        >
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="sdg_target">
+                            Target SDG
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="sdg_target"
+                            id="sdg_target"
+                            class="proposal-input"
+                            value="{{ old('sdg_target') }}"
+                            placeholder="Mis. Target 3.4 — menurunkan kematian dini akibat penyakit tidak menular"
+                            maxlength="500"
+                        >
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="tema_unggulan">
+                            Tema Unggulan Roadmap
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <select
+                            name="tema_unggulan"
+                            id="tema_unggulan"
+                            class="proposal-input"
+                        >
+                            <option value="" disabled
+                                {{ old('tema_unggulan') ? '' : 'selected' }}>
+                                Pilih tema unggulan...
+                            </option>
+
+                            @foreach (\App\Models\Proposal::TEMA_UNGGULAN as $tema)
+                                <option value="{{ $tema }}"
+                                    {{ old('tema_unggulan') == $tema ? 'selected' : '' }}>
+                                    {{ $tema }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="mahasiswa_jumlah">
+                            Jumlah Mahasiswa yang Dilibatkan
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="number"
+                            name="mahasiswa_jumlah"
+                            id="mahasiswa_jumlah"
+                            class="proposal-input"
+                            value="{{ old('mahasiswa_jumlah') }}"
+                            placeholder="Jumlah mahasiswa"
+                            min="1"
+                            step="1"
+                        >
+                    </div>
+
+                    <div class="proposal-field">
+                        <label for="mahasiswa_peran">
+                            Peran Mahasiswa
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <textarea
+                            name="mahasiswa_peran"
+                            id="mahasiswa_peran"
+                            class="proposal-input"
+                            rows="3"
+                            placeholder="Jelaskan peran substantif mahasiswa (mis. survei baseline, pendampingan, pengolahan data)."
+                        >{{ old('mahasiswa_peran') }}</textarea>
+                    </div>
+                </div>
+
                 {{-- RAB --}}
                 <div class="proposal-field">
                     <label>
@@ -685,6 +875,11 @@ function updateSkemaInfo() {
 
     if (!info) {
         box.style.display = 'none';
+        /* Seksi PkM ikut disembunyikan bila tidak ada skema terpilih. */
+        var seksiPkmKosong = document.getElementById('seksiPkm');
+        if (seksiPkmKosong) {
+            seksiPkmKosong.style.display = 'none';
+        }
         return;
     }
 
@@ -695,6 +890,13 @@ function updateSkemaInfo() {
     document.getElementById('skemaDeskripsi').textContent = info.deskripsi || '';
     document.getElementById('skemaSyarat').textContent = info.syarat ? 'Syarat: ' + info.syarat : '';
     box.style.display = 'block';
+
+    /* Seksi PkM hanya tampil bila skema terpilih ber-track pkm
+       (Tier 2, Tugas C). */
+    var seksiPkm = document.getElementById('seksiPkm');
+    if (seksiPkm) {
+        seksiPkm.style.display = info.track === 'pkm' ? 'block' : 'none';
+    }
 
     hitungTotalRab();
 }

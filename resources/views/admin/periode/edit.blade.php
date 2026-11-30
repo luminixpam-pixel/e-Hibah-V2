@@ -32,6 +32,19 @@
     @enderror
 </div>
 
+<div class="mb-3">
+    <label>Track Periode</label>
+    <select name="track" class="form-control @error('track') is-invalid @enderror" required>
+        @foreach(\App\Models\HibahPeriod::TRACKS as $track)
+            <option value="{{ $track }}" {{ old('track', $periode->track) === $track ? 'selected' : '' }}>{{ \App\Models\HibahPeriod::LABEL_TRACK[$track] }}</option>
+        @endforeach
+    </select>
+    <small class="text-muted">Penelitian: hanya skema penelitian/Khusus. PkM: hanya skema PkM. Semua: kedua track.</small>
+    @error('track')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
 <button class="btn btn-success">Simpan Perubahan</button>
 <a href="{{ route('admin.periode.index') }}" class="btn btn-secondary">Batal</a>
 </form>

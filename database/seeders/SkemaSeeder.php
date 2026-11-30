@@ -63,5 +63,43 @@ class SkemaSeeder extends Seeder
                 );
             }
         }
+
+        // Skema PkM 2027 (Tier 2, Tugas C) — dari DRAF Panduan Hibah
+        // Internal PkM UY 2027 (Rev 25 Nov 2026). STATUS DRAF: panduan
+        // tinggal disahkan di universitas, jadi data ini BUKAN final.
+        // Kunci seeder PkM adalah (kategori, jalur) — bukan bidang
+        // (PkM tidak punya bidang). Kuota 0 = "Belum ditetapkan":
+        // panduan tidak mencantumkan kuota per skema, JANGAN dikarang.
+        // Tanggal pembukaan PkM juga tidak ada di panduan — periode
+        // PkM dibuat admin saat waktunya tiba, bukan di seeder ini.
+        $syaratPkm = 'Mitra wajib: nyata, teridentifikasi, ada baseline/data, dan surat kesediaan mitra. Tema unggulan roadmap, SDG + target, serta evidence/riset yang mendasari wajib dicantumkan. Mahasiswa dilibatkan secara substantif. Tiap dosen maks 2 usulan (1 ketua + 1 anggota, atau 2 anggota), kumulatif semua jalur dalam satu periode. Luaran wajib: outcome/manfaat bagi mitra (diukur vs baseline), produk/intervensi utama, berita di media massa nasional, video (diunggah ke medsos tim/Fakultas/Pusat/LPPM/Universitas), dan luaran akademik min 1 (artikel jurnal/prosiding, buku/modul ber-ISBN, policy brief, atau HKI). RAB: honorarium/upah/jasa maks 25% (honor tim maks 20%), teknologi/inovasi/intervensi min 35%, pelatihan & pemberdayaan maks 20%, perjalanan maks 15%, biaya lainnya maks 5%. Jadwal 2027: pelaksanaan Jun–Sep 2027; laporan kemajuan 15 Okt 2027; Monev I 18–21 Okt 2027; Monev II (selektif) 6–10 Des 2027.';
+
+        $pkm = [
+            [
+                'kategori' => 'PkM',
+                'bidang' => null,
+                'jalur' => Skema::JALUR_FAKULTAS,
+                'plafon' => 15000000,
+                'kuota' => 0,
+                'deskripsi' => 'Skema PkM Jalur Fakultas/Sekolah Pascasarjana (maks Rp15 juta).',
+                'syarat' => $syaratPkm,
+            ],
+            [
+                'kategori' => 'PkM',
+                'bidang' => null,
+                'jalur' => Skema::JALUR_PUSAT,
+                'plafon' => 25000000,
+                'kuota' => 0,
+                'deskripsi' => 'Skema PkM Jalur Pusat (PPKS / YARSI TB Care, maks Rp25 juta).',
+                'syarat' => $syaratPkm,
+            ],
+        ];
+
+        foreach ($pkm as $row) {
+            Skema::updateOrCreate(
+                ['kategori' => 'PkM', 'jalur' => $row['jalur']],
+                $row
+            );
+        }
     }
 }

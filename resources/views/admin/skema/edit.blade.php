@@ -11,7 +11,7 @@
 <div class="mb-3">
     <label>Kategori</label>
     <select name="kategori" class="form-control @error('kategori') is-invalid @enderror" required>
-        @foreach(['Pembinaan', 'Kompetisi', 'Khusus'] as $kategori)
+        @foreach(['Pembinaan', 'Kompetisi', 'Khusus', 'PkM'] as $kategori)
             <option value="{{ $kategori }}" {{ old('kategori', $skema->kategori) === $kategori ? 'selected' : '' }}>{{ $kategori }}</option>
         @endforeach
     </select>
@@ -21,7 +21,7 @@
 </div>
 
 <div class="mb-3">
-    <label>Bidang (kosongkan untuk Khusus)</label>
+    <label>Bidang (kosongkan untuk Khusus dan PkM)</label>
     <select name="bidang" class="form-control @error('bidang') is-invalid @enderror">
         <option value="">— Tanpa bidang —</option>
         @foreach(['Kesehatan', 'Humaniora'] as $bidang)
@@ -29,6 +29,19 @@
         @endforeach
     </select>
     @error('bidang')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="mb-3">
+    <label>Jalur (wajib untuk PkM, kosongkan untuk kategori lain)</label>
+    <select name="jalur" class="form-control @error('jalur') is-invalid @enderror">
+        <option value="">— Tanpa jalur —</option>
+        @foreach(\App\Models\Skema::JALURS as $jalur)
+            <option value="{{ $jalur }}" {{ old('jalur', $skema->jalur) === $jalur ? 'selected' : '' }}>{{ $jalur }}</option>
+        @endforeach
+    </select>
+    @error('jalur')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>

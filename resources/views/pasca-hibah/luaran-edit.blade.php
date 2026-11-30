@@ -50,7 +50,7 @@
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold small text-muted">Jenis Luaran</label>
                         <select name="jenis" class="form-select @error('jenis') is-invalid @enderror" required style="border-radius: 10px; padding: 10px;">
-                            @foreach (['Jurnal', 'Prosiding', 'HKI', 'Paten', 'Buku'] as $jenis)
+                            @foreach (\App\Models\Luaran::JENIS as $jenis)
                                 <option value="{{ $jenis }}" {{ old('jenis', $luaran->jenis) == $jenis ? 'selected' : '' }}>{{ $jenis }}</option>
                             @endforeach
                         </select>

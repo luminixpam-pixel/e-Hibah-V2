@@ -632,6 +632,25 @@
             color: #92400E;
         }
 
+        .scheme-badge--pkm {
+            background: #E0E7FF;
+            color: #3730A3;
+        }
+
+        /* Penanda bahwa data skema PkM berasal dari DRAF Panduan PkM
+           2027 (Rev 25 Nov 2026) — belum final, menunggu pengesahan
+           universitas. Jangan tampilkan kartu PkM tanpa penanda ini. */
+        .scheme-badge--draft {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .scheme-draft-note {
+            font-size: 12px;
+            font-style: italic;
+            color: #991B1B;
+        }
+
         .scheme-card p.scheme-detail-hint {
             display: flex;
             align-items: center;
@@ -1634,6 +1653,9 @@
                         <div class="scheme-card-head">
                             <div class="scheme-number">{{ $loop->iteration }}</div>
                             <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
+                            @if ($skema->kategori === 'PkM')
+                                <span class="scheme-badge scheme-badge--draft">DRAF</span>
+                            @endif
                         </div>
                         <h3>{{ $skema->label() }}</h3>
                         <p class="scheme-plafon">Pagu maks. Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}</p>
@@ -1647,6 +1669,9 @@
                             @endif
                             Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
                         </p>
+                        @if ($skema->kategori === 'PkM')
+                            <p class="scheme-draft-note">Skema 2027 — masih DRAF, menunggu pengesahan universitas.</p>
+                        @endif
                         <p class="scheme-detail-hint">Lihat Detail <i class="bi bi-arrow-right-circle"></i></p>
                     </div>
                 @empty

@@ -5,7 +5,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('landing menampilkan lima skema resmi dari database dengan plafon dan kuota yang benar', function () {
+test('landing menampilkan tujuh skema resmi dari database dengan plafon dan kuota yang benar', function () {
     (new SkemaSeeder)->run();
 
     $response = $this->get(route('landing'));
@@ -16,6 +16,9 @@ test('landing menampilkan lima skema resmi dari database dengan plafon dan kuota
     $response->assertSee('Pembinaan Kesehatan');
     $response->assertSee('Pembinaan Humaniora');
     $response->assertSee('Khusus');
+    // Dua skema PkM (Tugas C, Tier 2) — dari DRAF Panduan PkM 2027.
+    $response->assertSee('PkM – Jalur Fakultas/Sekolah Pascasarjana');
+    $response->assertSee('PkM – Jalur Pusat (PPKS / YARSI TB Care)');
     $response->assertSee('Pagu maks. Rp25.000.000');
     $response->assertSee('Pagu maks. Rp15.000.000');
     $response->assertSee('Pagu maks. Rp10.000.000');
@@ -46,14 +49,19 @@ test('landing menampilkan delapan langkah alur yang sesuai proses sebenarnya', f
     $response->assertDontSee('Verifikasi Fakultas');
 });
 
-test('landing tidak menyebut pengabdian dan tidak menampilkan domain yang belum terverifikasi', function () {
+test('landing menampilkan skema PkM dari DRAF panduan dan tidak menampilkan domain yang belum terverifikasi', function () {
+    (new SkemaSeeder)->run();
+
     $response = $this->get(route('landing'));
 
     $response->assertOk();
-    // Sistem E-Hibah V2 hanya memiliki skema penelitian; tidak ada
-    // data maupun fitur pengabdian di kode, seeder, atau route.
-    $response->assertDontSee('pengabdian');
-    $response->assertDontSee('Pengabdian');
+    // Sejak Tugas C (Tier 2) sistem memiliki skema PkM — kartu PkM
+    // tampil di landing (pengajuan tetap di-gate track periode).
+    // Panduan PkM masih DRAF (Rev 25 Nov 2026), belum final — kartu
+    // PkM wajib menampilkan penanda DRAF, jangan disajikan final.
+    $response->assertSee('PkM – Jalur Fakultas/Sekolah Pascasarjana');
+    $response->assertSee('DRAF');
+    $response->assertSee('masih DRAF, menunggu pengesahan universitas');
     $response->assertDontSee('e-hibah.yarsi.ac.id');
 });
 

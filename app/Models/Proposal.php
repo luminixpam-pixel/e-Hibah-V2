@@ -49,6 +49,47 @@ class Proposal extends Model
         'skema_id',
         'periode_id',
         'dana_disetujui',
+        // Field pengajuan PkM (Tier 2, Tugas C; DRAF Panduan PkM 2027).
+        // Nullable di database; wajibnya hanya saat submit track PkM.
+        'jalur_koordinasi',
+        'mitra_nama',
+        'mitra_kontribusi',
+        'surat_mitra_path',
+        'sdg',
+        'sdg_target',
+        'tema_unggulan',
+        'mahasiswa_jumlah',
+        'mahasiswa_peran',
+    ];
+
+    /**
+     * 7 tema unggulan roadmap (DRAF Panduan PkM 2027) — validasi
+     * `in:` memakai daftar ini persis, jangan diubah ejaannya.
+     *
+     * @var array<int, string>
+     */
+    public const TEMA_UNGGULAN = [
+        'Precision/Translational & Regenerative Health',
+        'Urban Community Health & Disease Prevention',
+        'Mental, Spiritual, Family & Inclusive Well-being',
+        'AI, Digital Transformation & Smart Society',
+        'Sustainable Economy, Islamic Finance & Community Empowerment',
+        'Law, Governance, Islamic Ethics & Resilient Institutions',
+        'Education, Human Capital & Knowledge Ecosystem',
+    ];
+
+    /**
+     * Jalur koordinasi usulan PkM (kolom proposals.jalur_koordinasi).
+     * 'PPKS' dan 'YARSI TB Care' sama-sama masuk jalur Pusat di
+     * skema, tetapi dibedakan di sini karena unit koordinatornya
+     * berbeda.
+     *
+     * @var array<int, string>
+     */
+    public const JALUR_KOORDINASI = [
+        'Fakultas/SPS',
+        'PPKS',
+        'YARSI TB Care',
     ];
 
     /**
@@ -59,7 +100,26 @@ class Proposal extends Model
         'anggota' => 'array', // Mengonversi JSON di database menjadi Array PHP secara otomatis
         'biaya' => 'integer', // Memastikan biaya diproses sebagai angka
         'dana_disetujui' => 'decimal:2',
+        'mahasiswa_jumlah' => 'integer',
     ];
+
+    /**
+     * Apakah proposal ini memakai skema PkM (kategori skema 'PkM')?
+     */
+    public function isPkm(): bool
+    {
+        return $this->skema?->kategori === 'PkM';
+    }
+
+    /**
+     * Track proposal dari kategori skemanya ('pkm' atau 'penelitian'),
+     * memakai sumber kebenaran yang sama dengan batas RAB
+     * (Setting::trackDariKategori).
+     */
+    public function track(): string
+    {
+        return Setting::trackDariKategori($this->skema?->kategori);
+    }
 
     /**
      * Relasi ke Tabel Fakultas
@@ -180,6 +240,15 @@ class Proposal extends Model
     public function monevFindings()
     {
         return $this->hasMany(MonevFinding::class, 'proposal_id');
+    }
+
+    /**
+     * Penilaian Monev PkM — Monev I / Monev II (One to Many, Tier 2,
+     * Tugas C). Hanya ada untuk proposal PkM yang didanai.
+     */
+    public function monevPenilaians()
+    {
+        return $this->hasMany(MonevPenilaian::class, 'proposal_id');
     }
 
     /**

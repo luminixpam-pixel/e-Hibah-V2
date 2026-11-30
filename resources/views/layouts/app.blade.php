@@ -1576,6 +1576,9 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('monev.index') }}">
                     <i class="bi bi-clipboard-check"></i> Monev
                 </a>
+                <a href="{{ route('monev-penilaian.index') }}">
+                    <i class="bi bi-clipboard-check"></i> Monev Penilaian (PkM)
+                </a>
                 <a href="{{ route('admin.error-report.index') }}">
                     <i class="bi bi-bug"></i> Laporan Error
                 </a>

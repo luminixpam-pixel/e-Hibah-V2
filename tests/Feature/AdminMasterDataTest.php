@@ -57,6 +57,7 @@ function f6aDataPeriode(array $attrs = []): array
         'nama' => '2026 Genap',
         'start_date' => '2026-07-01',
         'end_date' => '2026-12-31',
+        'track' => 'penelitian',
     ], $attrs);
 }
 

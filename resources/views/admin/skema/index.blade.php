@@ -20,6 +20,7 @@
 <tr>
     <th>Skema</th>
     <th>Bidang</th>
+    <th>Jalur</th>
     <th>Plafon (Rp)</th>
     <th>Kuota</th>
     <th>Deskripsi</th>
@@ -31,6 +32,7 @@
 <tr>
     <td>{{ $skema->label() }}</td>
     <td>{{ $skema->bidang ?? '—' }}</td>
+    <td>{{ $skema->jalur ?? '—' }}</td>
     <td>{{ number_format($skema->plafon, 0, ',', '.') }}</td>
     <td>{{ $skema->kuota }}</td>
     <td>{{ $skema->deskripsi }}</td>
