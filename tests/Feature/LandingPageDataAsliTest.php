@@ -7,15 +7,21 @@ use Illuminate\Support\Facades\Artisan;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // Pastikan test menguji source Blade saat ini, bukan compiled view
-    // basi di storage/framework/views. Terbukti 30 Nov 2026: response
-    // landing tidak mengandung 'DRAF' padahal komentar CSS tanpa
-    // kondisi di <head> (landing/index.blade.php:640-642) sudah
-    // mengandung kata itu — artinya view yang ter-render dikompilasi
-    // sebelum commit 44f9ec8, sementara kode PHP-nya (Skema::label())
-    // sudah baru. Tanpa ini, perubahan Blade bisa lolos dari test di
-    // mesin dev yang compiled view-nya basi.
+    // Pastikan test menguji source Blade saat ini, bukan artefak basi.
+    // Terbukti 30 Nov 2026: response landing tidak mengandung 'DRAF'
+    // padahal blade sumber (landing/index.blade.php:640-642, 1656-1658)
+    // mengandungnya — dan view:clear di sini ternyata TIDAK cukup
+    // (run 12.07 WIB tetap gagal setelah view:clear jalan di dalam
+    // test). Selain compiled view di storage/framework/views, hapus
+    // juga bytecode OPcache: nama file compiled Blade stabil (hash
+    // path view), jadi OPcache CLI dengan validate_timestamps mati
+    // bisa mengeksekusi bytecode lama walau file-nya sudah di-compile
+    // ulang dari sumber yang baru.
     Artisan::call('view:clear');
+
+    if (function_exists('opcache_reset')) {
+        opcache_reset();
+    }
 });
 
 test('landing menampilkan tujuh skema resmi dari database dengan plafon dan kuota yang benar', function () {
@@ -68,6 +74,15 @@ test('landing menampilkan skema PkM dari DRAF panduan dan tidak menampilkan doma
     $response = $this->get(route('landing'));
 
     $response->assertOk();
+    // Penjaga sumber (terbukti 30 Nov 2026): bila blade di working
+    // tree mesin dev ini masih versi lama pra-44f9ec8 (tanpa badge
+    // DRAF), kegagalan di bawah BUKAN bug render — tapi file sumbernya
+    // yang belum ter-update (pull belum masuk / edit lokal menimpa).
+    // Gagal di sini dengan penyebab yang jelas, bukan dengan assertSee
+    // yang menyesatkan. Bila penjaga ini lolos tapi assertSee di bawah
+    // gagal, penyebabnya ada di kompilasi/eksekusi view, bukan sumber.
+    $bladeLanding = file_get_contents(resource_path('views/landing/index.blade.php'));
+    expect($bladeLanding)->toContain('<span class="scheme-badge scheme-badge--draft">DRAF</span>');
     // Sejak Tugas C (Tier 2) sistem memiliki skema PkM — kartu PkM
     // tampil di landing (pengajuan tetap di-gate track periode).
     // Panduan PkM masih DRAF (Rev 25 Nov 2026), belum final — kartu
