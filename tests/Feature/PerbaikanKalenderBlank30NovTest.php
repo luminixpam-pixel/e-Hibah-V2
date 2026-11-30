@@ -43,12 +43,13 @@
 // mengisi wadah (bukan shrink-to-fit). Konfirmasi visualnya lewat
 // cek manual browser (lihat catatan di bawah).
 // Pemakaian FullCalendar kedua (proposal/admin/calendar.blade.php)
-// ikut tercakup karena perbaikannya di layout bersama; halaman itu
-// sendiri saat ini tidak punya route (AdminController::calendar()
-// tidak dipetakan di routes/web.php), jadi tidak ada test GET
-// untuknya.
+// ikut tercakup karena perbaikannya di layout bersama. Halaman itu
+// kini punya route (GET /admin/calendar, AdminController::calendar,
+// role:admin, nama admin.calendar — Tugas D, 30 Nov 2026) dan
+// test GET-nya sendiri (cal4–cal5 di bawah).
 // Helper berprefix cal agar tidak bentrok dengan file test lain.
 
+use App\Models\HibahPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -107,4 +108,34 @@ test('cal3: tidak ada selektor tabel global yang masih bisa mengenai tabel FullC
     }
 
     $this->assertStringNotContainsString(':not(.fc-scrollgrid)', $blade);
+});
+
+test('cal4: admin membuka /admin/calendar → 200, view termuat, $events tersedia dari tanggal periode DB', function () {
+    HibahPeriod::create([
+        'nama' => '2026 Genap',
+        'start_date' => '2026-11-25',
+        'end_date' => '2026-12-24',
+    ]);
+
+    $response = $this->actingAs(calUser('admin'))->get(route('admin.calendar'));
+
+    $response->assertOk();
+    $response->assertViewIs('proposal.admin.calendar');
+    $response->assertViewHas('events', function ($events) {
+        return count($events) === 10
+            && $events[0]['title'] === 'Penerimaan Proposal'
+            && $events[0]['start'] === '2026-11-25'
+            && $events[0]['end'] === '2026-12-24';
+    });
+    // Event pertama ter-render sebagai JSON di halaman, dan bundle
+    // FullCalendar dimuat (tanpa ini kalender tidak ter-render).
+    $response->assertSee('Penerimaan Proposal', false);
+    $response->assertSee('2026-11-25', false);
+    $response->assertSee('fullcalendar@6.1.8/index.global.min.js', false);
+});
+
+test('cal5: pengaju tidak boleh membuka kalender admin (403)', function () {
+    $response = $this->actingAs(calUser('pengaju'))->get(route('admin.calendar'));
+
+    $response->assertForbidden();
 });

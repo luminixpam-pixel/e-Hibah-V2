@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\PesanValidasi;
+use App\Models\HibahPeriod;
 use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -24,13 +25,61 @@ class AdminController extends Controller
     }
 
     /**
-     * Halaman kalender
+     * Halaman kalender (admin).
+     *
+     * Mengirim $events ke proposal/admin/calendar.blade.php — blade
+     * itu memakai @json($events) sebagai sumber event FullCalendar,
+     * dan sebelumnya tidak ada controller yang mengirimkannya
+     * (ditambah route-nya pun belum ada).
+     *
+     * Daftar event mengikuti pola monitoring-data.blade.php (halaman
+     * /monitoring-kalender yang hidup): 10 kegiatan hibah, dengan
+     * "Penerimaan Proposal" memakai tanggal periode terbaru dari DB
+     * dan jatuh ke templat 1 Feb–30 Apr tahun usulan bila belum ada
+     * periode. Warna diambil dari buildEvents() di blade yang sama.
+     *
+     * Duplikasi kecil yang disengaja, bukan pemakaian ulang: logika
+     * sumbernya hidup di Blade/JS monitoring-data (bukan di kelas
+     * PHP), jadi tidak ada builder bersama yang bisa dipakai tanpa
+     * menyentuh halaman kalender yang sedang hidup itu — refactor
+     * bersama di luar cakupan tugas ini dan berisiko merusak
+     * /monitoring-kalender.
      */
     public function calendar()
     {
-        // View 'admin.calendar' tidak ada di disk -> halaman 500.
-        // File yang ada: 'proposal/admin/calendar.blade.php'.
-        return view('proposal.admin.calendar');
+        // Pertahanan berlapis seperti method admin lain di controller
+        // ini (indexUsers, update): route sudah memakai
+        // middleware role:admin, tetapi guard eksplisit menjaga bila
+        // route berubah di masa depan.
+        if (auth()->user()?->role !== 'admin') {
+            abort(403);
+        }
+
+        // Urutan yang sama dengan CalendarController@index: periode
+        // terbaru dulu.
+        $hibahPeriod = HibahPeriod::orderByDesc('start_date')->orderByDesc('end_date')->orderByDesc('id')->first();
+
+        $periodeStart = $hibahPeriod?->start_date?->format('Y-m-d');
+        $periodeEnd = $hibahPeriod?->end_date?->format('Y-m-d');
+
+        $usulanYear = $hibahPeriod?->start_date?->format('Y') ?? date('Y');
+        $ajaranStartYear = $usulanYear;
+        $ajaranEndYear = $ajaranStartYear + 1;
+
+        $events = [
+            ['title' => 'Penerimaan Proposal', 'start' => $periodeStart ?? "$usulanYear-02-01", 'end' => $periodeEnd ?? "$usulanYear-04-30", 'color' => '#2e7d32'],
+            ['title' => 'Pengumpulan Proposal ke Universitas', 'start' => "$usulanYear-05-01", 'end' => "$usulanYear-05-31", 'color' => '#1565c0'],
+            ['title' => 'Review & Perbaikan', 'start' => "$usulanYear-06-01", 'end' => "$usulanYear-07-31", 'color' => '#f9a825'],
+            ['title' => 'Pengumuman Proposal Didanai', 'start' => "$usulanYear-07-15", 'end' => null, 'color' => '#8e24aa'],
+            ['title' => 'Tanda Tangan Kontrak', 'start' => "$usulanYear-08-01", 'end' => "$usulanYear-08-31", 'color' => '#5d4037'],
+            ['title' => 'Pencairan Dana Penelitian', 'start' => "$usulanYear-08-10", 'end' => null, 'color' => '#00897b'],
+            ['title' => 'Pelaksanaan Penelitian', 'start' => "$ajaranStartYear-08-15", 'end' => "$ajaranEndYear-07-31", 'color' => '#388e3c'],
+            ['title' => 'Monitoring Evaluasi', 'start' => "$ajaranEndYear-03-10", 'end' => "$ajaranEndYear-03-20", 'color' => '#ff9800'],
+            ['title' => 'Laporan Akhir', 'start' => "$ajaranEndYear-07-10", 'end' => "$ajaranEndYear-07-31", 'color' => '#3f51b5'],
+            ['title' => 'Publikasi & Seminar', 'start' => "$ajaranEndYear-08-01", 'end' => "$ajaranEndYear-12-31", 'color' => '#6d4c41'],
+        ];
+
+        return view('proposal.admin.calendar', compact('events'));
     }
 
     /**

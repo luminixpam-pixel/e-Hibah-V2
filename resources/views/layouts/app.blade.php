@@ -34,9 +34,9 @@
     {{-- FullCalendar TIDAK dimuat di layout: paket v6 tidak punya
          `main.min.css`/`main.min.js` (keduanya 404 — v6 memakai
          `index.global.min.js` dan CSS-nya sudah termasuk di dalam
-         bundle JS itu). Halaman kalender yang aktif memuat bundle
-         itu sendiri lewat @push('scripts') (monitoring-data;
-         halaman admin/calendar tidak punya route). --}}
+         bundle JS itu). Halaman kalender memuat bundle itu sendiri
+         lewat @push('scripts') (monitoring-data dan
+         proposal/admin/calendar). --}}
 
    <style>
     /* =========================================================

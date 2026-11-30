@@ -25,6 +25,15 @@
   </div>
 </div>
 
+@endsection
+
+@push('scripts')
+{{-- FullCalendar dimuat di sini (pola yang sama dengan
+     monitoring-data.blade.php): layout TIDAK memuat bundle v6
+     secara global, dan skrip init di bawah memakai global
+     `FullCalendar` — tanpa baris ini halaman hanya menampilkan
+     judul + div kosong dan melempar "FullCalendar is not defined". --}}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
@@ -57,4 +66,4 @@ document.addEventListener('DOMContentLoaded', function() {
     calendar.render();
 });
 </script>
-@endsection
+@endpush
