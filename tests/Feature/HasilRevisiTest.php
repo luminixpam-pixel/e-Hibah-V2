@@ -217,7 +217,9 @@ test('hr: pengembalian ditolak bila status bukan Hasil Revisi', function () {
     $pengaju = hrUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = hrUser('admin', ['name' => 'Admin']);
     $skema = hrSkema();
-    $proposal = hrProposal($pengaju, $skema, ['status' => 'Sedang Direview', 'status_pendanaan' => null]);
+    // 'Proses' = belum ada keputusan pendanaan; null tidak valid
+    // (kolom status_pendanaan NOT NULL, default 'Proses').
+    $proposal = hrProposal($pengaju, $skema, ['status' => 'Sedang Direview', 'status_pendanaan' => 'Proses']);
 
     $response = $this->actingAs($admin)
         ->post(route('proposal.kembalikanKeReviewer', $proposal->id), [
