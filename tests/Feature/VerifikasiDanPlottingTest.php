@@ -555,8 +555,14 @@ test('t7: penolakan tenggat 2030 di perlu-direview membuka form dan menampilkan 
     $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
     $skema = f3Skema();
-    $tenggatLama = now()->addWeek();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal perlu-direview', 'status' => 'Sedang Direview', 'review_deadline' => $tenggatLama]);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal perlu-direview', 'status' => 'Sedang Direview', 'review_deadline' => now()->addWeek()]);
+    // Tenggat lama diambil dari model SETELAH create (bukan dari
+    // now() mentah): kolom dateTime tanpa presisi fraksional
+    // memangkas mikrodetik saat round-trip DB, sedangkan now()
+    // membawa mikrodetik — equalTo() membandingkan sampai
+    // mikrodetik dan akan false padahal nilai sama. Pola yang sama
+    // dipakai PerpanjangTenggatTest (8 test).
+    $tenggatLama = $proposal->review_deadline->copy();
     $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
 
     // Submit lewat form Perpanjang Tenggat dengan tahun tak wajar.
