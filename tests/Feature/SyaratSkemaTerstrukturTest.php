@@ -65,8 +65,17 @@ test('syt: syaratHtml merender teks lama tanpa format sebagai satu paragraf', fu
 });
 
 test('syt: syarat kosong menghasilkan string kosong', function () {
-    expect(sytSkema(['syarat' => '   '])->syaratHtml())->toBe('');
-    expect(sytSkema(['syarat' => null])->syaratHtml())->toBe('');
+    $skema = sytSkema(['syarat' => '   ']);
+
+    expect($skema->syaratHtml())->toBe('');
+
+    // syaratHtml() membaca $this->syarat di memori, jadi kasus kedua
+    // tidak butuh baris baru — unique (kategori, bidang) melarang
+    // dua skema Kompetisi/Humaniora (lihat migrasi
+    // 2026_11_27_200000_add_bidang_to_skemas_table.php:29).
+    $skema->syarat = null;
+
+    expect($skema->syaratHtml())->toBe('');
 });
 
 test('syt: landing menampilkan syarat skema terstruktur di popup', function () {
