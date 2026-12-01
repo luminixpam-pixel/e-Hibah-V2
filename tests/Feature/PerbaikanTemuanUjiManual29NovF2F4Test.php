@@ -21,6 +21,14 @@
 //   tenggat. Tombol di cabang sudah-ditugaskan kini selalu berlabel
 //   "Perpanjang Tenggat" (dulu "Ubah Tenggat & Reviewer" bila status
 //   bukan "Sedang Direview", mis. "Hasil Revisi").
+//   PERUBAHAN 1 Des 2026 (F2, keputusan user, commit 80808b3): baris
+//   "Hasil Revisi" tidak lagi berlabel "Perpanjang Tenggat" —
+//   revisi pengaju dikembalikan ke reviewer yang sama untuk dinilai
+//   ulang, jadi labelnya "Kembalikan ke Reviewer" dan form-nya
+//   (route proposal.kembalikanKeReviewer) dirender langsung, bukan
+//   di balik toggle. Test f2f4 untuk baris Hasil Revisi diperbarui
+//   mengikuti perilaku baru ini; "Perpanjang Tenggat" kini hanya
+//   berlaku untuk baris "Sedang Direview".
 // Helper berprefix f2f4* agar tidak bentrok dengan file test lain.
 //
 // F4 — Autocomplete form pengajuan MATI (nama anggota & nama komponen
@@ -167,7 +175,7 @@ test('f2f4: tombol toggle berlabel Ubah Reviewer & Tenggat untuk proposal Sedang
     $response->assertDontSee('Ubah Tenggat & Reviewer');
 });
 
-test('f2f4: tombol toggle berlabel Perpanjang Tenggat untuk proposal Hasil Revisi yang sudah punya reviewer', function () {
+test('f2f4: tombol toggle berlabel Kembalikan ke Reviewer untuk proposal Hasil Revisi yang sudah punya reviewer', function () {
     $pengaju = f2f4User('pengaju', ['name' => 'Dr. Andi']);
     $reviewer1 = f2f4User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f2f4User('reviewer', ['name' => 'Dewi']);
@@ -182,10 +190,19 @@ test('f2f4: tombol toggle berlabel Perpanjang Tenggat untuk proposal Hasil Revis
 
     $response->assertOk();
     $response->assertSee('Proposal hasil revisi F2');
-    // Dulu labelnya "Ubah Tenggat & Reviewer" di keadaan ini, padahal
-    // assignReviewer pasti menolak (status bukan Lolos Administrasi).
-    $response->assertSee('Perpanjang Tenggat');
+    // Perubahan perilaku yang disengaja (F2, keputusan user 1 Des
+    // 2026, commit 80808b3): revisi pengaju dikembalikan ke reviewer
+    // yang sama untuk dinilai ulang. Baris Hasil Revisi kini berlabel
+    // "Kembalikan ke Reviewer" dan form-nya dirender langsung (bukan
+    // di balik toggle); form "Perpanjang Tenggat" hanya berlaku untuk
+    // baris "Sedang Direview", jadi string itu tidak ada lagi di
+    // halaman untuk baris ini. Label lama "Ubah Tenggat & Reviewer"
+    // juga tidak muncul (cabang belum-ditugaskan tidak dirender di
+    // sini karena reviewer sudah ditugaskan).
+    $response->assertSee('Kembalikan ke Reviewer');
+    $response->assertSee(route('proposal.kembalikanKeReviewer', $proposal->id));
     $response->assertDontSee('Ubah Tenggat & Reviewer');
+    $response->assertDontSee('Perpanjang Tenggat');
 });
 
 // --- F4: endpoint pencarian anggota (param roles) ---
