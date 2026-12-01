@@ -101,5 +101,21 @@ test('syt: form buat proposal memakai syarat_html terstruktur', function () {
     $response->assertOk();
     $response->assertSee('syarat_html');
     $response->assertSee('Syarat ketua (salah satu)');
-    $response->assertSee('Skor Sinta Overall >100');
+
+    // syarat_html berada di dalam blob JSON SKEMA_INFO. create.blade.php
+    // memakai @json, yang meng-encode dengan flag hex
+    // JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT — '&'
+    // menjadi \u0026 — sehingga '&gt;' hanya muncul setelah JSON
+    // di-decode (seperti yang dilakukan browser); assert mentah pada
+    // respons tidak bisa melihatnya (dulu assertSee('Skor Sinta
+    // Overall >100') gagal karena respons mentah hanya memuat
+    // 'Skor Sinta Overall \u0026gt;100'). Decode tiap nilai
+    // syarat_html, lalu assert HTML hasil decode-nya.
+    preg_match_all('/syarat_html: ("(?:[^"\\\\]|\\\\.)*")/', $response->getContent(), $cocok);
+    $this->assertNotEmpty($cocok[1], 'Tidak ada syarat_html di SKEMA_INFO pada form buat proposal.');
+    $semuaSyaratHtml = collect($cocok[1])
+        ->map(fn (string $json) => json_decode($json, true))
+        ->implode('');
+    expect($semuaSyaratHtml)->toContain('Syarat ketua (salah satu)');
+    expect($semuaSyaratHtml)->toContain('Skor Sinta Overall &gt;100');
 });
