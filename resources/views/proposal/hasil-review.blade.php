@@ -85,10 +85,6 @@
 
                         {{-- Aksi --}}
                         <td>
-                            <a href="{{ route('proposal.edit', $proposal->id) }}" class="btn btn-warning btn-action me-1">
-                                <i class="bi bi-pencil-square"></i> Revisi
-                            </a>
-
                             <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-primary btn-action">
                                 <i class="bi bi-download"></i> Download
                             </a>

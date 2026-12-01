@@ -349,3 +349,25 @@ test('hr: rata-rata di halaman proposal-selesai memakai putaran berjalan saja', 
     $response->assertSee('400.00');
     $response->assertDontSee('250.00');
 });
+
+// --- Tombol "Revisi" di /hasil-review (temuan C uji #17) ---
+// Tombol itu mengarah ke proposal.edit, sedangkan edit() menolak
+// status 'Hasil Revisi' (hanya Draft, Revisi Administrasi, Direvisi
+// yang boleh diedit) — jadi tombol tidak bisa berfungsi untuk satu
+// pun baris yang ditampilkan halaman ini, karena halaman hanya
+// memuat proposal berstatus 'Hasil Revisi'. Tombol dihapus;
+// Download tetap dipertahankan.
+
+test('hr: halaman hasil-review tidak lagi menampilkan tombol edit Revisi, Download tetap ada', function () {
+    $pengaju = hrUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = hrUser('admin', ['name' => 'Admin']);
+    $skema = hrSkema();
+    [$proposal] = hrProposalHasilRevisi($pengaju, $skema);
+
+    $response = $this->actingAs($admin)->get(route('monitoring.hasilRevisi'));
+
+    $response->assertOk();
+    $response->assertSee('Proposal uji hasil revisi');
+    $response->assertDontSee(route('proposal.edit', $proposal->id));
+    $response->assertSee(route('proposal.download', $proposal->id));
+});
