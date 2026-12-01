@@ -46,6 +46,48 @@ class Luaran extends Model
     ];
 
     /**
+     * Aturan file bukti per jenis luaran — dipakai validasi
+     * LuaranController (store/update) dan petunjuk di blade luaran.
+     * Video menerima file video (maks 8 MB, sesuai batas upload PHP
+     * di mesin user — keputusan user 1 Des 2026, tetap 8 MB);
+     * 8 jenis lain menerima PDF (maks 2 MB, tidak berubah).
+     *
+     * @var array<int, string>
+     */
+    public const FILE_VIDEO_MIMES = ['mp4', 'mov', 'avi', 'webm'];
+
+    public const FILE_VIDEO_MAX_KB = 8192;
+
+    public const FILE_DOKUMEN_MAX_KB = 2048;
+
+    /**
+     * Aturan validasi `file` (mimes + max) berdasarkan jenis luaran.
+     *
+     * @return array<int, string>
+     */
+    public static function aturanFile(string $jenis): array
+    {
+        if ($jenis === 'Video') {
+            return ['mimes:'.implode(',', self::FILE_VIDEO_MIMES), 'max:'.self::FILE_VIDEO_MAX_KB];
+        }
+
+        return ['mimes:pdf', 'max:'.self::FILE_DOKUMEN_MAX_KB];
+    }
+
+    /**
+     * Pesan error `file.mimes` yang menyebut jenis + ekstensi yang
+     * diizinkan, supaya pengaju langsung tahu file apa yang diminta.
+     */
+    public static function pesanFile(string $jenis): string
+    {
+        if ($jenis === 'Video') {
+            return 'Luaran berjenis Video hanya menerima file video (mp4, mov, avi, webm).';
+        }
+
+        return 'Luaran berjenis '.$jenis.' hanya menerima file PDF.';
+    }
+
+    /**
      * Proposal yang didanai dan menghasilkan luaran ini.
      */
     public function proposal()

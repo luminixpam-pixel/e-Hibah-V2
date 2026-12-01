@@ -49,7 +49,7 @@
                 <div class="row">
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold small text-muted">Jenis Luaran</label>
-                        <select name="jenis" class="form-select @error('jenis') is-invalid @enderror" required style="border-radius: 10px; padding: 10px;">
+                        <select name="jenis" id="jenis-luaran" class="form-select @error('jenis') is-invalid @enderror" required style="border-radius: 10px; padding: 10px;">
                             @foreach (\App\Models\Luaran::JENIS as $jenis)
                                 <option value="{{ $jenis }}" {{ old('jenis', $luaran->jenis) == $jenis ? 'selected' : '' }}>{{ $jenis }}</option>
                             @endforeach
@@ -70,16 +70,17 @@
                         @enderror
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold small text-muted">File Baru (PDF, maks 2 MB, opsional — file lama dihapus bila diganti)</label>
-                        <input type="file" name="file" class="form-control @error('file') is-invalid @enderror" accept=".pdf" style="border-radius: 10px; padding: 10px;">
+                        <label class="form-label fw-bold small text-muted" id="label-file-luaran">File Baru (PDF, maks 2 MB, opsional — file lama dihapus bila diganti)</label>
+                        <input type="file" name="file" id="file-luaran" class="form-control @error('file') is-invalid @enderror" accept=".pdf" style="border-radius: 10px; padding: 10px;">
+                        <small id="petunjuk-file-luaran" class="form-text text-muted">Hanya file PDF, maksimal 2 MB.</small>
                         @error('file')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                         @if ($luaran->file)
                             <div class="mt-2 small">
                                 File saat ini:
-                                <a href="{{ route('luaran.download', $luaran) }}" class="fw-bold">Unduh PDF</a>
-                                <button type="button" class="btn btn-link btn-sm fw-bold p-0" data-preview-url="{{ route('luaran.preview', $luaran) }}" data-previewable="{{ in_array(strtolower(pathinfo($luaran->file ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="{{ $luaran->judul }}" data-download-url="{{ route('luaran.download', $luaran) }}"><i class="bi bi-eye"></i> Preview PDF</button>
+                                <a href="{{ route('luaran.download', $luaran) }}" class="fw-bold">Unduh file</a>
+                                <button type="button" class="btn btn-link btn-sm fw-bold p-0" data-preview-url="{{ route('luaran.preview', $luaran) }}" data-previewable="{{ in_array(strtolower(pathinfo($luaran->file ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="{{ $luaran->judul }}" data-download-url="{{ route('luaran.download', $luaran) }}"><i class="bi bi-eye"></i> Preview</button>
                             </div>
                         @endif
                     </div>
@@ -99,3 +100,32 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var jenisSelect = document.getElementById('jenis-luaran');
+    var fileInput = document.getElementById('file-luaran');
+    var fileLabel = document.getElementById('label-file-luaran');
+    var fileHint = document.getElementById('petunjuk-file-luaran');
+    if (!jenisSelect || !fileInput) return;
+
+    // Atribut accept + petunjuk mengikuti jenis yang dipilih (UX saja —
+    // validasi server di LuaranController tetap menjadi otoritas).
+    function sesuaikanFileLuaran() {
+        if (jenisSelect.value === 'Video') {
+            fileInput.setAttribute('accept', '.mp4,.mov,.avi,.webm');
+            if (fileLabel) fileLabel.textContent = 'File Baru (Video: mp4, mov, avi, webm — maks 8 MB, opsional — file lama dihapus bila diganti)';
+            if (fileHint) fileHint.textContent = 'Hanya file video (mp4, mov, avi, webm), maksimal 8 MB.';
+        } else {
+            fileInput.setAttribute('accept', '.pdf');
+            if (fileLabel) fileLabel.textContent = 'File Baru (PDF, maks 2 MB, opsional — file lama dihapus bila diganti)';
+            if (fileHint) fileHint.textContent = 'Hanya file PDF, maksimal 2 MB.';
+        }
+    }
+
+    jenisSelect.addEventListener('change', sesuaikanFileLuaran);
+    sesuaikanFileLuaran();
+});
+</script>
+@endpush

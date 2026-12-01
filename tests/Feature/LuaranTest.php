@@ -251,3 +251,104 @@ test('validasi tambah luaran gagal bila jenis atau status tidak valid', function
 
     $this->assertDatabaseCount('luarans', 0);
 });
+
+// --- Validasi file luaran mengikuti jenis (permintaan user 1 Des 2026) ---
+// Sebelum perbaikan ini, semua jenis memakai 'mimes:pdf|max:2048',
+// sehingga luaran Video pun harus diunggah sebagai PDF (terbukti di
+// uji manual #17). Setelah perbaikan: Video hanya menerima file
+// video (mp4, mov, avi, webm, maks 8 MB — sesuai batas upload PHP
+// di mesin user); 8 jenis lain tetap PDF (maks 2 MB).
+
+test('validasi file luaran mengikuti jenis saat tambah', function () {
+    Storage::fake('public');
+    $pengaju = f5luarBuatPengaju();
+    $proposal = f5luarBuatProposalDisetujui($pengaju, f5luarBuatSkema());
+
+    // Video + mp4 lolos.
+    $response = $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Video',
+        'judul' => 'Video diseminasi hasil.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('video.mp4', 100, 'video/mp4'),
+    ]);
+    $response->assertRedirect(route('luaran.show', $proposal));
+    $response->assertSessionHas('success');
+
+    // Video + pdf DITOLAK — pesan menyebut jenis + ekstensi yang diizinkan.
+    $this->actingAs($pengaju)->followingRedirects()->post(route('luaran.store', $proposal), [
+        'jenis' => 'Video',
+        'judul' => 'Video dengan PDF.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+    ])->assertSee('Luaran berjenis Video hanya menerima file video (mp4, mov, avi, webm).');
+
+    // Jurnal + pdf lolos.
+    $response = $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Jurnal',
+        'judul' => 'Artikel jurnal hasil.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('artikel.pdf', 100, 'application/pdf'),
+    ]);
+    $response->assertRedirect(route('luaran.show', $proposal));
+    $response->assertSessionHas('success');
+
+    // Jurnal + mp4 DITOLAK.
+    $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Jurnal',
+        'judul' => 'Jurnal dengan video.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('video.mp4', 100, 'video/mp4'),
+    ])->assertSessionHasErrors('file');
+
+    // Video Published tanpa file tetap ditolak (aturan lama dipertahankan).
+    $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Video',
+        'judul' => 'Video tanpa file.',
+        'status' => 'Published',
+    ])->assertSessionHasErrors('file');
+
+    // Video di atas 8 MB ditolak.
+    $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Video',
+        'judul' => 'Video terlalu besar.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('besar.mp4', 9000, 'video/mp4'),
+    ])->assertSessionHasErrors('file');
+
+    // Hanya 2 luaran yang lolos (Video mp4 + Jurnal pdf).
+    $this->assertDatabaseCount('luarans', 2);
+});
+
+test('validasi file luaran mengikuti jenis saat diubah', function () {
+    Storage::fake('public');
+    $pengaju = f5luarBuatPengaju();
+    $proposal = f5luarBuatProposalDisetujui($pengaju, f5luarBuatSkema());
+
+    // Buat luaran Jurnal dengan PDF.
+    $this->actingAs($pengaju)->post(route('luaran.store', $proposal), [
+        'jenis' => 'Jurnal',
+        'judul' => 'Artikel jurnal.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('artikel.pdf', 100, 'application/pdf'),
+    ]);
+    $luaran = Luaran::where('proposal_id', $proposal->id)->firstOrFail();
+
+    // Ubah jenis ke Video dengan file PDF → DITOLAK, jenis tidak berubah.
+    $this->actingAs($pengaju)->put(route('luaran.update', $luaran), [
+        'jenis' => 'Video',
+        'judul' => 'Artikel jurnal.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+    ])->assertSessionHasErrors('file');
+    expect($luaran->fresh()->jenis)->toBe('Jurnal');
+
+    // Ubah jenis ke Video dengan file mp4 → lolos.
+    $response = $this->actingAs($pengaju)->put(route('luaran.update', $luaran), [
+        'jenis' => 'Video',
+        'judul' => 'Video diseminasi.',
+        'status' => 'Draft',
+        'file' => UploadedFile::fake()->create('video.mp4', 100, 'video/mp4'),
+    ]);
+    $response->assertRedirect(route('luaran.show', $proposal));
+    expect($luaran->fresh()->jenis)->toBe('Video');
+});

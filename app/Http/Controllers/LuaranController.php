@@ -97,11 +97,21 @@ class LuaranController extends Controller
             abort(403, 'Hanya ketua pengusul atau anggota tim yang sudah Diterima pada proposal yang didanai yang bisa menambah luaran.');
         }
 
+        // Aturan file mengikuti jenis luaran (keputusan user 1 Des 2026):
+        // Video hanya menerima file video (maks 8 MB); jenis lain PDF
+        // (maks 2 MB). Lihat Luaran::aturanFile().
+        $jenis = (string) $request->input('jenis', '');
+
         $validated = $request->validate([
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
-            'file' => 'nullable|file|mimes:pdf|max:2048',
+            'file' => array_merge(['nullable', 'file'], Luaran::aturanFile($jenis)),
+        ], [
+            'file.mimes' => Luaran::pesanFile($jenis),
+            'file.max' => $jenis === 'Video'
+                ? 'Ukuran file video maksimal 8 MB.'
+                : 'Ukuran file maksimal 2 MB.',
         ]);
 
         // Luaran yang diklaim sudah terbit/terdaftar wajib ada buktinya.
@@ -154,11 +164,21 @@ class LuaranController extends Controller
             abort(403, 'Hanya ketua pengusul atau pembuat luaran ini yang bisa mengubah luaran.');
         }
 
+        // Aturan file mengikuti jenis luaran (keputusan user 1 Des 2026):
+        // Video hanya menerima file video (maks 8 MB); jenis lain PDF
+        // (maks 2 MB). Lihat Luaran::aturanFile().
+        $jenis = (string) $request->input('jenis', '');
+
         $validated = $request->validate([
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
-            'file' => 'nullable|file|mimes:pdf|max:2048',
+            'file' => array_merge(['nullable', 'file'], Luaran::aturanFile($jenis)),
+        ], [
+            'file.mimes' => Luaran::pesanFile($jenis),
+            'file.max' => $jenis === 'Video'
+                ? 'Ukuran file video maksimal 8 MB.'
+                : 'Ukuran file maksimal 2 MB.',
         ]);
 
         // Naik status ke Published/Granted wajib ada file bukti —
