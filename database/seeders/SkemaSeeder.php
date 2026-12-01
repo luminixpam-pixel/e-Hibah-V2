@@ -21,10 +21,75 @@ class SkemaSeeder extends Seeder
         // menulis "<100" di satu bagian, tetapi ">100" di dua bagian
         // lain (Kompetisi Humaniora + Standar Peneliti) — kemungkinan
         // salah ketik, perlu konfirmasi LPPM.
-        $pembinaan = 'Peneliti tunggal atau lebih (ketua + anggota). Maksimal 1 proposal sebagai ketua dan 1 proposal sebagai anggota. Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. Mahasiswa boleh dilibatkan membantu tugas akhir. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
-        $kompetisi = 'Ketua + 1 atau 2 anggota (maksimal 3 orang). Ketua memenuhi minimal satu kriteria: S2 dengan pengalaman minimal 3 kali hibah (2 di antaranya publikasi jurnal nasional terakreditasi atau 1 jurnal internasional sebagai penulis pertama); S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua; atau skor Sinta Overall >100. Yang memenuhi kriteria dapat mengusulkan 3 proposal (2 sebagai ketua + 1 sebagai anggota, atau sebaliknya). Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
-        $khusus = 'Dana di atas Rp25 juta (plafon sistem Rp50 juta sesuai jawaban LPPM 27 November 2026). Wajib melibatkan mahasiswa. Ketua memenuhi minimal satu kriteria: S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua; H-index Scopus >2; atau skor Sinta Overall >300. Maksimal 1 proposal Khusus; pengusul Khusus tidak dapat menjadi ketua di skema umum tetapi dapat menjadi anggota pada 1 proposal umum. Lama pelaksanaan 8–12 bulan. Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian. RAB: Honor maks 20%, penelitian/pengumpulan data/pengadaan barang maks 55%, perjalanan maks 15%, luaran maks 10%.';
-        $humaniora = 'Bidang: hukum & HAM, ekonomi, TI, psikologi. ';
+        //
+        // FORMAT (disusun ulang 1 Des 2026 agar mudah dibaca di popup
+        // detail skema — isi dan angka TIDAK berubah, hanya susunannya):
+        // blok dipisah baris kosong; "Label: isi" jadi satu paragraf
+        // berlabel; "Label:" saja + baris "- butir" jadi daftar
+        // berlabel (dirender Skema::syaratHtml()).
+        $pembinaan = <<<'SYARAT'
+Tim: Peneliti tunggal atau lebih (ketua + anggota).
+
+Batas usulan: Maksimal 1 proposal sebagai ketua dan 1 proposal sebagai anggota.
+
+Durasi: 8–12 bulan.
+
+Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian.
+
+Mahasiswa: Boleh dilibatkan membantu tugas akhir.
+
+RAB:
+- Honor maks 20%.
+- Penelitian/pengumpulan data/pengadaan barang maks 55%.
+- Perjalanan maks 15%.
+- Luaran maks 10%.
+SYARAT;
+        $kompetisi = <<<'SYARAT'
+Tim: Ketua + 1 atau 2 anggota (maksimal 3 orang).
+
+Syarat ketua (salah satu):
+- S2 dengan pengalaman minimal 3 kali hibah (2 di antaranya publikasi jurnal nasional terakreditasi atau 1 jurnal internasional sebagai penulis pertama).
+- S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua.
+- Skor Sinta Overall >100.
+
+Batas usulan: Yang memenuhi kriteria dapat mengusulkan 3 proposal (2 sebagai ketua + 1 sebagai anggota, atau sebaliknya).
+
+Durasi: 8–12 bulan.
+
+Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian.
+
+RAB:
+- Honor maks 20%.
+- Penelitian/pengumpulan data/pengadaan barang maks 55%.
+- Perjalanan maks 15%.
+- Luaran maks 10%.
+SYARAT;
+        $khusus = <<<'SYARAT'
+Dana: Di atas Rp25 juta (plafon sistem Rp50 juta sesuai jawaban LPPM 27 November 2026).
+
+Mahasiswa: Wajib dilibatkan.
+
+Syarat ketua (salah satu):
+- S3 sesuai bidang dan pernah memperoleh hibah kompetisi eksternal minimal 1 kali sebagai ketua.
+- H-index Scopus >2.
+- Skor Sinta Overall >300.
+
+Batas usulan: Maksimal 1 proposal Khusus; pengusul Khusus tidak dapat menjadi ketua di skema umum tetapi dapat menjadi anggota pada 1 proposal umum.
+
+Durasi: 8–12 bulan.
+
+Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian.
+
+RAB:
+- Honor maks 20%.
+- Penelitian/pengumpulan data/pengadaan barang maks 55%.
+- Perjalanan maks 15%.
+- Luaran maks 10%.
+SYARAT;
+        $humaniora = <<<'SYARAT'
+Bidang: hukum & HAM, ekonomi, TI, psikologi.
+
+SYARAT;
 
         $data = [
             ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Kesehatan.', 'syarat' => $pembinaan],
@@ -72,7 +137,35 @@ class SkemaSeeder extends Seeder
         // panduan tidak mencantumkan kuota per skema, JANGAN dikarang.
         // Tanggal pembukaan PkM juga tidak ada di panduan — periode
         // PkM dibuat admin saat waktunya tiba, bukan di seeder ini.
-        $syaratPkm = 'Mitra wajib: nyata, teridentifikasi, ada baseline/data, dan surat kesediaan mitra. Tema unggulan roadmap, SDG + target, serta evidence/riset yang mendasari wajib dicantumkan. Mahasiswa dilibatkan secara substantif. Tiap dosen maks 2 usulan (1 ketua + 1 anggota, atau 2 anggota), kumulatif semua jalur dalam satu periode. Luaran wajib: outcome/manfaat bagi mitra (diukur vs baseline), produk/intervensi utama, berita di media massa nasional, video (diunggah ke medsos tim/Fakultas/Pusat/LPPM/Universitas), dan luaran akademik min 1 (artikel jurnal/prosiding, buku/modul ber-ISBN, policy brief, atau HKI). RAB: honorarium/upah/jasa maks 25% (honor tim maks 20%), teknologi/inovasi/intervensi min 35%, pelatihan & pemberdayaan maks 20%, perjalanan maks 15%, biaya lainnya maks 5%. Jadwal 2027: pelaksanaan Jun–Sep 2027; laporan kemajuan 15 Okt 2027; Monev I 18–21 Okt 2027; Monev II (selektif) 6–10 Des 2027.';
+        $syaratPkm = <<<'SYARAT'
+Mitra: Wajib nyata, teridentifikasi, ada baseline/data, dan surat kesediaan mitra.
+
+Tema: Wajib mencantumkan tema unggulan roadmap, SDG + target, serta evidence/riset yang mendasari.
+
+Mahasiswa: Dilibatkan secara substantif.
+
+Batas usulan: Tiap dosen maks 2 usulan (1 ketua + 1 anggota, atau 2 anggota), kumulatif semua jalur dalam satu periode.
+
+Luaran wajib:
+- Outcome/manfaat bagi mitra (diukur vs baseline).
+- Produk/intervensi utama.
+- Berita di media massa nasional.
+- Video (diunggah ke medsos tim/Fakultas/Pusat/LPPM/Universitas).
+- Luaran akademik min 1 (artikel jurnal/prosiding, buku/modul ber-ISBN, policy brief, atau HKI).
+
+RAB:
+- Honorarium/upah/jasa maks 25% (honor tim maks 20%).
+- Teknologi/inovasi/intervensi min 35%.
+- Pelatihan & pemberdayaan maks 20%.
+- Perjalanan maks 15%.
+- Biaya lainnya maks 5%.
+
+Jadwal 2027:
+- Pelaksanaan Jun–Sep 2027.
+- Laporan kemajuan 15 Okt 2027.
+- Monev I 18–21 Okt 2027.
+- Monev II (selektif) 6–10 Des 2027.
+SYARAT;
 
         $pkm = [
             [

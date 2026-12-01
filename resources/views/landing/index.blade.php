@@ -818,6 +818,30 @@
             line-height: 1.7;
         }
 
+        /* Syarat skema terstruktur (Skema::syaratHtml()): bagian
+           berlabel + daftar butir, agar blok Persyaratan di popup
+           mudah dipindai, bukan satu paragraf padat. */
+        .scheme-modal-row dd .syarat-bagian {
+            margin: 0 0 10px;
+        }
+
+        .scheme-modal-row dd .syarat-bagian:last-child {
+            margin-bottom: 0;
+        }
+
+        .scheme-modal-row dd .syarat-label {
+            color: var(--green);
+            font-weight: 800;
+        }
+
+        .scheme-modal-row dd .syarat-daftar {
+            margin: 2px 0 0;
+            padding-left: 18px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
         .scheme-modal-steps {
             margin: 0;
             padding-left: 20px;
@@ -1700,8 +1724,7 @@
                         data-scheme-kategori="{{ $skema->kategori }}"
                         data-scheme-plafon="Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}"
                         data-scheme-tim="{{ $timRinci }}"
-                        data-scheme-kuota="{{ $kuotaTeks }}"
-                        data-scheme-syarat="{{ $skema->syarat }}">
+                        data-scheme-kuota="{{ $kuotaTeks }}">
                         <div class="scheme-card-head">
                             <div class="scheme-number">{{ $loop->iteration }}</div>
                             <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
@@ -1719,6 +1742,12 @@
                             Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
                         </p>
                         <p class="scheme-detail-hint">Lihat Detail <i class="bi bi-arrow-right-circle"></i></p>
+                        {{-- Syarat terstruktur (Skema::syaratHtml()): dirender
+                             server ke div tersembunyi agar modal bisa
+                             menyalin HTML-nya. Tidak ditaruh di data-attribute
+                             karena normalisasi atribut HTML menghilangkan
+                             baris baru yang menjadi pemisah bagian. --}}
+                        <div class="scheme-syarat-html" hidden>{!! $skema->syaratHtml() !!}</div>
                     </div>
                 @empty
                     <div class="scheme-card">
@@ -2212,7 +2241,14 @@
                     modalPlafon.textContent = 'Pagu maks. ' + (card.dataset.schemePlafon || '');
                     modalTim.textContent = card.dataset.schemeTim || '';
                     modalKuota.textContent = 'Kuota: ' + (card.dataset.schemeKuota || '');
-                    modalSyarat.textContent = card.dataset.schemeSyarat || 'Persyaratan tiap skema belum ditetapkan.';
+                    // Syarat terstruktur disalin dari div tersembunyi di
+                    // kartu yang diklik (dirender server via
+                    // Skema::syaratHtml()); fallback bila skema belum
+                    // punya syarat.
+                    const syaratHtml = card.querySelector('.scheme-syarat-html');
+                    modalSyarat.innerHTML = syaratHtml && syaratHtml.innerHTML.trim() !== ''
+                        ? syaratHtml.innerHTML
+                        : 'Persyaratan tiap skema belum ditetapkan.';
 
                     lastFocusedCard = card;
                     schemeModal.classList.add('open');

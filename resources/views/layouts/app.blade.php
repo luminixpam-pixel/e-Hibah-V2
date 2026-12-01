@@ -50,6 +50,34 @@
     }
 
     /* =========================================================
+       SYARAT SKEMA TERSTRUKTUR (Skema::syaratHtml())
+       Dipakai kotak info skema di form buat/edit proposal.
+       ========================================================= */
+
+    .syarat-bagian {
+        margin: 0 0 8px;
+    }
+
+    .syarat-bagian:last-child {
+        margin-bottom: 0;
+    }
+
+    .syarat-judul,
+    .syarat-label {
+        font-weight: 700;
+        color: var(--sidebar-bg);
+    }
+
+    .syarat-daftar {
+        margin: 2px 0 0;
+        padding-left: 18px;
+    }
+
+    .syarat-daftar li {
+        margin-bottom: 2px;
+    }
+
+    /* =========================================================
        NAVBAR E-HIBAH
        ========================================================= */
 

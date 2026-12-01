@@ -78,6 +78,92 @@ class Skema extends Model
     }
 
     /**
+     * Syarat skema sebagai HTML terstruktur yang aman ditampilkan.
+     *
+     * Format teks mentah di kolom `syarat` (lihat SkemaSeeder):
+     * blok dipisah baris kosong; "Label: isi" menjadi satu paragraf
+     * berlabel; "Label:" saja yang diikuti baris "- butir" menjadi
+     * daftar berlabel; baris "- butir" tanpa label menjadi daftar
+     * polos. Teks yang tidak mengikuti format tetap dirender sebagai
+     * paragraf biasa, sehingga syarat lama atau ketikan bebas admin
+     * tidak rusak. Semua teks di-escape sebelum dibungkus tag, jadi
+     * isi syarat tidak pernah dieksekusi sebagai HTML.
+     */
+    public function syaratHtml(): string
+    {
+        $teks = trim((string) ($this->syarat ?? ''));
+
+        if ($teks === '') {
+            return '';
+        }
+
+        $html = '';
+        $labelTerbuka = false;
+        $daftarTerbuka = false;
+
+        foreach (preg_split('/\r\n|\r|\n/', $teks) as $barisMentah) {
+            $baris = trim($barisMentah);
+
+            // Baris kosong: akhiri bagian yang sedang terbuka.
+            if ($baris === '') {
+                if ($daftarTerbuka) {
+                    $html .= '</ul>';
+                    $daftarTerbuka = false;
+                }
+                if ($labelTerbuka) {
+                    $html .= '</div>';
+                    $labelTerbuka = false;
+                }
+                continue;
+            }
+
+            // Butir daftar: "- isi".
+            if (str_starts_with($baris, '- ')) {
+                if (! $daftarTerbuka) {
+                    $html .= '<ul class="syarat-daftar">';
+                    $daftarTerbuka = true;
+                }
+                $html .= '<li>'.e(substr($baris, 2)).'</li>';
+                continue;
+            }
+
+            if ($daftarTerbuka) {
+                $html .= '</ul>';
+                $daftarTerbuka = false;
+            }
+            if ($labelTerbuka) {
+                $html .= '</div>';
+                $labelTerbuka = false;
+            }
+
+            // "Label:" saja membuka bagian baru; butir "- ..." yang
+            // mengikutinya masuk ke bagian itu.
+            if (str_ends_with($baris, ':') && ! str_contains($baris, ': ')) {
+                $labelTerbuka = true;
+                $html .= '<div class="syarat-bagian"><div class="syarat-label">'.e($baris).'</div>';
+                continue;
+            }
+
+            // "Label: isi" menjadi satu paragraf berlabel.
+            if (preg_match('/^([^:]{1,40}):\s+(.+)$/u', $baris, $cocok) === 1) {
+                $html .= '<p class="syarat-bagian"><span class="syarat-label">'.e($cocok[1].':').'</span> '.e($cocok[2]).'</p>';
+                continue;
+            }
+
+            $html .= '<p class="syarat-bagian">'.e($baris).'</p>';
+        }
+
+        if ($daftarTerbuka) {
+            $html .= '</ul>';
+        }
+        if ($labelTerbuka) {
+            $html .= '</div>';
+        }
+
+        return $html;
+    }
+
+    /**
      * Proposal yang memakai skema ini.
      */
     public function proposals()

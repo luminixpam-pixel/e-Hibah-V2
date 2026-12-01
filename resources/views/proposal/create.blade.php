@@ -810,7 +810,7 @@ const SKEMA_INFO = {
             kategori: @json($s->label()),
             maksTim: {{ $s->maksUkuranTim() ?? 'null' }},
             deskripsi: @json($s->deskripsi),
-            syarat: @json($s->syarat),
+            syarat_html: @json($s->syaratHtml()),
             track: @json($trackSkema),
             batas: @json(\App\Models\Setting::batasRab($trackSkema)),
         },
@@ -987,7 +987,7 @@ function updateSkemaInfo() {
         ? 'Batas tim: maks ' + info.maksTim + ' orang (ketua + anggota).'
         : '';
     document.getElementById('skemaDeskripsi').textContent = info.deskripsi || '';
-    document.getElementById('skemaSyarat').textContent = info.syarat ? 'Syarat: ' + info.syarat : '';
+    document.getElementById('skemaSyarat').innerHTML = info.syarat_html ? '<div class="syarat-judul">Syarat:</div>' + info.syarat_html : '';
     box.style.display = 'block';
 
     /* Daftar nama komponen per bucket ikut diperbarui ke track skema

@@ -72,7 +72,8 @@
 
 <div class="mb-3">
     <label>Syarat</label>
-    <textarea name="syarat" class="form-control @error('syarat') is-invalid @enderror" rows="3">{{ old('syarat', $skema->syarat) }}</textarea>
+    <textarea name="syarat" class="form-control @error('syarat') is-invalid @enderror" rows="12">{{ old('syarat', $skema->syarat) }}</textarea>
+    <small class="form-text text-muted">Format: pisahkan bagian dengan baris kosong; tulis "Label: isi" untuk satu paragraf berlabel, atau "Label:" lalu baris "- butir" untuk daftar. Tampil rapi di popup detail skema.</small>
     @error('syarat')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
