@@ -275,7 +275,13 @@ test('validasi file luaran mengikuti jenis saat tambah', function () {
     $response->assertSessionHas('success');
 
     // Video + pdf DITOLAK — pesan menyebut jenis + ekstensi yang diizinkan.
-    $this->actingAs($pengaju)->followingRedirects()->post(route('luaran.store', $proposal), [
+    // ->from() WAJIB: tanpa itu, redirect `back()` dari kegagalan
+    // validasi tidak punya URL sebelumnya (tidak ada Referer/sesi
+    // _previous.url dalam test) dan jatuh ke `/`, sehingga
+    // followingRedirects mendarat di landing — bukan di halaman form
+    // luaran — dan pesan error tidak ter-render. Pola yang sama dipakai
+    // test bb2 (PerbaikanBugB1B11Test) dan t7 (VerifikasiDanPlottingTest).
+    $this->actingAs($pengaju)->followingRedirects()->from(route('luaran.show', $proposal))->post(route('luaran.store', $proposal), [
         'jenis' => 'Video',
         'judul' => 'Video dengan PDF.',
         'status' => 'Draft',
