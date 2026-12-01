@@ -121,6 +121,19 @@
                             $isOverdue = $dbDeadline ? now()->gt($dbDeadline) : false;
                             $isUrgent = $dbDeadline ? (now()->diffInHours($dbDeadline) <= 24 && !$isOverdue) : false;
 
+                            // Temuan B uji manual #14: bila submit plotting /
+                            // tenggat gagal validasi, wadah form (yang
+                            // tertutup d-none untuk proposal Sedang Direview)
+                            // harus terbuka lagi — kalau tidak, pesan error
+                            // inline + nilai yang diketik tidak terlihat
+                            // sampai pengguna mengklik toggle.
+                            $adaErrorPlotting = $errors->has('review_deadline') || $errors->has('reviewer_1') || $errors->has('reviewer_2');
+                            // Batas maks tenggat di browser (temuan B uji #14),
+                            // cermin aturan server +2 tahun di assignReviewer /
+                            // perpanjangTenggat — dipakai ketiga input tenggat
+                            // di bawah.
+                            $batasTenggatMaks = now()->addYears(2)->format('Y-m-d\TH:i');
+
                             // ✅ FIX: pakai users.id (angka) biar reviewer yg sudah nilai tidak bisa nilai ulang
                             $hasReviewed = $proposal->reviews->where('reviewer_id', auth()->user()->id)->first();
                         @endphp
@@ -197,7 +210,7 @@
                                          review ditolak server (guard di
                                          assignReviewer) — lihat pesan di form. --}}
                                     @if($proposal->status === 'Sedang Direview')
-                                        <div id="form-{{ $proposal->id }}" class="{{ $isAssigned ? 'd-none border-top pt-2 mt-2' : '' }}">
+                                        <div id="form-{{ $proposal->id }}" class="{{ $adaErrorPlotting ? 'border-top pt-2 mt-2' : ($isAssigned ? 'd-none border-top pt-2 mt-2' : '') }}">
                                             <form action="{{ route('proposal.assignReviewer', $proposal->id) }}"
                                                   method="POST" class="reviewer-form">
                                                 @csrf
@@ -229,8 +242,11 @@
                                                 </div>
                                                 <div class="deadline-group">
                                                     <label>Tenggat Penilaian</label>
-                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
-                                                           value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
+                                                           value="{{ old('review_deadline', $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '') }}" min="{{ now()->format('Y-m-d\TH:i') }}" max="{{ $batasTenggatMaks }}" required>
+                                                    @error('review_deadline')
+                                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                                    @enderror
                                                 </div>
                                                 <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Ubah Reviewer</button>
                                             </form>
@@ -245,8 +261,11 @@
                                                 @endforelse
                                                 <div class="deadline-group">
                                                     <label>Tenggat Penilaian Baru</label>
-                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
-                                                           value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
+                                                           value="{{ old('review_deadline', $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '') }}" min="{{ now()->format('Y-m-d\TH:i') }}" max="{{ $batasTenggatMaks }}" required>
+                                                    @error('review_deadline')
+                                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                                    @enderror
                                                 </div>
                                                 <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan Tenggat Baru</button>
                                             </form>
@@ -293,8 +312,11 @@
                                         </div>
                                         <div class="deadline-group">
                                             <label>Tenggat Penilaian</label>
-                                            <input type="datetime-local" name="review_deadline" class="form-control form-control-sm"
-                                                   value="{{ $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '' }}" min="{{ now()->format('Y-m-d\TH:i') }}" required>
+                                            <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
+                                                   value="{{ old('review_deadline', $dbDeadline ? $dbDeadline->format('Y-m-d\TH:i') : '') }}" min="{{ now()->format('Y-m-d\TH:i') }}" max="{{ $batasTenggatMaks }}" required>
+                                            @error('review_deadline')
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
                                         </div>
                                         <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan</button>
                                     </form>

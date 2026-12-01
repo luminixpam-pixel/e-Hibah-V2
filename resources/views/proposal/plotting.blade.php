@@ -125,8 +125,17 @@
                              terpotong nilainya. --}}
                         <div class="col-md-6 col-lg-3">
                             <label class="form-label small text-nowrap">Tenggat Penilaian</label>
+                            {{-- Temuan B uji manual #14: batas maks 2 tahun di
+                                 browser, cermin aturan server di assignReviewer
+                                 (before: +2 tahun) — tenggat tak wajar (mis.
+                                 2030) ditolak browser sebelum submit, jadi
+                                 tidak lagi "ter-reset senyap". Server tetap
+                                 otoritas akhir (aturan before: memakai tanggal,
+                                 jadi nilai di hari terakhir rentang masih
+                                 bisa ditolak server — pesannya tampil di atas
+                                 form dan di bawah field ini). --}}
                             <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
-                                   value="{{ old('review_deadline', $p->review_deadline?->format('Y-m-d\\TH:i')) }}" min="{{ now()->format('Y-m-d\\TH:i') }}" required>
+                                   value="{{ old('review_deadline', $p->review_deadline?->format('Y-m-d\\TH:i')) }}" min="{{ now()->format('Y-m-d\\TH:i') }}" max="{{ now()->addYears(2)->format('Y-m-d\\TH:i') }}" required>
                             @error('review_deadline')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror

@@ -509,6 +509,73 @@ test('t7: tenggat dengan tahun tak wajar ditolak validasi', function () {
     expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
 });
 
+test('t7: penolakan tenggat 2030 tampil sebagai pesan error di halaman plotting (temuan B uji #14)', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = f3User('lppm', ['name' => 'Lppm']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $skema = f3Skema();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+
+    // followingRedirects: uji ujung-ke-ujung — pesan validasi harus
+    // TERLIHAT di halaman plotting setelah redirect, bukan hanya ada
+    // di session (itu sudah diuji test t7 di atas). Temuan B uji #14:
+    // penolakan terlihat "senyap" + form ter-reset kosong di browser.
+    $response = $this->actingAs($lppm)->followingRedirects()
+        ->from(route('lppm.plotting'))
+        ->post(route('proposal.assignReviewer', $proposal->id), [
+            'reviewer_1' => $reviewer1->id,
+            'reviewer_2' => $reviewer2->id,
+            'review_deadline' => '2030-01-01T10:00',
+        ]);
+
+    $response->assertOk();
+    $response->assertSee('Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.');
+    // Nilai yang diketik tetap terisi (old input) — form tidak kosong.
+    $response->assertSee('2030-01-01T10:00');
+    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+});
+
+test('t7: input tenggat plotting punya batas maks 2 tahun di browser (temuan B uji #14)', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = f3User('lppm', ['name' => 'Lppm']);
+    f3User('reviewer', ['name' => 'Sinta']);
+    $skema = f3Skema();
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+
+    $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
+
+    $response->assertOk();
+    expect($response->getContent())->toMatch('/name="review_deadline"[^>]*max="20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}"/');
+});
+
+test('t7: penolakan tenggat 2030 di perlu-direview membuka form dan menampilkan pesan (temuan B uji #14)', function () {
+    $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
+    $admin = f3User('admin', ['name' => 'Admin']);
+    $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
+    $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
+    $skema = f3Skema();
+    $tenggatLama = now()->addWeek();
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal perlu-direview', 'status' => 'Sedang Direview', 'review_deadline' => $tenggatLama]);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    // Submit lewat form Perpanjang Tenggat dengan tahun tak wajar.
+    $response = $this->actingAs($admin)->followingRedirects()
+        ->from(route('monitoring.proposalPerluDireview'))
+        ->post(route('proposal.perpanjangTenggat', $proposal->id), [
+            'review_deadline' => '2030-01-01T10:00',
+        ]);
+
+    $response->assertOk();
+    $response->assertSee('Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.');
+    // Nilai yang diketik tetap terisi (old input) + wadah form tidak
+    // lagi d-none — pesan inline terlihat tanpa klik toggle dulu.
+    $response->assertSee('2030-01-01T10:00');
+    expect($response->getContent())->not->toContain('id="form-'.$proposal->id.'" class="d-none');
+    expect($proposal->fresh()->review_deadline->equalTo($tenggatLama))->toBeTrue();
+    expect($proposal->fresh()->status)->toBe('Sedang Direview');
+});
+
 test('t7: halaman plotting memperingatkan bila kandidat lebih dari 10', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
     $lppm = f3User('lppm', ['name' => 'Lppm']);
