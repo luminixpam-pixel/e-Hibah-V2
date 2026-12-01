@@ -188,7 +188,11 @@
                 <tbody>
                 @forelse($proposals as $index => $proposal)
                     @php
-                        $proposalReviews = $proposal->reviews ?? collect();
+                        // Skor rata-rata dari review PUTARAN BERJALAN
+                        // saja (F2) — review putaran lama adalah riwayat
+                        // dan tidak boleh mengencerkan rata-rata
+                        // penilaian ulang.
+                        $proposalReviews = ($proposal->reviews ?? collect())->where('putaran', $proposal->putaran_review);
                         $avgScore = $proposalReviews->avg('total_score') ?? 0;
                         $isDone = !is_null($proposal->status_pendanaan);
                     @endphp

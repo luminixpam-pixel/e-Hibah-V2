@@ -217,19 +217,20 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                     @endif
 
                                     {{-- KIRIM PENGAJUAN langsung dari daftar (hanya untuk
-                                         Draft / Revisi Administrasi milik sendiri dan
+                                         Draft / Revisi Administrasi / Direvisi milik sendiri dan
                                          masih dalam masa hibah — jalurnya sama dengan
-                                         Edit -> Kirim Pengajuan). Sengaja TANPA dialog
+                                         Edit -> Kirim Pengajuan). 'Direvisi' mengirim
+                                         revisi (status 'Hasil Revisi'). Sengaja TANPA dialog
                                          confirm() bawaan browser (B1): dialog sinkron
                                          itu memblokir tab dan membuat tombol tampak
                                          membeku; hasil kirim dikonfirmasi lewat pesan
                                          flash sukses/error dari server, sama seperti
                                          tombol Kirim di form edit. --}}
-                                    @if($isMasaHibah && in_array($proposal->status, ['Draft', 'Revisi Administrasi'], true))
+                                    @if($isMasaHibah && in_array($proposal->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true))
                                         <form action="{{ route('proposal.kirim', $proposal->id) }}" method="POST" class="d-inline">
                                             @csrf
                                             <button type="submit" class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
-                                                    title="Kirim Pengajuan"
+                                                    title="{{ $proposal->status === 'Direvisi' ? 'Kirim Revisi' : 'Kirim Pengajuan' }}"
                                                     style="background-color: #e8f5e9; color: #2e7d32; width: 32px; height: 32px; border-radius: 10px;">
                                                 <i class="bi bi-send-fill fs-5"></i>
                                             </button>

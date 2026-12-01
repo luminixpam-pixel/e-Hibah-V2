@@ -438,8 +438,11 @@ class ReviewerController extends Controller
             return $this->safeBackWithError('Tenggat penilaian proposal ini sudah lewat.');
         }
 
-        // 🔒 Satu reviewer hanya menilai sekali.
-        if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', $userId)->exists()) {
+        // 🔒 Satu reviewer hanya menilai sekali PER PUTARAN. Setelah
+        // revisi dikembalikan (F2), reviewer yang sama boleh menilai
+        // ulang di putaran baru — review putaran lama tetap tersimpan
+        // sebagai riwayat dan tidak menghalangi penilaian ulang.
+        if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', $userId)->where('putaran', $proposal->putaran_review)->exists()) {
             return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
@@ -490,12 +493,14 @@ class ReviewerController extends Controller
             return $this->safeBackWithError('Tenggat penilaian proposal ini sudah lewat.');
         }
 
-        // 🔒 Satu reviewer hanya boleh menilai sekali. Tanpa penjaga
-        // ini, reviewer yang sama bisa submit 2x dan penghitung
-        // updateProposalStatus() mengira semua reviewer sudah
-        // menilai, sehingga proposal jadi "Review Selesai" padahal
-        // reviewer kedua belum mereview.
-        if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', Auth::user()->id)->exists()) {
+        // 🔒 Satu reviewer hanya boleh menilai sekali PER PUTARAN.
+        // Tanpa penjaga ini, reviewer yang sama bisa submit 2x dan
+        // penghitung updateProposalStatus() mengira semua reviewer
+        // sudah menilai, sehingga proposal jadi "Review Selesai"
+        // padahal reviewer kedua belum mereview. Putaran lama tidak
+        // dihitung — reviewer boleh menilai ulang setelah revisi
+        // dikembalikan (F2).
+        if (Review::where('proposal_id', $proposal->id)->where('reviewer_id', Auth::user()->id)->where('putaran', $proposal->putaran_review)->exists()) {
             return $this->safeBackWithError('Anda sudah mengirim review untuk proposal ini.');
         }
 
@@ -579,10 +584,12 @@ class ReviewerController extends Controller
             ])->values()->all(),
         ];
 
-        // simpan review
+        // simpan review (putaran berjalan — review putaran lama
+        // tetap tersimpan sebagai riwayat).
         Review::create(array_merge($dataNilai, [
             'proposal_id' => $proposal->id,
             'reviewer_id' => Auth::user()->id,
+            'putaran' => $proposal->putaran_review,
             'rubrik_id' => $rubrik->id,
             'rubrik_snapshot' => $snapshot,
             'rekomendasi' => $request->rekomendasi,
@@ -607,7 +614,10 @@ class ReviewerController extends Controller
     private function updateProposalStatus($proposal)
     {
         $jumlahReviewer = $proposal->reviewers->count();
-        $jumlahReviewMasuk = Review::where('proposal_id', $proposal->id)->count();
+        // Hanya review PUTARAN BERJALAN yang dihitung — review
+        // putaran lama tidak boleh membuat proposal langsung
+        // "Review Selesai" sebelum semua reviewer menilai ulang (F2).
+        $jumlahReviewMasuk = Review::where('proposal_id', $proposal->id)->where('putaran', $proposal->putaran_review)->count();
 
         if ($jumlahReviewer > 0 && $jumlahReviewMasuk >= $jumlahReviewer) {
             $proposal->update(['status' => 'Review Selesai']);

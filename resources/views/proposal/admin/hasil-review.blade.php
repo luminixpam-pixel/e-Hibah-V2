@@ -50,7 +50,8 @@
         <div style="margin-bottom: 10px; font-size: 12px;">
             <strong>Judul Proposal:</strong> {{ $r->proposal->judul }} <br>
             <strong>Nama Pengusul:</strong> {{ $r->proposal->nama_ketua }} <br>
-            <strong>Reviewer:</strong> {{ $r->reviewer->name }}
+            <strong>Reviewer:</strong> {{ $r->reviewer->name }} <br>
+            <strong>Putaran Penilaian:</strong> {{ $r->putaran ?? 1 }}
         </div>
 
         <table class="table">

@@ -35,6 +35,7 @@ class Proposal extends Model
         'user_id',
         'pengusul',
         'review_deadline',
+        'putaran_review',
         'file_laporan',
         'keterangan',
         'status_pendanaan',
@@ -109,6 +110,7 @@ class Proposal extends Model
      */
     protected $casts = [
         'review_deadline' => 'datetime',
+        'putaran_review' => 'integer',
         'anggota' => 'array', // Mengonversi JSON di database menjadi Array PHP secara otomatis
         'biaya' => 'integer', // Memastikan biaya diproses sebagai angka
         'dana_disetujui' => 'decimal:2',

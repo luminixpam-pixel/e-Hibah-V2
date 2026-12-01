@@ -14,6 +14,7 @@ class Review extends Model
     protected $fillable = [
         'proposal_id',
         'reviewer_id',
+        'putaran',
         'rubrik_id',
         'rubrik_snapshot',
         'rekomendasi',
@@ -31,6 +32,7 @@ class Review extends Model
     ];
 
     protected $casts = [
+        'putaran' => 'integer',
         'rekomendasi_biaya' => 'decimal:2',
         'rubrik_snapshot' => 'array',
     ];

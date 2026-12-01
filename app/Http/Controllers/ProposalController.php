@@ -75,7 +75,7 @@ class ProposalController extends Controller
      * isi proposal yang sedang diverifikasi/direview bisa diubah
      * diam-diam tanpa mengubah statusnya.
      */
-    private const STATUS_DAPAT_DIEDIT = ['Draft', 'Revisi Administrasi'];
+    private const STATUS_DAPAT_DIEDIT = ['Draft', 'Revisi Administrasi', 'Direvisi'];
 
     /**
      * Aturan akses baca proposal (A1): ketua pengusul, anggota tim
@@ -1368,9 +1368,11 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengubah proposal ini.');
         }
 
-        // Hanya Draft dan Revisi Administrasi yang boleh dibuka untuk
-        // diubah; proposal yang sudah Dikirim dan seterusnya tidak
-        // bisa lagi diedit isinya (lihat STATUS_DAPAT_DIEDIT).
+        // Hanya Draft, Revisi Administrasi, dan Direvisi yang boleh
+        // dibuka untuk diubah; proposal yang sudah Dikirim dan
+        // seterusnya tidak bisa lagi diedit isinya (lihat
+        // STATUS_DAPAT_DIEDIT). 'Direvisi' bisa diedit pengaju untuk
+        // mengirim revisi (F2).
         if (! in_array($proposal->status, self::STATUS_DAPAT_DIEDIT, true)) {
             return redirect()->back()->with('error', 'Proposal dengan status '.$proposal->status.' sudah tidak bisa diubah.');
         }
@@ -1460,6 +1462,14 @@ class ProposalController extends Controller
         // Kirim ulang hasil Revisi Administrasi dihitung sebagai pengajuan juga,
         // supaya proposal kembali ke antrean verifikasi (status Dikirim).
         $kirimPengajuan = $aksi === 'submit' && in_array($proposal->status, ['Draft', 'Revisi Administrasi']);
+        // Kirim revisi atas keputusan Direvisi (F2, 1 Des 2026):
+        // pengaju mengirim hasil revisi → status 'Hasil Revisi', BUKAN
+        // 'Dikirim' (tidak kembali ke verifikasi; langsung antre
+        // dikembalikan ke reviewer). Semua cek pengiriman (RAB,
+        // plafon, kuota, blacklist, track) berlaku sama seperti
+        // pengajuan — diwakili $kirim di bawah.
+        $kirimRevisi = $aksi === 'submit' && $proposal->status === 'Direvisi';
+        $kirim = $kirimPengajuan || $kirimRevisi;
 
         // Berkas baru disimpan ke disk LEBIH AWAL (bug #5), sebelum
         // validasi dan cek pengajuan, agar tidak hilang bila request
@@ -1483,7 +1493,7 @@ class ProposalController extends Controller
         // kehadirannya dicek di blok kirim di bawah.
         $skemaDipilih = $request->filled('skema_id') ? Skema::find($request->skema_id) : $proposal->skema;
         $isPkm = $skemaDipilih?->kategori === 'PkM';
-        $aturanPkm = $isPkm ? $this->aturanFieldPkm($kirimPengajuan, false) : [];
+        $aturanPkm = $isPkm ? $this->aturanFieldPkm($kirim, false) : [];
 
         // Validasi: draft boleh dilengkapi bertahap; pengiriman dan revisi harus lengkap.
         // Nama komponen RAB harus ada di daftar bawaan + kustom (settings
@@ -1528,7 +1538,7 @@ class ProposalController extends Controller
 
         // Saat draft dikirim: berlaku semua aturan pengajuan.
         // Gagal di sini tetap membawa berkas yang sudah tersimpan (bug #5/#6).
-        if ($kirimPengajuan) {
+        if ($kirim) {
             if ($user->is_blacklisted) {
                 return $this->sertakanFileTersimpan(
                     redirect()->back()->withInput()
@@ -1584,17 +1594,17 @@ class ProposalController extends Controller
             $rabTotal += $jumlahItem;
         }
 
-        if ($kirimPengajuan && ! $hasRab) {
+        if ($kirim && ! $hasRab) {
             return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Isi minimal satu komponen RAB sebelum mengirim pengajuan.'), $filePathBaru, $suratMitraBaru);
         }
         // RAB yang semua komponennya 0 juga ditolak (selaras dengan store()).
-        if ($kirimPengajuan && $hasRab && $rabTotal <= 0) {
+        if ($kirim && $hasRab && $rabTotal <= 0) {
             return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', 'Total RAB harus lebih dari 0. Isi minimal satu komponen RAB dengan jumlah lebih dari 0.'), $filePathBaru, $suratMitraBaru);
         }
         // Plafon hanya dicek saat kirim pengajuan, bukan saat simpan draft —
         // selaras dengan store() (bug #7: simpan draft di form edit dulu
-        // menolak RAB di atas plafon karena cek ini tidak dijaga $kirimPengajuan).
-        if ($kirimPengajuan && $hasRab && $skema && $skema->plafon > 0 && $rabTotal > (float) $skema->plafon) {
+        // menolak RAB di atas plafon karena cek ini tidak dijaga $kirim).
+        if ($kirim && $hasRab && $skema && $skema->plafon > 0 && $rabTotal > (float) $skema->plafon) {
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
                     ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').').'),
@@ -1606,7 +1616,7 @@ class ProposalController extends Controller
         // Batas per bucket RAB (Tier 2, Tugas B): hanya saat kirim
         // pengajuan, draft dibebaskan — selaras dengan cek plafon
         // di atas. Denominator persentase adalah total RAB sendiri.
-        if ($kirimPengajuan && $hasRab && $skema) {
+        if ($kirim && $hasRab && $skema) {
             $errorRab = Setting::cekBatasRab(
                 $this->itemsRabUntukCekBatas($rabInput),
                 Setting::trackSkema($skema)
@@ -1620,7 +1630,7 @@ class ProposalController extends Controller
             }
         }
 
-        DB::transaction(function () use ($request, $proposal, $user, $kirimPengajuan, $skema, $anggotaResolved, $rabInput, $rabTotal, $hasRab, $filePathBaru, $suratMitraBaru) {
+        DB::transaction(function () use ($request, $proposal, $user, $kirimPengajuan, $kirimRevisi, $skema, $anggotaResolved, $rabInput, $rabTotal, $hasRab, $filePathBaru, $suratMitraBaru) {
             // Handle File: berkas baru sudah disimpan di awal request
             // (bug #5); bila tidak ada unggahan baru, pakai berkas dari
             // percobaan sebelumnya (`file_tersimpan`). Berkas lama
@@ -1671,6 +1681,11 @@ class ProposalController extends Controller
             if ($kirimPengajuan) {
                 $data['status'] = 'Dikirim';
                 $data['no_pengajuan'] = $this->generateNoPengajuan($proposal);
+            } elseif ($kirimRevisi) {
+                // Revisi atas keputusan Direvisi: status 'Hasil Revisi'
+                // (bukan 'Dikirim') — proposal tidak kembali ke
+                // verifikasi; nomor pengajuan lama dipertahankan.
+                $data['status'] = 'Hasil Revisi';
             }
 
             $proposal->update($data);
@@ -1684,6 +1699,19 @@ class ProposalController extends Controller
                 $this->sendMemberInvitations($proposal);
                 NotificationController::notifyProposalSubmitted($user->id);
                 $this->logActivity("Mengirim proposal ID {$proposal->id} (status: Dikirim)");
+            } elseif ($kirimRevisi) {
+                // Anggota sudah dikonfirmasi di pengajuan pertama —
+                // undangan TIDAK dikirim ulang. Pengaju diberi tahu
+                // revisinya terkirim; admin/LPPM melihatnya di
+                // antrean (baris 'Hasil Revisi').
+                NotificationHelper::send(
+                    (int) $user->id,
+                    'Revisi Dikirim',
+                    'Revisi proposal Anda berhasil dikirim dan menunggu penilaian ulang reviewer.',
+                    'success',
+                    $proposal->id
+                );
+                $this->logActivity("Mengirim revisi proposal ID {$proposal->id} (status: Hasil Revisi)");
             }
         });
 
@@ -1692,17 +1720,24 @@ class ProposalController extends Controller
                 ->with('success', 'Proposal berhasil diajukan! Nomor pengajuan: '.$proposal->fresh()->no_pengajuan.$this->catatanAnggotaKetua());
         }
 
+        if ($kirimRevisi) {
+            return redirect()->route('monitoring.proposalDikirim')
+                ->with('success', 'Revisi berhasil dikirim! Proposal kembali ke antrean review (status: Hasil Revisi).');
+        }
+
         return redirect()->route('monitoring.proposalDikirim')->with('success', 'Proposal diperbarui!'.$this->catatanAnggotaKetua());
     }
 
     /**
-     * Kirim proposal Draft / Revisi Administrasi langsung dari daftar
-     * (tombol "Kirim" di /proposal). Sebelumnya pengajuan hanya bisa
-     * lewat form edit, dan tombol "Simpan & Kirim" di form edit tampil
-     * juga untuk status yang tidak bisa dikirim — sehingga tombol Kirim
-     * terlihat tidak konsisten. Semua pemeriksaan pengiriman di sini
-     * sama dengan jalur update() (skema, berkas, RAB, plafon, kuota,
-     * blacklist/tanggungan), hanya tanpa mengharuskan isi ulang form.
+     * Kirim proposal Draft / Revisi Administrasi / Direvisi langsung
+     * dari daftar (tombol "Kirim" di /proposal). 'Direvisi' mengirim
+     * revisi (status 'Hasil Revisi'), bukan pengajuan baru. Sebelumnya
+     * pengajuan hanya bisa lewat form edit, dan tombol "Simpan & Kirim"
+     * di form edit tampil juga untuk status yang tidak bisa dikirim —
+     * sehingga tombol Kirim terlihat tidak konsisten. Semua pemeriksaan
+     * pengiriman di sini sama dengan jalur update() (skema, berkas,
+     * RAB, plafon, kuota, blacklist/tanggungan), hanya tanpa
+     * mengharuskan isi ulang form.
      */
     public function submit($id)
     {
@@ -1714,8 +1749,9 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengirim proposal ini.');
         }
 
-        // Hanya Draft dan Revisi Administrasi yang bisa dikirim.
-        if (! in_array($proposal->status, ['Draft', 'Revisi Administrasi'], true)) {
+        // Hanya Draft, Revisi Administrasi, dan Direvisi yang bisa dikirim.
+        // 'Direvisi' → kirim revisi (status 'Hasil Revisi'), bukan pengajuan baru.
+        if (! in_array($proposal->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true)) {
             return back()->with('error', 'Proposal ini sudah tidak bisa dikirim (status: '.$proposal->status.').');
         }
 
@@ -1811,8 +1847,26 @@ class ProposalController extends Controller
         DB::transaction(function () use ($proposal, $user, &$gagal) {
             $terkunci = Proposal::where('id', $proposal->id)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($terkunci->status, ['Draft', 'Revisi Administrasi'], true)) {
+            if (! in_array($terkunci->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true)) {
                 $gagal = 'Proposal ini sudah tidak bisa dikirim (status: '.$terkunci->status.').';
+
+                return;
+            }
+
+            if ($terkunci->status === 'Direvisi') {
+                // Kirim revisi (F2): status 'Hasil Revisi', nomor
+                // pengajuan lama dipertahankan, undangan anggota
+                // TIDAK dikirim ulang (sudah dikonfirmasi).
+                $terkunci->update(['status' => 'Hasil Revisi']);
+
+                NotificationHelper::send(
+                    (int) $user->id,
+                    'Revisi Dikirim',
+                    'Revisi proposal Anda berhasil dikirim dan menunggu penilaian ulang reviewer.',
+                    'success',
+                    $terkunci->id
+                );
+                $this->logActivity("Mengirim revisi proposal ID {$proposal->id} (status: Hasil Revisi)");
 
                 return;
             }
@@ -1829,6 +1883,11 @@ class ProposalController extends Controller
 
         if ($gagal) {
             return back()->with('error', $gagal);
+        }
+
+        if ($proposal->fresh()->status === 'Hasil Revisi') {
+            return redirect()->route('monitoring.proposalDikirim')
+                ->with('success', 'Revisi berhasil dikirim! Proposal kembali ke antrean review (status: Hasil Revisi).');
         }
 
         return redirect()->route('monitoring.proposalDikirim')
@@ -1932,7 +1991,7 @@ class ProposalController extends Controller
             $reviewerBaru = [(int) $request->reviewer_1, (int) $request->reviewer_2];
             $diganti = array_values(array_diff($reviewerLama, $reviewerBaru));
 
-            if ($diganti !== [] && Review::where('proposal_id', $proposal->id)->whereIn('reviewer_id', $diganti)->exists()) {
+            if ($diganti !== [] && Review::where('proposal_id', $proposal->id)->where('putaran', $proposal->putaran_review)->whereIn('reviewer_id', $diganti)->exists()) {
                 return back()->withInput()->with('error', 'Reviewer tidak bisa diganti karena sudah ada review yang masuk untuk proposal ini.');
             }
         }
@@ -2086,6 +2145,75 @@ class ProposalController extends Controller
 
             return back()->withInput()->with('error', 'Terjadi kesalahan saat memperpanjang tenggat. Silakan coba lagi.');
         }
+    }
+
+    /**
+     * Kembalikan proposal 'Hasil Revisi' ke reviewer yang sama untuk
+     * dinilai kembali (F2, keputusan user 1 Des 2026).
+     *
+     * Alur: pengaju mengirim revisi atas keputusan Direvisi (status
+     * 'Hasil Revisi') → admin/LPPM menetapkan tenggat baru →
+     * proposal kembali 'Sedang Direview' dengan putaran_review +1.
+     * Reviewer yang sama tetap ditugaskan; review putaran lama
+     * dipertahankan sebagai riwayat (bukan dihapus) dan guard
+     * "menilai sekali" + penghitung "Review Selesai" memakai
+     * putaran berjalan, sehingga tiap reviewer bisa menilai ulang.
+     */
+    public function kembalikanKeReviewer(Request $request, $id)
+    {
+        $proposal = Proposal::findOrFail($id);
+
+        // Pertahanan berlapis: route sudah memakai middleware
+        // role:admin,lppm, tapi cek di sini juga mengikuti pola
+        // setReview() agar pemanggilan langsung tetap tertolak.
+        if (! in_array(auth()->user()->role, ['admin', 'lppm'], true)) {
+            abort(403, 'Hanya admin atau LPPM yang boleh mengembalikan proposal ke reviewer.');
+        }
+
+        // Batas tenggat sama seperti assignReviewer / perpanjangTenggat.
+        $request->validate([
+            'review_deadline' => 'required|date|after_or_equal:today|before:'.now()->addYears(2)->format('Y-m-d'),
+        ], [
+            'review_deadline.required' => 'Tenggat penilaian baru wajib diisi.',
+            'review_deadline.date' => 'Tenggat penilaian baru harus berupa tanggal yang valid.',
+            'review_deadline.after_or_equal' => 'Tenggat waktu tidak boleh tanggal yang sudah lewat.',
+            'review_deadline.before' => 'Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.',
+        ]);
+
+        if ($proposal->status !== 'Hasil Revisi') {
+            return back()->withInput()->with('error', 'Hanya proposal berstatus Hasil Revisi yang bisa dikembalikan ke reviewer (status: '.$proposal->status.').');
+        }
+
+        $reviewerIds = $proposal->reviewers->pluck('id')->all();
+
+        if (count($reviewerIds) < 2) {
+            return back()->withInput()->with('error', 'Proposal ini belum punya 2 reviewer ditugaskan — gunakan plotting (assignReviewer) untuk menugaskan reviewer terlebih dahulu.');
+        }
+
+        $putaranBaru = ((int) $proposal->putaran_review) + 1;
+        $tenggatBaru = Carbon::parse($request->review_deadline);
+
+        $proposal->update([
+            'status' => 'Sedang Direview',
+            'review_deadline' => $tenggatBaru,
+            'putaran_review' => $putaranBaru,
+        ]);
+
+        $deadlineWib = $tenggatBaru->copy()->timezone('Asia/Jakarta');
+
+        foreach ($reviewerIds as $reviewerId) {
+            NotificationHelper::send(
+                (int) $reviewerId,
+                'Penilaian Ulang Proposal',
+                'Proposal "'.($proposal->judul ?? '-').'" telah direvisi pengaju dan dikembalikan untuk dinilai kembali (putaran '.$putaranBaru.'). Tenggat penilaian: '.$deadlineWib->translatedFormat('d M Y H:i').' WIB.',
+                'info',
+                $proposal->id
+            );
+        }
+
+        $this->logActivity("Mengembalikan proposal ID {$id} ke reviewer untuk penilaian ulang (putaran {$putaranBaru}, tenggat ".$deadlineWib->translatedFormat('d M Y H:i').' WIB) oleh '.auth()->user()->username);
+
+        return back()->with('success', 'Proposal dikembalikan ke reviewer untuk penilaian ulang (putaran '.$putaranBaru.'). Tenggat baru: '.$deadlineWib->translatedFormat('d M Y H:i').' WIB.');
     }
 
     /**
@@ -2382,9 +2510,11 @@ class ProposalController extends Controller
             return redirect()->back()->with('error', 'Keputusan pendanaan hanya bisa diberikan setelah review selesai (status saat ini: '.$proposal->status.').');
         }
 
-        // Kedua reviewer yang ditugaskan harus sudah mengirim review.
+        // Kedua reviewer yang ditugaskan harus sudah mengirim review
+        // (putaran berjalan — review putaran lama tidak dihitung,
+        // karena penilaian ulang belum tentu selesai).
         $jumlahReviewer = $proposal->reviewers()->count();
-        $jumlahReview = $proposal->reviews()->count();
+        $jumlahReview = $proposal->reviews()->where('putaran', $proposal->putaran_review)->count();
         if ($jumlahReview < 1 || $jumlahReview < $jumlahReviewer) {
             return redirect()->back()->with('error', 'Keputusan pendanaan menunggu semua reviewer mengirim review ('.$jumlahReview.' dari '.$jumlahReviewer.' review masuk).');
         }

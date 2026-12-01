@@ -135,7 +135,9 @@
                             $batasTenggatMaks = now()->addYears(2)->format('Y-m-d\TH:i');
 
                             // ✅ FIX: pakai users.id (angka) biar reviewer yg sudah nilai tidak bisa nilai ulang
-                            $hasReviewed = $proposal->reviews->where('reviewer_id', auth()->user()->id)->first();
+                            // Putaran berjalan (F2): review putaran lama tidak
+                            // menghalangi penilaian ulang di putaran baru.
+                            $hasReviewed = $proposal->reviews->where('putaran', $proposal->putaran_review)->where('reviewer_id', auth()->user()->id)->first();
                         @endphp
                         <tr>
                             <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
@@ -163,10 +165,12 @@
                                                      bisa diperpanjang — lihat komentar F2 lama
                                                      di bawah yang sudah tidak berlaku). Tombol
                                                      membuka wadah berisi form Ubah Reviewer +
-                                                     form Perpanjang Tenggat. --}}
+                                                     form Perpanjang Tenggat. Untuk proposal
+                                                     "Hasil Revisi" tombol membuka form
+                                                     Kembalikan ke Reviewer (F2). --}}
                                                 <button class="btn btn-sm btn-link p-0 text-decoration-none small fw-bold"
                                                         onclick="document.getElementById('form-{{ $proposal->id }}').classList.toggle('d-none')">
-                                                    {{ $proposal->status === 'Sedang Direview' ? 'Ubah Reviewer & Tenggat' : 'Perpanjang Tenggat' }}
+                                                    {{ $proposal->status === 'Sedang Direview' ? 'Ubah Reviewer & Tenggat' : ($proposal->status === 'Hasil Revisi' ? 'Kembalikan ke Reviewer' : 'Perpanjang Tenggat') }}
                                                 </button>
                                             </div>
                                             @foreach($proposal->reviewers as $rev)
@@ -268,6 +272,42 @@
                                                     @enderror
                                                 </div>
                                                 <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Simpan Tenggat Baru</button>
+                                            </form>
+                                        </div>
+                                    @elseif($proposal->status === 'Hasil Revisi')
+                                        {{-- F2 (keputusan user 1 Des 2026): revisi
+                                             pengaju dikembalikan ke reviewer yang
+                                             sama untuk dinilai ulang. Form ini
+                                             terlihat langsung (bukan di balik
+                                             toggle) karena inilah aksi valid
+                                             untuk baris Hasil Revisi — form
+                                             plotting di bawah tidak menerima
+                                             status ini. --}}
+                                        <div id="form-{{ $proposal->id }}" class="border-top pt-2 mt-2">
+                                            <form action="{{ route('proposal.kembalikanKeReviewer', $proposal->id) }}"
+                                                  method="POST" class="reviewer-form">
+                                                @csrf
+                                                <div class="small fw-bold text-muted">Kembalikan ke Reviewer</div>
+                                                <div class="small text-muted">Revisi pengaju dinilai ulang oleh reviewer yang sama (putaran {{ ((int) $proposal->putaran_review) + 1 }}). Review putaran sebelumnya tetap tersimpan sebagai riwayat.</div>
+                                                @forelse($proposal->reviewers as $rev)
+                                                    <div class="small text-dark"><i class="bi bi-person-check-fill me-2 text-primary"></i>{{ $rev->name }}</div>
+                                                @empty
+                                                    <div class="small text-muted">Belum ada reviewer ditugaskan.</div>
+                                                @endforelse
+                                                <div class="deadline-group">
+                                                    <label>Tenggat Penilaian Baru</label>
+                                                    {{-- Nilai awal: tenggat lama bila masih di
+                                                         masa depan, kalau tidak +2 minggu —
+                                                         tenggat lama yang sudah lewat tidak
+                                                         boleh jadi nilai awal (min browser =
+                                                         sekarang, submit akan ditolak). --}}
+                                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm @error('review_deadline') is-invalid @enderror"
+                                                           value="{{ old('review_deadline', ($dbDeadline && $dbDeadline->isFuture()) ? $dbDeadline->format('Y-m-d\TH:i') : now()->addWeeks(2)->format('Y-m-d\TH:i')) }}" min="{{ now()->format('Y-m-d\TH:i') }}" max="{{ $batasTenggatMaks }}" required>
+                                                    @error('review_deadline')
+                                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">Kembalikan ke Reviewer</button>
                                             </form>
                                         </div>
                                     @else

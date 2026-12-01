@@ -300,6 +300,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/proposal/{id}/perpanjang-tenggat', [ProposalController::class, 'perpanjangTenggat'])
         ->middleware('role:admin,lppm')->name('proposal.perpanjangTenggat');
 
+    // Kembalikan proposal 'Hasil Revisi' ke reviewer yang sama untuk
+    // dinilai kembali (F2, keputusan user 1 Des 2026).
+    Route::post('/proposal/{id}/kembalikan-reviewer', [ProposalController::class, 'kembalikanKeReviewer'])
+        ->middleware('role:admin,lppm')->name('proposal.kembalikanKeReviewer');
+
     // Master data LPPM + pengumuman + laporan error (Fase 6) — admin & LPPM.
     Route::middleware('role:admin,lppm')->group(function () {
         // Master data (story 15)

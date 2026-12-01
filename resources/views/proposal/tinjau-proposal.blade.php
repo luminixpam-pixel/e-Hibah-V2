@@ -23,7 +23,7 @@
                 <ul class="mb-0">
                     @foreach($proposal->reviews as $review)
                         <li>
-                            {{ $review->reviewer->name ?? 'Reviewer' }}:
+                            {{ $review->reviewer->name ?? 'Reviewer' }} (Putaran {{ $review->putaran ?? 1 }}):
                             @if($review->rekomendasi_biaya)
                                 Rp {{ number_format($review->rekomendasi_biaya, 0, ',', '.') }}
                             @else
