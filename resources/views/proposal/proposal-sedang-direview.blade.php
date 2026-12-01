@@ -89,8 +89,27 @@
                                         ID: {{ $currentUserId }} | List: {{ implode(',', $assignedIds) }}
                                     </div>
                                 @endif
+                            @elseif(in_array(auth()->user()->role, ['admin', 'lppm'], true))
+                                {{-- Temuan kecil 1 Des 2026: kolom Aksi sebelumnya
+                                     hanya menampilkan teks "Admin" yang tidak bisa
+                                     diklik, padahal tombol ubah ada di antrean
+                                     /proposal-perlu-direview. Tautkan ke baris
+                                     yang bersangkutan di antrean itu (anchor
+                                     #proposal-{id}) — form ubahnya tetap satu
+                                     tempat, tidak diduplikasi ke sini. --}}
+                                <a href="{{ route('monitoring.proposalPerluDireview') }}#proposal-{{ $proposal->id }}"
+                                   class="btn btn-primary btn-sm w-100 shadow-sm">
+                                    <i class="bi bi-pencil-square"></i> Ubah Reviewer &amp; Tenggat
+                                </a>
                             @else
-                                <span class="badge bg-light text-dark border">Admin</span>
+                                {{-- Staf pemantau lain (verifikator, dekan,
+                                     kepala_lppm) bisa melihat antrean tetapi
+                                     tidak bisa mengubah reviewer/tenggat
+                                     (endpoint hanya admin/lppm). --}}
+                                <a href="{{ route('monitoring.proposalPerluDireview') }}#proposal-{{ $proposal->id }}"
+                                   class="btn btn-outline-secondary btn-sm w-100 shadow-sm">
+                                    Lihat Antrean
+                                </a>
                             @endif
                         </td>
                     </tr>

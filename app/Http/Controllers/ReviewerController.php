@@ -449,11 +449,12 @@ class ReviewerController extends Controller
         // Rubrik penilaian dari database (Tier 2, 30 Nov 2026):
         // track ditentukan kategori skema proposal
         // (Rubrik::untukProposal). Tanpa rubrik, form tidak bisa
-        // dinilai — admin harus menjalankan RubrikSeeder dulu.
+        // dinilai — pesannya membedakan rubrik dinonaktifkan vs
+        // belum ada (Rubrik::pesanTidakTersedia).
         $rubrik = Rubrik::untukProposal($proposal);
 
         if (! $rubrik) {
-            return $this->safeBackWithError('Rubrik penilaian untuk proposal ini belum tersedia. Minta admin menjalankan seeder rubrik.');
+            return $this->safeBackWithError(Rubrik::pesanTidakTersedia($proposal));
         }
 
         $kriterias = $rubrik->kriteriaAktif()->get();
@@ -505,11 +506,13 @@ class ReviewerController extends Controller
         }
 
         // Rubrik penilaian dari database (Tier 2, 30 Nov 2026).
-        // Tanpa rubrik, submit tidak bisa dinilai.
+        // Tanpa rubrik, submit tidak bisa dinilai — pesannya
+        // membedakan rubrik dinonaktifkan vs belum ada
+        // (Rubrik::pesanTidakTersedia).
         $rubrik = Rubrik::untukProposal($proposal);
 
         if (! $rubrik) {
-            return $this->safeBackWithError('Rubrik penilaian untuk proposal ini belum tersedia. Minta admin menjalankan seeder rubrik.');
+            return $this->safeBackWithError(Rubrik::pesanTidakTersedia($proposal));
         }
 
         $kriterias = $rubrik->kriteriaAktif()->get();

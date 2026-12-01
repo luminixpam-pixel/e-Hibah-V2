@@ -139,7 +139,11 @@
                             // menghalangi penilaian ulang di putaran baru.
                             $hasReviewed = $proposal->reviews->where('putaran', $proposal->putaran_review)->where('reviewer_id', auth()->user()->id)->first();
                         @endphp
-                        <tr>
+                        {{-- Anchor per baris: tautan "Ubah Reviewer &
+                             Tenggat" dari /proposal-sedang-direview
+                             melompat langsung ke baris ini (temuan kecil
+                             1 Des 2026). --}}
+                        <tr id="proposal-{{ $proposal->id }}">
                             <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
 
                             {{-- COLUMN 1: SETTING / STATUS --}}

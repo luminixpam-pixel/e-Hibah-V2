@@ -106,4 +106,32 @@ class Rubrik extends Model
 
         return self::where('track', 'penelitian')->where('aktif', true)->first();
     }
+
+    /**
+     * Pesan untuk reviewer saat untukProposal() mengembalikan null.
+     *
+     * Dua keadaan dibedakan (temuan kecil 1 Des 2026): pesan lama
+     * selalu menyuruh "admin menjalankan seeder rubrik", padahal
+     * rubrik bisa saja hanya DINONAKTIFKAN admin — menjalankan
+     * seeder justru mengaktifkan ulang rubrik itu (RubrikSeeder
+     * selalu menulis aktif=true), jadi pesannya menyesatkan.
+     * - Baris rubrik kategori ADA tetapi nonaktif → minta admin
+     *   mengaktifkannya kembali.
+     * - Tidak ada baris rubrik untuk kategori itu dan fallback
+     *   penelitian juga tidak tersedia → rubrik memang belum ada.
+     */
+    public static function pesanTidakTersedia(Proposal $proposal): string
+    {
+        $kategori = $proposal->skema?->kategori;
+
+        if ($kategori) {
+            $rubrik = self::where('track', mb_strtolower($kategori))->first();
+
+            if ($rubrik) {
+                return 'Rubrik penilaian untuk proposal ini sedang dinonaktifkan. Minta admin mengaktifkan kembali rubrik terkait.';
+            }
+        }
+
+        return 'Rubrik penilaian untuk proposal ini belum tersedia. Minta admin memeriksa data rubrik (menu Rubrik Penilaian).';
+    }
 }

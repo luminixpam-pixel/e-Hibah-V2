@@ -121,7 +121,7 @@ class LaporanAkhirController extends Controller
      * akhir.") dan tidak pernah melihat tombol Verifikasi/Revisi
      * maupun "Riwayat versi" (uji manual ke-5, butir 7).
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
         $query = Proposal::query();
@@ -141,6 +141,23 @@ class LaporanAkhirController extends Controller
         // admin, lppm, kepala_lppm, verifikator, dekan: tanpa filter,
         // memantau semua laporan. Akses unduh/preview per proposal
         // tetap dijaga canAccess() (mis. dekan hanya fakultasnya).
+
+        // Search — selaras dengan LaporanKemajuanController@index:
+        // kotak search di blade mengirim ?search=, tetapi index()
+        // ini sebelumnya tidak membaca request sama sekali sehingga
+        // pencarian tampak mati (temuan kecil 1 Des 2026). Dicari:
+        // judul, nomor pengajuan, dan nama pengusul.
+        $search = $request->input('search');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                    ->orWhere('no_pengajuan', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
 
         $proposals = $query->with(['user', 'reviewers'])->latest()->get();
 

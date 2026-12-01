@@ -172,10 +172,13 @@ test('rk: toggle nonaktifkan rubrik pkm menahan form review, aktifkan lagi memul
     expect($pkm->fresh()->aktif)->toBeFalse();
     expect(Rubrik::untukProposal($proposal))->toBeNull();
 
-    // Form review menolak penilaian saat rubrik nonaktif.
+    // Form review menolak penilaian saat rubrik nonaktif — pesannya
+    // membedakan rubrik dinonaktifkan vs belum ada (temuan kecil
+    // 1 Des 2026): rubrik pkm ADA tetapi nonaktif, jadi pesannya
+    // "dinonaktifkan", bukan "jalankan seeder".
     $this->actingAs($reviewer)->get(route('reviewer.isi-review', $proposal->id))
         ->assertRedirect(route('dashboard.reviewer'))
-        ->assertSessionHas('error', 'Rubrik penilaian untuk proposal ini belum tersedia. Minta admin menjalankan seeder rubrik.');
+        ->assertSessionHas('error', 'Rubrik penilaian untuk proposal ini sedang dinonaktifkan. Minta admin mengaktifkan kembali rubrik terkait.');
 
     $this->actingAs($admin)->patch(route('admin.rubrik.toggle', $pkm));
     expect($pkm->fresh()->aktif)->toBeTrue();
