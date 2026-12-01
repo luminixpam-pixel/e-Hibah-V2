@@ -10,16 +10,10 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // Pastikan test menguji source Blade saat ini, bukan artefak basi.
-    // Terbukti 30 Nov 2026: response landing tidak mengandung 'DRAF'
-    // padahal blade sumber (landing/index.blade.php:640-642, 1656-1658)
-    // mengandungnya — dan view:clear di sini ternyata TIDAK cukup
-    // (run 12.07 WIB tetap gagal setelah view:clear jalan di dalam
-    // test). Selain compiled view di storage/framework/views, hapus
-    // juga bytecode OPcache: nama file compiled Blade stabil (hash
-    // path view), jadi OPcache CLI dengan validate_timestamps mati
-    // bisa mengeksekusi bytecode lama walau file-nya sudah di-compile
-    // ulang dari sumber yang baru.
+    // Pastikan test menguji source Blade saat ini, bukan artefak basi:
+    // view:clear + opcache_reset (terbukti 30 Nov 2026, saga PKM-1 —
+    // compiled view / OPcache CLI bisa mengeksekusi bytecode lama
+    // walau file sumber sudah di-compile ulang).
     Artisan::call('view:clear');
 
     if (function_exists('opcache_reset')) {
@@ -71,28 +65,29 @@ test('landing menampilkan delapan langkah alur yang sesuai proses sebenarnya', f
     $response->assertDontSee('Verifikasi Fakultas');
 });
 
-test('landing menampilkan skema PkM dari DRAF panduan dan tidak menampilkan domain yang belum terverifikasi', function () {
+test('landing menampilkan skema PkM tanpa penanda DRAF di kartu (keputusan produk 1 Des 2026)', function () {
     (new SkemaSeeder)->run();
 
     $response = $this->get(route('landing'));
 
     $response->assertOk();
-    // Penjaga sumber (terbukti 30 Nov 2026): bila blade di working
-    // tree mesin dev ini masih versi lama pra-44f9ec8 (tanpa badge
-    // DRAF), kegagalan di bawah BUKAN bug render — tapi file sumbernya
-    // yang belum ter-update (pull belum masuk / edit lokal menimpa).
-    // Gagal di sini dengan penyebab yang jelas, bukan dengan assertSee
-    // yang menyesatkan. Bila penjaga ini lolos tapi assertSee di bawah
-    // gagal, penyebabnya ada di kompilasi/eksekusi view, bukan sumber.
+    // Penjaga sumber: penanda DRAF dihapus dari kartu skema landing
+    // atas permintaan user 1 Des 2026 — keputusan produk berubah
+    // (sebelumnya kartu PkM wajib menampilkan penanda DRAF; saga
+    // PKM-1 30 Nov 2026). Panduan PkM-nya sendiri tetap berstatus
+    // DRAF; yang dihapus hanya tampilannya di kartu landing.
+    // Bila penjaga ini gagal, file sumber di working tree belum
+    // ter-update (pull belum masuk / edit lokal menimpa).
     $bladeLanding = file_get_contents(resource_path('views/landing/index.blade.php'));
-    expect($bladeLanding)->toContain('<span class="scheme-badge scheme-badge--draft">DRAF</span>');
+    expect($bladeLanding)->not->toContain('<span class="scheme-badge scheme-badge--draft">DRAF</span>');
+    expect($bladeLanding)->not->toContain('scheme-draft-note');
     // Sejak Tugas C (Tier 2) sistem memiliki skema PkM — kartu PkM
-    // tampil di landing (pengajuan tetap di-gate track periode).
-    // Panduan PkM masih DRAF (Rev 25 Nov 2026), belum final — kartu
-    // PkM wajib menampilkan penanda DRAF, jangan disajikan final.
+    // tampil di landing (pengajuan tetap di-gate track periode),
+    // tapi TANPA badge DRAF dan TANPA catatan "masih DRAF".
     $response->assertSee('PkM – Jalur Fakultas/Sekolah Pascasarjana');
-    $response->assertSee('DRAF');
-    $response->assertSee('masih DRAF, menunggu pengesahan universitas');
+    $response->assertSee('PkM – Jalur Pusat (PPKS / YARSI TB Care)');
+    $response->assertDontSee('DRAF');
+    $response->assertDontSee('masih DRAF, menunggu pengesahan universitas');
     $response->assertDontSee('e-hibah.yarsi.ac.id');
 });
 
