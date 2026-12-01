@@ -95,7 +95,7 @@ Route::get('/forgot-password', function () {
 })->name('password.request');
 
 /* --- AUTH ROUTES (ALL USERS) --- */
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Dashboard — dialihkan ke dashboard sesuai role

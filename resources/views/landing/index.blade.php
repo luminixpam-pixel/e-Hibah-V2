@@ -46,6 +46,29 @@
             overflow-x: hidden;
         }
 
+        /* Banner pesan sukses (mis. setelah logout — 1 Des 2026).
+           Landing adalah halaman mandiri tanpa Bootstrap, jadi
+           memakai gaya halamannya sendiri, bukan class .alert. */
+        .flash-banner {
+            background: var(--soft);
+            color: var(--dark);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .flash-banner button {
+            background: none;
+            border: 0;
+            color: var(--muted);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 12px;
+            line-height: 1;
+        }
+
         a {
             text-decoration: none;
         }
@@ -1450,6 +1473,15 @@
 </head>
 
 <body>
+
+    {{-- Pesan sukses (mis. setelah logout) — dirender di sini karena
+         landing tidak memakai layout aplikasi. --}}
+    @if (session('success'))
+        <div class="flash-banner" role="alert">
+            {{ session('success') }}
+            <button type="button" aria-label="Tutup" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+    @endif
 
     <!-- NAVBAR -->
     <header class="navbar">

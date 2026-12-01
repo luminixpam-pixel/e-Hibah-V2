@@ -159,11 +159,15 @@ test('ubd5: middleware role menggabungkan beberapa peran yang diizinkan pada pes
 });
 
 // --- Flash sukses logout ---
+//
+// Perubahan perilaku yang disengaja (permintaan user 1 Des 2026):
+// logout kini mengarahkan ke landing page ('/'), bukan /login.
+// Flash sukses dan status guest tidak berubah.
 
-test('ubd5: logout membawa flash sukses ke halaman login', function () {
+test('ubd5: logout membawa flash sukses ke landing page', function () {
     $response = $this->actingAs(ubd5User('pengaju'))->post(route('logout'));
 
-    $response->assertRedirect('/login');
+    $response->assertRedirect('/');
     $response->assertSessionHas('success', 'Anda berhasil logout.');
     $this->assertGuest();
 });

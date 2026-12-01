@@ -173,6 +173,12 @@ class AuthController extends Controller
         // benar-benar terlihat, view auth/login.blade.php juga harus
         // menampilkannya (patch terlampir di laporan — view itu belum
         // pernah merender session('success')).
-        return redirect('/login')->with('success', 'Anda berhasil logout.');
+        //
+        // Perubahan 1 Des 2026 (permintaan user): setelah logout,
+        // pengguna diarahkan ke landing page ('/'), bukan /login.
+        // Landing adalah halaman mandiri (tidak memakai layout
+        // aplikasi), jadi pesan sukses dirender langsung di
+        // landing/index.blade.php dengan gaya halamannya sendiri.
+        return redirect()->route('landing')->with('success', 'Anda berhasil logout.');
     }
 }

@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Alias middleware role
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            // Cegah halaman terotentikasi tampil dari cache setelah
+            // logout (tombol kembali browser) — lihat
+            // PreventBackHistory (permintaan user 1 Des 2026).
+            'nocache' => \App\Http\Middleware\PreventBackHistory::class,
         ]);
 
     })
