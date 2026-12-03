@@ -223,7 +223,7 @@
                                             @endphp
                                             <div class="text-muted">{{ $aturan['label'] }} ({{ $teksBatasRab }}): {{ implode(', ', $aturan['komponen']) }}</div>
                                         @endforeach
-                                        <div class="text-muted">Komponen kustom dari Setelan masuk bucket {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                                        <div class="text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                                     </div>
 
                                     @php
@@ -234,15 +234,15 @@
                                     <div id="rab-container">
                                         @foreach($rabRows as $i => $item)
                                             <div class="d-flex gap-2 mb-2 rab-row">
-                                                <div class="position-relative flex-grow-1" style="min-width: 0;">
+                                                <div class="position-relative flex-grow-1" style="min-width: 200px;">
                                                     <input type="text" name="rab[{{ $i }}][nama_komponen]" class="form-control border-0 shadow-sm rab-nama-search"
                                                            autocomplete="off"
                                                            value="{{ $item['nama_komponen'] ?? '' }}" placeholder="Nama komponen" style="border-radius: 10px;">
                                                     <div class="autocomplete-box d-none"></div>
                                                 </div>
                                                 <input type="number" name="rab[{{ $i }}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
-                                                       value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
-                                                <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm"
+                                                       value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
+                                                <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
                                                        value="{{ $item['keterangan'] ?? '' }}" placeholder="Keterangan (opsional)" style="border-radius: 10px;">
                                                 <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
                                                     <i class="bi bi-trash3-fill"></i>
@@ -259,7 +259,7 @@
                                         <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabPlafonWarningText"></span>
                                     </div>
                                     <div id="rabBatasWarning" class="alert alert-warning mt-2 mb-0 py-2 small" style="display: none;">
-                                        <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabBatasWarningText"></span>
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabBatasWarningText" style="white-space: pre-line;"></span>
                                     </div>
                                 </div>
                             </div>
@@ -327,7 +327,9 @@
                                         </p>
                                         <input type="hidden" name="file_tersimpan" value="{{ $fileTersimpan }}">
                                     @endif
-                                    <small class="text-danger mt-1 d-block font-italic">*Kosongkan jika tidak ingin mengganti file.</small>
+                                    @if ($proposal->file_path)
+                                        <small class="text-muted mt-1 d-block font-italic">Pilih file baru hanya bila ingin mengganti file yang ada.</small>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -392,7 +394,9 @@
         position: absolute;
         z-index: 1050;
         background: #fff;
-        width: 100%;
+        width: max-content;
+        min-width: 100%;
+        max-width: 340px;
         border-radius: 8px;
         box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
         margin-top: 2px;
@@ -400,6 +404,20 @@
     }
     .autocomplete-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
     .autocomplete-item:hover { background: #f8fafc; }
+    /* Baris RAB (perbaikan Des 2026): kolom nama diberi porsi paling
+       besar + lebar minimum 200px supaya nama panjang ("Teknologi dan
+       Intervensi", "Pelatihan dan Pemberdayaan") tampil penuh; jumlah
+       lebar tetap 150px; keterangan mengisi sisa. Bila lebar tidak
+       cukup, baris melipat (wrap) — keterangan turun ke baris berikut,
+       bukan memotong nama. Di layar sempit (<=576px) nama memakai
+       lebar penuh, jumlah + keterangan + tombol hapus di baris bawah. */
+    #rab-container .rab-row { flex-wrap: wrap; }
+    #rab-container .rab-row > .position-relative { flex: 3 1 200px; }
+    #rab-container .rab-jumlah { flex: 0 0 150px; }
+    #rab-container .rab-keterangan { flex: 2 1 140px; min-width: 140px; }
+    @media (max-width: 576px) {
+        #rab-container .rab-row > .position-relative { flex: 1 1 100%; }
+    }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -506,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             html += '<div class="text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
         });
-        html += '<div class="text-muted">Komponen kustom dari Setelan masuk bucket ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+        html += '<div class="text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
         wadah.innerHTML = html;
     }
 
@@ -547,7 +565,8 @@ document.addEventListener('DOMContentLoaded', function() {
             var jumlahBucket = perBucket[aturan.bucket] || 0;
 
             if (aturan.maks !== undefined && jumlahBucket * 100 > aturan.maks * total) {
-                pelanggaran.push(aturan.label + ' melebihi batas ' + aturan.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+                var maksRp = Math.floor(aturan.maks * total / 100);
+                pelanggaran.push(aturan.label + ' sudah ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal batasnya ' + aturan.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahBucket - maksRp) + '.');
             }
 
             if (aturan.subBatas) {
@@ -557,12 +576,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 if (jumlahSub * 100 > aturan.subBatas.maks * total) {
-                    pelanggaran.push(aturan.subBatas.label + ' melebihi batas ' + aturan.subBatas.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahSub, total) + ').');
+                    var maksRp = Math.floor(aturan.subBatas.maks * total / 100);
+                    pelanggaran.push(aturan.subBatas.label + ' sudah ' + formatPersenRab(jumlahSub, total) + ' dari total RAB, padahal batasnya ' + aturan.subBatas.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahSub - maksRp) + '.');
                 }
             }
 
             if (aturan.min !== undefined && jumlahBucket * 100 < aturan.min * total) {
-                pelanggaran.push(aturan.label + ' minimal ' + aturan.min + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+                var minRp = Math.ceil(aturan.min * total / 100);
+                pelanggaran.push(aturan.label + ' baru ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal minimalnya ' + aturan.min + '% (minimal ' + formatRupiah(minRp) + '). Kurang ' + formatRupiah(minRp - jumlahBucket) + '.');
             }
         });
 
@@ -628,7 +649,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (plafonLanggar) {
             document.getElementById('rabPlafonWarningText').textContent =
-                'Total RAB melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + '). Kurangi komponen biaya sebelum mengirim.';
+                'Total RAB ' + formatRupiah(total) + ' sudah melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + ') sebesar ' + formatRupiah(total - info.plafon) + '. Kurangi totalnya supaya bisa dikirim.';
             warning.style.display = 'block';
         } else {
             warning.style.display = 'none';
@@ -641,7 +662,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var pelanggaran = adaIsi ? pelanggaranBatasRab(info, total) : [];
 
         if (pelanggaran.length > 0) {
-            document.getElementById('rabBatasWarningText').textContent = pelanggaran.join(' ');
+            document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
             batasWarning.style.display = 'block';
         } else {
             batasWarning.style.display = 'none';
@@ -661,15 +682,15 @@ document.addEventListener('DOMContentLoaded', function() {
         const div = document.createElement('div');
         div.className = 'd-flex gap-2 mb-2 rab-row';
         div.innerHTML = `
-            <div class="position-relative flex-grow-1" style="min-width: 0;">
+            <div class="position-relative flex-grow-1" style="min-width: 200px;">
                 <input type="text" name="rab[${rabIndex}][nama_komponen]" class="form-control border-0 shadow-sm rab-nama-search"
                        autocomplete="off"
                        placeholder="Nama komponen" style="border-radius: 10px;">
                 <div class="autocomplete-box d-none"></div>
             </div>
             <input type="number" name="rab[${rabIndex}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
-                   placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
-            <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm"
+                   placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
+            <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
                    placeholder="Keterangan (opsional)" style="border-radius: 10px;">
             <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
                 <i class="bi bi-trash3-fill"></i>

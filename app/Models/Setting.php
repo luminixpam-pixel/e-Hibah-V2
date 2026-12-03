@@ -279,7 +279,9 @@ class Setting extends Model
             $jumlahBucket = $perBucket[$aturan['bucket']] ?? 0;
 
             if (isset($aturan['maks']) && $jumlahBucket * 100 > $aturan['maks'] * $total) {
-                return $aturan['label'].' melebihi batas '.$aturan['maks'].'% dari total RAB (saat ini '.static::persenRab($jumlahBucket, $total).').';
+                $maksRp = intdiv($aturan['maks'] * $total, 100);
+
+                return $aturan['label'].' sudah '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal batasnya '.$aturan['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahBucket - $maksRp, 0, ',', '.').'.';
             }
 
             if (isset($aturan['subBatas'])) {
@@ -297,12 +299,16 @@ class Setting extends Model
                 }
 
                 if ($jumlahSub * 100 > $sub['maks'] * $total) {
-                    return $sub['label'].' melebihi batas '.$sub['maks'].'% dari total RAB (saat ini '.static::persenRab($jumlahSub, $total).').';
+                    $maksRp = intdiv($sub['maks'] * $total, 100);
+
+                    return $sub['label'].' sudah '.static::persenRab($jumlahSub, $total).' dari total RAB, padahal batasnya '.$sub['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahSub - $maksRp, 0, ',', '.').'.';
                 }
             }
 
             if (isset($aturan['min']) && $jumlahBucket * 100 < $aturan['min'] * $total) {
-                return $aturan['label'].' minimal '.$aturan['min'].'% dari total RAB (saat ini '.static::persenRab($jumlahBucket, $total).').';
+                $minRp = intdiv($aturan['min'] * $total + 99, 100);
+
+                return $aturan['label'].' baru '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal minimalnya '.$aturan['min'].'% (minimal Rp '.number_format($minRp, 0, ',', '.').'). Kurang Rp '.number_format($minRp - $jumlahBucket, 0, ',', '.').'.';
             }
         }
 

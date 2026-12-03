@@ -195,7 +195,7 @@ test('pu2: kirim dari form CREATE dengan RAB di atas plafon tetap ditolak', func
             'anggota' => [],
         ]);
 
-    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 melebihi plafon skema Pembinaan (Rp 25.000.000).');
+    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 sudah melebihi plafon skema Pembinaan (Rp 25.000.000) sebesar Rp 5.000.000.');
     $this->assertDatabaseMissing('proposals', ['judul' => 'Proposal kirim di atas plafon']);
 });
 
@@ -220,7 +220,7 @@ test('pu2: kirim dari form EDIT dengan RAB di atas plafon tetap ditolak', functi
             'anggota' => [],
         ]);
 
-    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 melebihi plafon skema Pembinaan (Rp 25.000.000).');
+    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 sudah melebihi plafon skema Pembinaan (Rp 25.000.000) sebesar Rp 5.000.000.');
     expect($proposal->fresh()->status)->toBe('Draft')
         ->and((float) $proposal->fresh()->biaya)->toBe(1000000.0);
 });

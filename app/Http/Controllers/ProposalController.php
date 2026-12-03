@@ -1267,7 +1267,7 @@ class ProposalController extends Controller
         if (! $isDraft && $skema && $skema->plafon > 0 && $rabTotal > (float) $skema->plafon) {
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
-                    ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').').'),
+                    ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' sudah melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').') sebesar Rp '.number_format($rabTotal - (float) $skema->plafon, 0, ',', '.').'),
                 $filePathAwal,
                 $suratMitraPathAwal
             );
@@ -1607,7 +1607,7 @@ class ProposalController extends Controller
         if ($kirim && $hasRab && $skema && $skema->plafon > 0 && $rabTotal > (float) $skema->plafon) {
             return $this->sertakanFileTersimpan(
                 redirect()->back()->withInput()
-                    ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').').'),
+                    ->with('error', 'Total RAB Rp '.number_format($rabTotal, 0, ',', '.').' sudah melebihi plafon skema '.$skema->label().' (Rp '.number_format((float) $skema->plafon, 0, ',', '.').') sebesar Rp '.number_format($rabTotal - (float) $skema->plafon, 0, ',', '.').'),
                 $filePathBaru,
                 $suratMitraBaru
             );
@@ -1820,7 +1820,7 @@ class ProposalController extends Controller
         }
 
         if ($proposal->skema->plafon > 0 && (float) $proposal->biaya > (float) $proposal->skema->plafon) {
-            return back()->with('error', 'Total RAB Rp '.number_format((float) $proposal->biaya, 0, ',', '.').' melebihi plafon skema '.$proposal->skema->label().' (Rp '.number_format((float) $proposal->skema->plafon, 0, ',', '.').').');
+            return back()->with('error', 'Total RAB Rp '.number_format((float) $proposal->biaya, 0, ',', '.').' sudah melebihi plafon skema '.$proposal->skema->label().' (Rp '.number_format((float) $proposal->skema->plafon, 0, ',', '.').') sebesar Rp '.number_format((float) $proposal->biaya - (float) $proposal->skema->plafon, 0, ',', '.').');
         }
 
         // Batas per bucket RAB (Tier 2, Tugas B): dihitung dari item

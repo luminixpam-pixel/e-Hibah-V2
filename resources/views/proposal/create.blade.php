@@ -468,7 +468,7 @@
                             @endphp
                             <div class="small text-muted">{{ $aturan['label'] }} ({{ $teksBatasRab }}): {{ implode(', ', $aturan['komponen']) }}</div>
                         @endforeach
-                        <div class="small text-muted">Komponen kustom dari Setelan masuk bucket {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                        <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                     </div>
 
                     <div id="rab-wrap">
@@ -539,7 +539,7 @@
 
                     <div id="rabBatasWarning" class="proposal-rab-warning" style="display: none;">
                         <i class="bi bi-exclamation-triangle"></i>
-                        <span id="rabBatasWarningText"></span>
+                        <span id="rabBatasWarningText" style="white-space: pre-line;"></span>
                     </div>
                 </div>
 
@@ -890,7 +890,7 @@ function renderDaftarKomponenRab(info) {
         }
         html += '<div class="small text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
     });
-    html += '<div class="small text-muted">Komponen kustom dari Setelan masuk bucket ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+    html += '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
     wadah.innerHTML = html;
 }
 
@@ -941,7 +941,8 @@ function pelanggaranBatasRab(info, total) {
         var jumlahBucket = perBucket[aturan.bucket] || 0;
 
         if (aturan.maks !== undefined && jumlahBucket * 100 > aturan.maks * total) {
-            pelanggaran.push(aturan.label + ' melebihi batas ' + aturan.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+            var maksRp = Math.floor(aturan.maks * total / 100);
+            pelanggaran.push(aturan.label + ' sudah ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal batasnya ' + aturan.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahBucket - maksRp) + '.');
         }
 
         if (aturan.subBatas) {
@@ -951,12 +952,14 @@ function pelanggaranBatasRab(info, total) {
             });
 
             if (jumlahSub * 100 > aturan.subBatas.maks * total) {
-                pelanggaran.push(aturan.subBatas.label + ' melebihi batas ' + aturan.subBatas.maks + '% dari total RAB (saat ini ' + formatPersenRab(jumlahSub, total) + ').');
+                var maksRp = Math.floor(aturan.subBatas.maks * total / 100);
+                pelanggaran.push(aturan.subBatas.label + ' sudah ' + formatPersenRab(jumlahSub, total) + ' dari total RAB, padahal batasnya ' + aturan.subBatas.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahSub - maksRp) + '.');
             }
         }
 
         if (aturan.min !== undefined && jumlahBucket * 100 < aturan.min * total) {
-            pelanggaran.push(aturan.label + ' minimal ' + aturan.min + '% dari total RAB (saat ini ' + formatPersenRab(jumlahBucket, total) + ').');
+            var minRp = Math.ceil(aturan.min * total / 100);
+            pelanggaran.push(aturan.label + ' baru ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal minimalnya ' + aturan.min + '% (minimal ' + formatRupiah(minRp) + '). Kurang ' + formatRupiah(minRp - jumlahBucket) + '.');
         }
     });
 
@@ -1020,7 +1023,7 @@ function hitungTotalRab() {
 
     if (plafonLanggar) {
         document.getElementById('rabPlafonWarningText').textContent =
-            'Total RAB melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + '). Kurangi komponen biaya sebelum mengajukan.';
+            'Total RAB ' + formatRupiah(total) + ' sudah melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + ') sebesar ' + formatRupiah(total - info.plafon) + '. Kurangi totalnya supaya bisa diajukan.';
         warning.style.display = 'flex';
     } else {
         warning.style.display = 'none';
@@ -1033,7 +1036,7 @@ function hitungTotalRab() {
     var pelanggaran = pelanggaranBatasRab(info, total);
 
     if (pelanggaran.length > 0) {
-        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join(' ');
+        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
         batasWarning.style.display = 'flex';
     } else {
         batasWarning.style.display = 'none';
@@ -1536,8 +1539,8 @@ updateRabButtons();
 }
 
 .rab-nama-wrap {
-    flex: 2;
-    min-width: 0;
+    flex: 3 1 200px;
+    min-width: 200px;
     position: relative;
 }
 
@@ -1554,7 +1557,9 @@ updateRabButtons();
     position: absolute;
     z-index: 1050;
     background: #fff;
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
+    max-width: 340px;
     border-radius: 8px;
     box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
     margin-top: 2px;
@@ -1732,26 +1737,28 @@ updateRabButtons();
     line-height: 1.7;
 }
 
+/* Baris RAB (perbaikan Des 2026): kolom nama diberi porsi paling
+   besar + lebar minimum 200px supaya nama panjang ("Teknologi dan
+   Intervensi", "Pelatihan dan Pemberdayaan") tampil penuh; jumlah
+   lebar tetap 140px; keterangan mengisi sisa. Bila lebar tidak
+   cukup, baris melipat (wrap) — keterangan turun ke baris berikut,
+   bukan memotong nama. */
 .proposal-rab-row {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-bottom: 12px;
-}
-
-.proposal-rab-row .rab-nama {
-    flex: 2;
-    min-width: 0;
+    flex-wrap: wrap;
 }
 
 .proposal-rab-row .rab-jumlah {
-    flex: 1;
+    flex: 0 0 140px;
     min-width: 0;
 }
 
 .proposal-rab-row .rab-keterangan {
-    flex: 2;
-    min-width: 0;
+    flex: 2 1 140px;
+    min-width: 140px;
 }
 
 .proposal-rab-total {
@@ -1948,8 +1955,12 @@ updateRabButtons();
         flex: 1 1 100%;
     }
 
-    .proposal-rab-row .proposal-input {
-        flex: 1 1 100%;
+    .proposal-rab-row .rab-jumlah {
+        flex: 1 1 120px;
+    }
+
+    .proposal-rab-row .rab-keterangan {
+        flex: 2 1 160px;
     }
 }
 

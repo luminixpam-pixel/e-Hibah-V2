@@ -387,7 +387,7 @@ test('ka15: plafon ditegakkan dengan nilai hasil parsing — 3e7 ditolak sebagai
         ]));
 
     // Sebelum perbaikan, '3e7' dihitung sebagai 37 dan lolos plafon.
-    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 melebihi plafon skema Pembinaan (Rp 25.000.000).');
+    $response->assertSessionHas('error', 'Total RAB Rp 30.000.000 sudah melebihi plafon skema Pembinaan (Rp 25.000.000) sebesar Rp 5.000.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
