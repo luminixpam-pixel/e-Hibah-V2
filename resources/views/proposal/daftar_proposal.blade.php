@@ -62,7 +62,7 @@
         @if($role === 'admin')
             <h4 class="fw-bold text-dark">Daftar Proposal Masuk Tahun {{ $tahun }}</h4>
         @else
-            <h4 class="fw-bold text-dark">Daftar Proposal Dikirim Tahun {{ $tahun }}</h4>
+            <h4 class="fw-bold text-dark">Daftar Proposal Tahun {{ $tahun }}</h4>
         @endif
 
         <form action="{{ route('proposal.index') }}" method="GET" class="d-flex gap-2">
@@ -73,6 +73,23 @@
             </select>
         </form>
     </div>
+
+    {{-- Banner sukses/error inline (L14 uji manual #20): flash dari
+         Simpan Draft / Kirim sebelumnya hanya tampil lewat toast
+         layout (5 detik, pojok kanan) sehingga mudah terlewat; banner
+         di sini membuat pesan tetap terbaca di halaman tujuan. --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>{{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    @endif
 
     {{-- SEARCH --}}
     <div class="d-flex justify-content-end mb-3">
@@ -139,13 +156,22 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                        <td class="text-center">
                             @php
                                 $statusMap = [
-                                    'Draft'           => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
-                                    'Dikirim'         => ['class' => 'bg-secondary', 'icon' => 'bi-send'],
-                                    'Perlu Direview'  => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
-                                    'Sedang Direview' => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
-                                    'Review Selesai'  => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
-                                    'Direvisi'        => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
-                                    'Disetujui'       => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
+                                    'Draft'               => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                                    'Dikirim'             => ['class' => 'bg-secondary', 'icon' => 'bi-send'],
+                                    'Perlu Direview'      => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
+                                    'Sedang Direview'     => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
+                                    'Review Selesai'      => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
+                                    // Hasil Revisi (L6 uji manual #20): ungu
+                                    // eksplisit (#6f42c1, ungu Bootstrap) —
+                                    // belum dipakai status lain; sebelumnya
+                                    // jatuh ke fallback gelap (bg-dark).
+                                    // Bootstrap tidak menyediakan utilitas
+                                    // bg-purple, jadi warnanya lewat style.
+                                    'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
+                                    'Revisi Administrasi' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                                    'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
+                                    'Disetujui'           => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
+                                    'Ditolak'             => ['class' => 'bg-dark', 'icon' => 'bi-x-circle'],
                                 ];
                                 $currentStatus = $statusMap[$proposal->status] ?? ['class' => 'bg-dark', 'icon' => 'bi-info-circle'];
                             @endphp
@@ -155,7 +181,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                  Status ~170px dan mendorong tabel keluar
                                  layar; aturan global di layout sudah
                                  mengizinkan badge melipat. --}}
-                            <span class="badge {{ $currentStatus['class'] }} px-2 py-2 rounded-pill shadow-sm" style="font-size: 0.7rem; letter-spacing: 0.2px;">
+                            <span class="badge {{ $currentStatus['class'] }} px-2 py-2 rounded-pill shadow-sm" style="font-size: 0.7rem; letter-spacing: 0.2px; {{ $currentStatus['style'] ?? '' }}">
                                 <i class="{{ $currentStatus['icon'] }} me-1"></i>
                                 {{ $role === 'admin' && $proposal->status === 'Dikirim' ? 'PROPOSAL BARU' : strtoupper($proposal->status) }}
                             </span>

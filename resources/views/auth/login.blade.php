@@ -541,6 +541,14 @@ body {
     font-size: 13px;
 }
 
+/* L1 (uji manual #20): kolom kanan 42px di input hanya dipakai
+   tombol mata (lihat/sembunyikan) di kolom kata sandi; kolom nama
+   pengguna tidak punya tombol itu, jadi padding kanannya
+   dikembalikan ke 15px supaya placeholder tidak terpotong. */
+#username {
+    padding-right: 15px;
+}
+
 .toggle-password {
     right: 15px;
     font-size: 14px;
@@ -899,7 +907,7 @@ body {
                                 type="text"
                                 id="username"
                                 name="username"
-                                placeholder="Masukkan nama pengguna"
+                                placeholder="Nama pengguna"
                                 value="{{ old('username') }}"
                                 autocomplete="username"
                                 required

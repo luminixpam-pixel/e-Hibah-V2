@@ -182,7 +182,11 @@
                         </select>
                     </div>
 
-                    <div class="col-md-6 mb-3">
+                    {{-- L12 (uji manual #20): kolom file dibuat selebar
+                         baris (col-12) supaya nama file tidak terpotong
+                         jadi "l...f" / "s..." seperti saat masih
+                         col-md-6 di samping dropdown proposal. --}}
+                    <div class="col-12 mb-3">
                         <label class="form-label fw-bold small text-muted">File Laporan Akhir (PDF)</label>
                         <input type="file" name="file" class="form-control @error('file') is-invalid @enderror" accept=".pdf" required style="border-radius: 10px; padding: 10px;">
                     </div>
@@ -271,7 +275,9 @@
                         @endif
                     </div>
 
-                    <div class="col-md-6 mb-3">
+                    {{-- L12 (uji manual #20): kolom file dibuat selebar
+                         baris (col-12) supaya nama file tampil penuh. --}}
+                    <div class="col-12 mb-3">
                         <label class="form-label fw-bold small text-muted">File Laporan Akhir (PDF)</label>
                         <input type="file" name="file" class="form-control @error('file') is-invalid @enderror" accept=".pdf" required style="border-radius: 10px; padding: 10px;">
                     </div>
@@ -307,11 +313,11 @@
                 <thead>
                     <tr>
                         <th style="width: 36px; border-top-left-radius: 15px;">No</th>
-                        <th class="text-start" style="min-width: 200px;">Judul & Pengusul</th>
+                        <th class="text-start" style="min-width: 160px;">Judul & Pengusul</th>
                         <th style="min-width: 110px;">Reviewer</th>
                         <th style="min-width: 110px;">Status Pendanaan</th>
-                        <th style="min-width: 170px;">Berkas Akhir</th>
-                        <th style="min-width: 120px;">Status Verifikasi</th>
+                        <th style="min-width: 140px;">Berkas Akhir</th>
+                        <th style="min-width: 100px;">Status Verifikasi</th>
                         <th style="min-width: 110px; border-top-right-radius: 15px;">Aksi</th>
                     </tr>
                 </thead>

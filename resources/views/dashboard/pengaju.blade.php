@@ -233,6 +233,29 @@
 
                 <div class="proposal-list">
 
+                    @php
+                        // Peta warna chip status (L2 uji manual #20):
+                        // SAMA dengan $statusMap di
+                        // proposal/daftar_proposal.blade.php supaya
+                        // Draft kuning/amber dan Direvisi merah di
+                        // kedua tempat. 'Hasil Revisi' ungu eksplisit
+                        // (#6f42c1); 'Ditolak' gelap; 'Revisi
+                        // Administrasi' kuning seperti 'Perlu
+                        // Direview'. Status tak dikenal jatuh ke gelap.
+                        $statusMap = [
+                            'Draft'               => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                            'Dikirim'             => ['class' => 'bg-secondary', 'icon' => 'bi-send'],
+                            'Perlu Direview'      => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
+                            'Sedang Direview'     => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
+                            'Review Selesai'      => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
+                            'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
+                            'Revisi Administrasi' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                            'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
+                            'Disetujui'           => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
+                            'Ditolak'             => ['class' => 'bg-dark', 'icon' => 'bi-x-circle'],
+                        ];
+                    @endphp
+
                     @forelse ($myProposals ?? [] as $p)
 
                         <div class="proposal-item">
@@ -260,15 +283,30 @@
                                     </small>
                                 @endif
 
+                                @php
+                                    $chipStatus = $statusMap[$p->status] ?? ['class' => 'bg-dark', 'icon' => 'bi-info-circle'];
+                                @endphp
                                 <div class="proposal-meta">
 
-                                    <span class="proposal-status">
-                                        {{ $p->status }}
+                                    <span class="badge {{ $chipStatus['class'] }} px-2 py-1 rounded-pill" style="font-size: 10px; font-weight: 600; {{ $chipStatus['style'] ?? '' }}">
+                                        <i class="{{ $chipStatus['icon'] }} me-1"></i>{{ strtoupper($p->status ?? '') }}
                                     </span>
 
-                                    @if ($p->status_pendanaan)
-                                        <span class="funding-status">
-                                            {{ $p->status_pendanaan }}
+                                    {{-- Chip pendanaan hanya bila isinya
+                                         BERBEDA dari status alur:
+                                         keputusan() menulis status dan
+                                         status_pendanaan dengan nilai
+                                         yang sama, dan nilai awalnya
+                                         'Proses' — menampilkannya selalu
+                                         berarti dua chip duplikatif
+                                         ("Disetujui"+"Disetujui",
+                                         "Draft"+"Proses"). --}}
+                                    @if ($p->status_pendanaan && $p->status_pendanaan !== 'Proses' && $p->status_pendanaan !== $p->status)
+                                        @php
+                                            $chipDana = $statusMap[$p->status_pendanaan] ?? ['class' => 'bg-dark', 'icon' => 'bi-info-circle'];
+                                        @endphp
+                                        <span class="badge {{ $chipDana['class'] }} px-2 py-1 rounded-pill" style="font-size: 10px; font-weight: 600; {{ $chipDana['style'] ?? '' }}">
+                                            <i class="{{ $chipDana['icon'] }} me-1"></i>{{ strtoupper($p->status_pendanaan) }}
                                         </span>
                                     @endif
 

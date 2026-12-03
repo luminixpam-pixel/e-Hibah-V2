@@ -69,7 +69,10 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
-                    <div class="col-md-4 mb-3">
+                    {{-- L12 (uji manual #20): kolom file dilebarkan
+                         col-md-4 → col-md-8 supaya nama file tampil
+                         lebih lengkap. --}}
+                    <div class="col-md-8 mb-3">
                         <label class="form-label fw-bold small text-muted" id="label-file-luaran">File Baru (PDF, maks 2 MB, opsional — file lama dihapus bila diganti)</label>
                         <input type="file" name="file" id="file-luaran" class="form-control @error('file') is-invalid @enderror" accept=".pdf" style="border-radius: 10px; padding: 10px;">
                         <small id="petunjuk-file-luaran" class="form-text text-muted">Hanya file PDF, maksimal 2 MB.</small>

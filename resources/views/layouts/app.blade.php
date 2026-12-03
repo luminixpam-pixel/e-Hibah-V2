@@ -467,6 +467,12 @@
 #alertPlaceholder {
     pointer-events: none;
     max-width: min(420px, calc(100vw - 2rem));
+    /* L13 (uji manual #20): inset eksplisit 1rem dari tepi viewport
+       (menimpa top-0/end-0 + p-3 pada div-nya) supaya toast — termasuk
+       tombol tutupnya — tidak pernah menempel/melewati tepi kanan
+       layar, berapa pun lebar pesannya. */
+    top: 1rem;
+    right: 1rem;
 }
 #alertPlaceholder > div,
 #alertPlaceholder .alert {
@@ -1649,7 +1655,6 @@ body.sidebar-collapsed .sidebar-toggle {
         'monitoring.proposalDikirim',
         'monitoring.proposalPerluDireview',
         'monitoring.proposalSedangDireview',
-        'monitoring.reviewSelesai',
         'monitoring.proposalDisetujui',
         'monitoring.proposalDitolak',
         'monitoring.proposalDirevisi',
@@ -1686,6 +1691,9 @@ body.sidebar-collapsed .sidebar-toggle {
         'laporan.kemajuan.index',
         'laporan.akhir.index',
         'monev.index',
+        'monev-penilaian.index',
+        'logbook.index',
+        'luaran.index',
     ]);
 @endphp
 
@@ -1902,9 +1910,10 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('proposal.index') }}">
                     <i class="bi bi-list-check"></i> Status Proposal
                 </a>
-                <a href="{{ route('monitoring.reviewSelesai') }}">
-                    <i class="bi bi-check2-circle"></i> Review Selesai
-                </a>
+                {{-- L10 (uji manual #20): "Review Selesai" DIHAPUS
+                     dari grup Monitoring — tautan yang sama sudah ada
+                     di grup Review (untuk reviewer/admin), jadi peran
+                     itu melihatnya dua kali. --}}
                 <a href="{{ route('monitoring.hasilRevisi') }}">
                     <i class="bi bi-arrow-clockwise"></i> Hasil Revisi
                 </a>
@@ -1931,9 +1940,32 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('laporan.akhir.index') }}">
                     <i class="bi bi-file-earmark-check"></i> Laporan Akhir
                 </a>
-                @if(in_array(Auth::user()->role, ['dekan', 'kepala_lppm', 'admin']))
+                {{-- L8 (uji manual #20): Logbook + Luaran juga di grup
+                     Pelaporan untuk pengaju — sebelumnya hanya ada di
+                     grup Pengajuan (submenu tertutup), sehingga
+                     pengaju tidak menemukannya di samping Laporan
+                     Kemajuan/Akhir. --}}
+                @if(Auth::user()->role === 'pengaju')
+                <a href="{{ route('logbook.index') }}">
+                    <i class="bi bi-journal-text"></i> Logbook
+                </a>
+                <a href="{{ route('luaran.index') }}">
+                    <i class="bi bi-award"></i> Luaran
+                </a>
+                @endif
+                {{-- L9 (uji manual #20): Monev & RTL + Monev Penilaian
+                     (PkM) untuk LPPM di grup Pelaporan — sebelumnya
+                     hanya dekan/kepala_lppm/admin yang punya "Monev &
+                     RTL" di sini, sementara LPPM hanya menemukannya
+                     di grup Plotting. --}}
+                @if(in_array(Auth::user()->role, ['dekan', 'kepala_lppm', 'admin', 'lppm']))
                 <a href="{{ route('monev.index') }}">
                     <i class="bi bi-clipboard-check"></i> Monev & RTL
+                </a>
+                @endif
+                @if(Auth::user()->role === 'lppm')
+                <a href="{{ route('monev-penilaian.index') }}">
+                    <i class="bi bi-clipboard-check"></i> Monev Penilaian (PkM)
                 </a>
                 @endif
             </div>
@@ -2642,7 +2674,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var modal = (typeof bootstrap !== 'undefined' && modalEl) ? new bootstrap.Modal(modalEl) : null;
     var resolveCurrent = null;
 
-    function showModal(title, message, okLabel, okClass, showOk) {
+    function showModal(title, message, okLabel, okClass, showOk, focusOk) {
         // textContent (bukan innerHTML): pesan berisi nama dari database.
         titleEl.textContent = title || 'Konfirmasi';
         messageEl.textContent = message || '';
@@ -2652,9 +2684,17 @@ document.addEventListener('DOMContentLoaded', function () {
         cancelBtn.textContent = showOk === false ? 'Tutup' : 'Batal';
         modal.show();
         // Fokus ke tombol aman (Batal/Tutup), bukan ke aksi destruktif.
+        // Pengecualian (L7 uji manual #20): pemanggil boleh meminta
+        // fokus ke tombol aksi (focusOk) bila konfirmasinya BUKAN
+        // destruktif — mis. "Simpan Keputusan" — supaya Enter
+        // mengonfirmasi, bukan membatalkan lalu mengembalikan pilihan.
         modalEl.addEventListener('shown.bs.modal', function onShown() {
             modalEl.removeEventListener('shown.bs.modal', onShown);
-            cancelBtn.focus();
+            if (focusOk) {
+                okBtn.focus();
+            } else {
+                cancelBtn.focus();
+            }
         });
     }
 
@@ -2668,7 +2708,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         return new Promise(function (resolve) {
             resolveCurrent = resolve;
-            showModal(opts.title, opts.message, opts.okLabel, opts.okClass, true);
+            showModal(opts.title, opts.message, opts.okLabel, opts.okClass, true, opts.focusOk === true);
         });
     };
 

@@ -188,11 +188,11 @@
                 <thead>
                     <tr>
                         <th style="width: 36px;">No</th>
-                        <th class="text-start" style="min-width: 170px;">Judul Proposal & Pengusul</th>
-                        <th class="text-start" style="min-width: 104px;">Reviewer</th>
+                        <th class="text-start" style="min-width: 150px;">Judul Proposal & Pengusul</th>
+                        <th class="text-start" style="min-width: 90px;">Reviewer</th>
                         <th style="min-width: 76px;">Skor Akhir</th>
-                        <th style="min-width: 132px;">Keputusan Pendanaan (Yayasan)</th>
-                        <th style="min-width: 132px;">Hasil Review</th>
+                        <th style="min-width: 120px;">Keputusan Pendanaan (Yayasan)</th>
+                        <th style="min-width: 120px;">Hasil Review</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -316,6 +316,12 @@
     // confirm() browser). Bila batal, kembalikan pilihan semula —
     // confirm() lama membiarkan select menunjuk keputusan yang batal.
     document.querySelectorAll('.keputusan-select').forEach(function (select) {
+        // L7 (uji manual #20): isi nilai awal SEKALI saat halaman
+        // dimuat — handler focus di bawah tidak jalan bila nilai
+        // diubah tanpa fokus dulu (mis. isian programatik / keyboard),
+        // sehingga pembatalan modal dulu mengembalikan '' ("-- Pilih --")
+        // padahal keputusan sudah tersimpan.
+        select.dataset.nilaiSebelumnya = select.value;
         select.addEventListener('focus', function () {
             select.dataset.nilaiSebelumnya = select.value;
         });
@@ -354,7 +360,13 @@
                 title: 'Simpan Keputusan',
                 message: 'Simpan keputusan pendanaan "' + label + '" untuk proposal ini?',
                 okLabel: 'Simpan Keputusan',
-                okClass: 'btn-success'
+                okClass: 'btn-success',
+                // L7 (uji manual #20): konfirmasi ini BUKAN destruktif,
+                // jadi fokus ke tombol aksi — sebelumnya modal selalu
+                // memfokuskan "Batal", sehingga Enter (yang wajar
+                // ditekan setelah memilih lewat keyboard) justru
+                // membatalkan dan mengembalikan select ke "-- Pilih --".
+                focusOk: true
             }).then(function (ok) {
                 if (ok) {
                     select.form.submit();

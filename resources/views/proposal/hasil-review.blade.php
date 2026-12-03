@@ -80,7 +80,12 @@
 
                         {{-- Status --}}
                         <td>
-                            <span class="badge bg-success">Hasil Revisi</span>
+                            {{-- Badge Hasil Revisi (L6 uji manual #20):
+                                 ungu eksplisit (#6f42c1), sama seperti di
+                                 daftar proposal — sebelumnya hijau
+                                 (bg-success) di sini padahal gelap di
+                                 daftar, jadi satu label punya dua warna. --}}
+                            <span class="badge text-white" style="background-color: #6f42c1;">Hasil Revisi</span>
                         </td>
 
                         {{-- Aksi --}}

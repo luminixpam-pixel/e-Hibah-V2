@@ -117,11 +117,15 @@ class NotificationController extends Controller
             // 1) NOTIF "TUGAS REVIEW" (INFO)
             // ==============================
             if ($deadline->gte($now)) {
-                $remainText = self::remainingText($now, $deadline, $tz);
                 $taskTitle = 'Tugas Review Proposal';
+                // L16 (uji manual #20): "Tinggal X hari lagi" TIDAK
+                // lagi ditempel di akhir pesan — fetch() sudah
+                // menghitung remaining_text dari tenggat yang sama
+                // dan layout menampilkannya sebagai baris biru di
+                // bawah pesan, jadi menempelkannya di sini berarti
+                // tampil dua kali.
                 $taskMessage = 'Anda ditugaskan mereview proposal "'.($proposal->judul ?? '-').'". '.
-                    'Tenggat penilaian: '.$deadline->translatedFormat('d M Y H:i').' WIB. '.
-                    $remainText.'.';
+                    'Tenggat penilaian: '.$deadline->translatedFormat('d M Y H:i').' WIB.';
 
                 $taskBaseQuery = Notification::where('user_id', $reviewerId)
                     ->where('proposal_id', $proposal->id)
@@ -204,8 +208,6 @@ class NotificationController extends Controller
                 continue;
             }
 
-            $remainText = self::remainingText($now, $deadline, $tz);
-
             // title warning jam kalau <24 jam
             if ($secondsLeft > 0 && $secondsLeft < 86400) {
                 $hoursLeft = (int) $now->diffInHours($deadline, false);
@@ -217,9 +219,12 @@ class NotificationController extends Controller
                 $warnTitle = "Tenggat review {$daysLeft} hari lagi";
             }
 
+            // L16 (uji manual #20): tanpa "Tinggal X hari lagi" di
+            // akhir pesan — baris biru remaining_text di dropdown
+            // sudah menampilkannya (lihat komentar di pesan tugas
+            // di atas).
             $warnMessage = 'Proposal "'.($proposal->judul ?? '-').'" harus dinilai sebelum '
-                .$deadline->translatedFormat('d M Y H:i').' WIB. '
-                .$remainText.'.';
+                .$deadline->translatedFormat('d M Y H:i').' WIB.';
 
             if ($existingWarning) {
                 if ($existingWarning->title !== $warnTitle || $existingWarning->message !== $warnMessage) {

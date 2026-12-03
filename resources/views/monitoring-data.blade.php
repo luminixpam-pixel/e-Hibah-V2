@@ -63,23 +63,28 @@
                 <tbody>
                     @foreach($events as $event)
                         @php
-                            $start = Carbon::parse($event['start']);
-                            $end = $event['end'] ? Carbon::parse($event['end']) : null;
+                            $start = Carbon::parse($event['start'])->locale('id');
+                            $end = $event['end'] ? Carbon::parse($event['end'])->locale('id') : null;
                             // Rentang bulan (uji regresi 29 Nov 2026): JANGAN
                             // tempel bulan akhir bila sama dengan bulan awal
-                            // — "May – May", "July – July", "March – March",
-                            // "August – August" untuk rentang dalam satu
+                            // — "Mei – Mei", "Juli – Juli", "Maret – Maret",
+                            // "Agustus – Agustus" untuk rentang dalam satu
                             // bulan. Rentang lintas tahun ditulis beserta
-                            // tahunnya ("August 2026 – July 2027"), bukan
-                            // "August – July" yang ambigu tanpa tahun.
-                            $periode = $start->format('F');
+                            // tahunnya ("Agustus 2026 – Juli 2027"), bukan
+                            // "Agustus – Juli" yang ambigu tanpa tahun.
+                            // L15 (uji manual #20): nama bulan HARUS
+                            // Indonesia — format('F') selalu Inggris,
+                            // dan locale aplikasi default 'en', jadi
+                            // locale('id') disetel eksplisit di sini
+                            // lalu translatedFormat() yang dipakai.
+                            $periode = $start->translatedFormat('F');
                             if ($end) {
-                                $bulanSama = $end->format('F') === $start->format('F')
+                                $bulanSama = $end->translatedFormat('F') === $start->translatedFormat('F')
                                     && $end->format('Y') === $start->format('Y');
                                 if (! $bulanSama) {
                                     $periode = $end->format('Y') !== $start->format('Y')
-                                        ? $start->format('F Y').' – '.$end->format('F Y')
-                                        : $periode.' – '.$end->format('F');
+                                        ? $start->translatedFormat('F Y').' – '.$end->translatedFormat('F Y')
+                                        : $periode.' – '.$end->translatedFormat('F');
                                 }
                             }
                             $tahun = $start->format('Y');

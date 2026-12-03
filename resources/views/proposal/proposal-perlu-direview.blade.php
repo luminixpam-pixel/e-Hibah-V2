@@ -106,11 +106,11 @@
                 <thead>
                     <tr>
                         <th class="text-center" width="50">No</th>
-                        <th style="min-width: 250px;">{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
-                        <th style="min-width: 180px;">Detail Pengusul</th>
-                        <th style="min-width: 280px;">Judul & Dokumen</th>
-                        <th class="text-center" style="min-width: 150px;">Tenggat</th>
-                        <th class="text-center" width="130">Aksi</th>
+                        <th style="min-width: 200px;">{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
+                        <th style="min-width: 150px;">Detail Pengusul</th>
+                        <th style="min-width: 220px;">Judul & Dokumen</th>
+                        <th class="text-center" style="min-width: 120px;">Tenggat</th>
+                        <th class="text-center" width="110">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>

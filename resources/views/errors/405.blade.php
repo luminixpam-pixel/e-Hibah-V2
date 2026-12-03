@@ -15,12 +15,12 @@
     <link href="{{ asset('vendor/bootstrap-icons/1.11.1/font/bootstrap-icons.css') }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #d9fcd4, #f6fef7); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-        .error-card { background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(18, 60, 45, .12); max-width: 560px; width: 100%; padding: 3rem 2.5rem; text-align: center; }
-        .error-code { font-size: 5rem; font-weight: 600; color: #123c2d; line-height: 1; }
-        .error-icon { font-size: 3rem; color: #1fbd4c; }
-        .btn-hijau { background: #267451; border-color: #267451; color: #fff; }
-        .btn-hijau:hover { background: #1c5942; border-color: #1c5942; color: #fff; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #fde8e8, #fef6f6); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .error-card { background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(127, 29, 29, .12); max-width: 560px; width: 100%; padding: 3rem 2.5rem; text-align: center; }
+        .error-code { font-size: 5rem; font-weight: 600; color: #7f1d1d; line-height: 1; }
+        .error-icon { font-size: 3rem; color: #dc3545; }
+        .btn-merah { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+        .btn-merah:hover { background: #991b1b; border-color: #991b1b; color: #fff; }
     </style>
 </head>
 <body>
@@ -39,7 +39,7 @@
                      false dan tautan selalu ke /login. Selalu ke
                      dashboard; tamu tetap diarahkan ke /login oleh
                      middleware auth di route /dashboard. --}}
-                <a href="{{ route('dashboard') }}" class="btn btn-hijau"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
+                <a href="{{ route('dashboard') }}" class="btn btn-merah"><i class="bi bi-house-door me-1"></i> Kembali ke Dashboard</a>
                 <button type="button" class="btn btn-outline-secondary" onclick="history.back()"><i class="bi bi-arrow-left me-1"></i> Kembali</button>
             </div>
         </div>

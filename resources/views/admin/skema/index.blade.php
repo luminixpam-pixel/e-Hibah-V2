@@ -15,6 +15,11 @@
 
 <a href="{{ route('admin.skema.create') }}" class="btn btn-success mb-3">Tambah Skema</a>
 
+{{-- L3 (uji manual #20): tabel dibungkus .table-responsive supaya
+     kolom Aksi tidak terpotong / kolom "Skema" tidak terjepit
+     ("an/n") di lebar normal; sebelumnya tabel tanpa pembungkus dan
+     hanya mengandalkan aturan global display:block di layout. --}}
+<div class="table-responsive">
 <table class="table table-bordered">
 <thead>
 <tr>
@@ -47,9 +52,10 @@
 </tr>
 @empty
 <tr>
-    <td colspan="6" class="text-center text-muted">Belum ada skema. Tambahkan lima skema: Pembinaan Kesehatan, Pembinaan Humaniora, Kompetisi Kesehatan, Kompetisi Humaniora, Khusus.</td>
+    <td colspan="7" class="text-center text-muted">Belum ada skema. Tambahkan lima skema: Pembinaan Kesehatan, Pembinaan Humaniora, Kompetisi Kesehatan, Kompetisi Humaniora, Khusus.</td>
 </tr>
 @endforelse
 </tbody>
 </table>
+</div>
 @endsection

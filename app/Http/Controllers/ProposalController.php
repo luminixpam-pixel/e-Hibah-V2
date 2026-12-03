@@ -1716,16 +1716,22 @@ class ProposalController extends Controller
         });
 
         if ($kirimPengajuan) {
-            return redirect()->route('monitoring.proposalDikirim')
+            return redirect()->route('proposal.index')
                 ->with('success', 'Proposal berhasil diajukan! Nomor pengajuan: '.$proposal->fresh()->no_pengajuan.$this->catatanAnggotaKetua());
         }
 
         if ($kirimRevisi) {
-            return redirect()->route('monitoring.proposalDikirim')
+            return redirect()->route('proposal.index')
                 ->with('success', 'Revisi berhasil dikirim! Proposal kembali ke antrean review (status: Hasil Revisi).');
         }
 
-        return redirect()->route('monitoring.proposalDikirim')->with('success', 'Proposal diperbarui!'.$this->catatanAnggotaKetua());
+        // L14 (uji manual #20): tujuan redirect disatukan ke
+        // proposal.index (/proposal) — daftar utama pengaju, sama
+        // seperti store() saat Simpan Draft dari form buat. Sebelumnya
+        // update() mengarah ke /daftar-proposal, dan halaman tujuan
+        // tidak menampilkan banner sukses (kini ada banner inline di
+        // daftar_proposal.blade.php).
+        return redirect()->route('proposal.index')->with('success', 'Proposal diperbarui!'.$this->catatanAnggotaKetua());
     }
 
     /**
