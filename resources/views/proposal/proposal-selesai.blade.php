@@ -157,6 +157,16 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
         @endif
+        {{-- Validasi keputusan (temuan #18): catatan revisi wajib bila
+             Direvisi — kegagalan validasi kembali ke halaman ini
+             dengan $errors, jadi harus ditampilkan di sini (bukan
+             hanya lewat toast). --}}
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ $errors->first() }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        @endif
 
         {{-- HEADER --}}
         <div class="row align-items-center mb-2">
@@ -245,6 +255,16 @@
                                         <option value="Ditolak" {{ $proposal->status == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
                                         <option value="Direvisi" {{ $proposal->status == 'Direvisi' ? 'selected' : '' }}>Direvisi</option>
                                     </select>
+                                    {{-- Catatan revisi (temuan uji manual #18): ditulis
+                                         admin saat memutuskan Direvisi, tampil di
+                                         kotak "Catatan revisi" dashboard pengaju.
+                                         Selalu tampil (form-control biasa, responsif)
+                                         agar admin bisa menuliskannya sebelum memilih
+                                         keputusan; wajib hanya bila Direvisi. --}}
+                                    <textarea name="catatan_revisi" rows="2" aria-label="Catatan revisi"
+                                            class="form-control form-control-sm mt-2"
+                                            placeholder="Catatan revisi — wajib bila keputusan Direvisi">{{ old('catatan_revisi', $proposal->catatan_revisi) }}</textarea>
+                                    <div class="catatan-revisi-hint small text-danger d-none mt-1">Isi dulu catatan revisinya sebelum menyimpan keputusan Direvisi.</div>
                                 </form>
                             @else
                                 {{-- Tampilan untuk User --}}
@@ -304,6 +324,22 @@
             var label = select.options[select.selectedIndex]
                 ? select.options[select.selectedIndex].textContent.trim()
                 : pilihan;
+            // Catatan revisi wajib bila Direvisi (temuan uji manual
+            // #18): jangan buka modal konfirmasi dulu — arahkan admin
+            // mengisi catatannya, lalu kembalikan pilihan semula.
+            var noteInput = select.form ? select.form.querySelector('textarea[name="catatan_revisi"]') : null;
+            var noteHint = select.form ? select.form.querySelector('.catatan-revisi-hint') : null;
+            if (pilihan === 'Direvisi' && noteInput && !noteInput.value.trim()) {
+                if (noteHint) {
+                    noteHint.classList.remove('d-none');
+                }
+                noteInput.focus();
+                select.value = select.dataset.nilaiSebelumnya || '';
+                return;
+            }
+            if (noteHint) {
+                noteHint.classList.add('d-none');
+            }
             // Temuan 1 (uji manual regresi #9, 29 Nov 2026): bila
             // ehibahConfirm tidak tersedia (mis. skrip layout gagal
             // dimuat), JANGAN diam — kirim form langsung. Pilihan di

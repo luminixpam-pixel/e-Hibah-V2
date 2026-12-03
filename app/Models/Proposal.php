@@ -39,6 +39,7 @@ class Proposal extends Model
         'file_laporan',
         'keterangan',
         'status_pendanaan',
+        'catatan_revisi',
         'laporan_kemajuan',
         'laporan_akhir',
         'file_laporan_akhir',

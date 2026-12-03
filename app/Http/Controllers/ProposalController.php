@@ -2498,8 +2498,17 @@ class ProposalController extends Controller
         // Nilai 'Review Selesai' dikeluarkan dari pilihan yang sah:
         // itu status alur, bukan keputusan pendanaan, dan sebelumnya
         // bisa dipakai untuk menandai review selesai tanpa ada review.
-        $request->validate([
+        $validated = $request->validate([
             'status_pendanaan' => 'required|string|in:Disetujui,Ditolak,Direvisi',
+            // Catatan revisi (temuan uji manual #18, 3 Des 2026):
+            // wajib bila keputusan Direvisi — tanpa catatan, pengaju
+            // tidak tahu apa yang harus diperbaiki. Untuk keputusan
+            // lain catatannya dikosongkan: catatan revisi hanya
+            // berlaku selama revisi diminta.
+            'catatan_revisi' => 'nullable|string|max:2000|required_if:status_pendanaan,Direvisi',
+        ], [
+            'catatan_revisi.required_if' => 'Catatan revisi wajib diisi bila keputusan adalah Direvisi.',
+            'catatan_revisi.max' => 'Catatan revisi maksimal 2000 karakter.',
         ]);
 
         // Keputusan pendanaan hanya boleh diberikan setelah review
@@ -2524,6 +2533,13 @@ class ProposalController extends Controller
 
         // 3. Simpan juga ke kolom khusus pendanaan jika Anda menggunakannya
         $proposal->status_pendanaan = $request->status_pendanaan;
+
+        // 4. Catatan revisi hanya berlaku untuk keputusan Direvisi;
+        // keputusan lain mengosongkannya supaya catatan lama tidak
+        // tampil sebagai revisi yang masih diminta.
+        $proposal->catatan_revisi = $request->status_pendanaan === 'Direvisi'
+            ? $validated['catatan_revisi']
+            : null;
 
         $proposal->save();
 

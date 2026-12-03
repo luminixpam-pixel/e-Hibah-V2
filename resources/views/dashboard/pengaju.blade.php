@@ -274,6 +274,20 @@
 
                                 </div>
 
+                                {{-- Catatan revisi khusus dari keputusan admin
+                                     (temuan uji manual #18): kolom
+                                     proposals.catatan_revisi, diisi lewat
+                                     modal keputusan saat Direvisi. Sebelumnya
+                                     kotak ini menampilkan komentar review
+                                     terakhir — kini komentar itu punya label
+                                     sendiri di bawah. --}}
+                                @if (trim((string) $p->catatan_revisi) !== '')
+                                    <small class="proposal-revision-note">
+                                        <i class="bi bi-chat-left-text me-1"></i>
+                                        Catatan revisi: {{ $p->catatan_revisi }}
+                                    </small>
+                                @endif
+
                                 @php
                                     $reviewBercatatan = $p->reviews
                                         ->sortByDesc('created_at')
@@ -282,7 +296,7 @@
                                 @if ($reviewBercatatan)
                                     <small class="proposal-revision-note">
                                         <i class="bi bi-chat-left-text me-1"></i>
-                                        Catatan revisi: {{ $reviewBercatatan->catatan }}
+                                        Komentar reviewer: {{ $reviewBercatatan->catatan }}
                                     </small>
                                 @endif
 
