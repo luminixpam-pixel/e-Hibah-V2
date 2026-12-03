@@ -200,16 +200,19 @@
         </div>
         @endif
 
-        {{-- USER : FORM UPLOAD (KHUSUS PENGAJU) — Temuan 3 uji manual
-             regresi #10 (29 Nov 2026): form ini sebelumnya tampil
-             untuk semua peran non-admin (lppm, verifikator, dekan,
-             reviewer, kepala_lppm) padahal mereka tidak mengunggah
-             laporan akhir — canUpload() hanya pemilik/anggota
-             Diterima (+ admin lewat formnya sendiri di atas).
-             Dropdown mereka kosong padahal ada proposal Disetujui.
-             Kini form hanya untuk pengaju; peran lain memantau lewat
-             tabel di bawah. --}}
-        @if(Auth::user()->role === 'pengaju')
+        {{-- USER : FORM UPLOAD — tampil bila user (bukan admin —
+             admin memakai formnya sendiri di atas) memiliki proposal
+             yang sudah Disetujui pendanaannya (dropdown $myProposals
+             tidak kosong), apa pun perannya — kepemilikan, bukan
+             peran, yang menentukan (temuan uji manual #18: proposal
+             milik reviewer3 tidak bisa diurus laporannya). Temuan 3
+             uji manual regresi #10 (29 Nov 2026): form ini
+             sebelumnya tampil untuk semua peran non-admin padahal
+             mereka tidak mengunggah laporan akhir — canUpload()
+             hanya pemilik/anggota Diterima (+ admin lewat formnya
+             sendiri di atas). Peran lain yang tidak memiliki
+             proposal memantau lewat tabel di bawah. --}}
+        @if(Auth::user()->role !== 'admin' && ($myProposals ?? collect())->isNotEmpty())
         <div class="form-section mb-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan Akhir</h5>

@@ -49,7 +49,14 @@ class LaporanAkhirController extends Controller
         }
 
         if ($user->role === 'reviewer') {
-            return $proposal->reviewers()->where('users.id', $user->id)->exists();
+            // Reviewer yang di-plot boleh mengakses; begitu juga
+            // reviewer yang MEMILIKI proposal ini (atau anggota
+            // Diterima-nya) — kepemilikan tidak mengenal peran
+            // (temuan uji manual #18: proposal milik reviewer3
+            // tidak bisa diurus laporannya).
+            return $proposal->reviewers()->where('users.id', $user->id)->exists()
+                || (int) $proposal->user_id === (int) $user->id
+                || $proposal->isAnggotaDiterima((int) $user->id);
         }
 
         if ($user->role === 'dekan') {
@@ -134,8 +141,18 @@ class LaporanAkhirController extends Controller
                     });
             });
         } elseif ($user->role === 'reviewer') {
-            $query->whereHas('reviewers', function ($q) use ($user) {
-                $q->where('users.id', $user->id);
+            // Tabel reviewer: proposal yang di-plot kepadanya,
+            // DITAMBAH proposal miliknya sendiri (atau yang ia ikuti
+            // sebagai anggota Diterima) — pemilik proposal ber-peran
+            // apa pun harus melihat proposalnya di sini (temuan #18).
+            $query->where(function ($q) use ($user) {
+                $q->whereHas('reviewers', function ($r) use ($user) {
+                    $r->where('users.id', $user->id);
+                })
+                    ->orWhere('user_id', $user->id)
+                    ->orWhereHas('members', function ($m) use ($user) {
+                        $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
+                    });
             });
         }
         // admin, lppm, kepala_lppm, verifikator, dekan: tanpa filter,

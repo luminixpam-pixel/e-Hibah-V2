@@ -45,7 +45,14 @@ class LaporanKemajuanController extends Controller
         }
 
         if ($user->role === 'reviewer') {
-            return $proposal->reviewers()->where('users.id', $user->id)->exists();
+            // Reviewer yang di-plot boleh mengakses; begitu juga
+            // reviewer yang MEMILIKI proposal ini (atau anggota
+            // Diterima-nya) — kepemilikan tidak mengenal peran
+            // (temuan uji manual #18: proposal milik reviewer3
+            // tidak bisa diurus laporannya).
+            return $proposal->reviewers()->where('users.id', $user->id)->exists()
+                || (int) $proposal->user_id === (int) $user->id
+                || $proposal->isAnggotaDiterima((int) $user->id);
         }
 
         if ($user->role === 'dekan') {
@@ -109,8 +116,18 @@ class LaporanKemajuanController extends Controller
                     });
             });
         } elseif ($user->role === 'reviewer') {
-            $query->whereHas('reviewers', function ($q) use ($user) {
-                $q->where('users.id', $user->id);
+            // Tabel reviewer: proposal yang di-plot kepadanya,
+            // DITAMBAH proposal miliknya sendiri (atau yang ia ikuti
+            // sebagai anggota Diterima) — pemilik proposal ber-peran
+            // apa pun harus melihat proposalnya di sini (temuan #18).
+            $query->where(function ($q) use ($user) {
+                $q->whereHas('reviewers', function ($r) use ($user) {
+                    $r->where('users.id', $user->id);
+                })
+                    ->orWhere('user_id', $user->id)
+                    ->orWhereHas('members', function ($m) use ($user) {
+                        $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
+                    });
             });
         }
 
@@ -137,14 +154,19 @@ class LaporanKemajuanController extends Controller
         // sebaliknya tabel (tanpa filter status) menampilkan proposal
         // itu sehingga form terlihat kosong padahal tabel menampilkan
         // proposal yang "sudah Disetujui" (uji manual ke-4, bug #10).
-        // Temuan 3 uji manual regresi #10 (29 Nov 2026): reviewer
-        // dikeluarkan dari sini — reviewer tidak mengunggah laporan
-        // kemajuan (canUpload() hanya pemilik/anggota Diterima) dan
-        // form unggah di blade kini hanya tampil untuk pengaju,
-        // sehingga data dropdown untuk reviewer tidak terpakai dan
-        // hanya menyamarkan siapa yang boleh mengunggah.
+        // Temuan 3 uji manual regresi #10 (29 Nov 2026): form ini
+        // sebelumnya tampil untuk semua peran non-admin padahal
+        // mereka tidak mengunggah laporan kemajuan — canUpload()
+        // hanya pemilik/anggota Diterima. Temuan uji manual #18
+        // (3 Des 2026): dropdown TIDAK lagi dibatasi peran
+        // pengaju — pemilik proposal ber-peran apa pun (mis.
+        // reviewer yang mengajukan proposal) harus bisa mengunggah
+        // laporan kemajuannya sendiri. Admin dikecualikan: admin
+        // tidak mengunggah laporan kemajuan (hanya laporan akhir,
+        // butir 5); reviewer yang tidak memiliki proposal mendapat
+        // koleksi kosong dan form di blade tetap tersembunyi.
         $myProposals = collect();
-        if ($user->role === 'pengaju') {
+        if ($user->role !== 'admin') {
             $myProposals = Proposal::where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhereHas('members', function ($m) use ($user) {

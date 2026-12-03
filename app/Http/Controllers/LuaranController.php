@@ -21,11 +21,17 @@ use Illuminate\Validation\Rule;
  * Kepemilikan / visibilitas (sama seperti LogbookController):
  *  - pengaju      : hanya proposal milik sendiri (user_id = id user login)
  *    atau yang ia ikuti sebagai anggota Diterima (butir 6).
+ *  - pemilik (peran apa pun): proposal milik sendiri juga terlihat
+ *    dan bisa dikelola — kepemilikan tidak mengenal peran (temuan
+ *    uji manual #18: proposal milik reviewer3 tidak bisa diurus
+ *    luaran-nya karena isOwner() mengunci role pengaju).
  *  - lppm, kepala_lppm, admin : semua proposal yang didanai.
  *  - dekan        : hanya proposal di fakultasnya (fakultas_prodi =
  *    fakultas_id user); bila fakultas_id belum diisi, semua proposal
  *    (meniru RoleDashboardController::dekan()).
- *  - reviewer, verifikator : tidak berhak melihat apa pun (403).
+ *  - reviewer, verifikator : hanya proposal milik sendiri (atau
+ *    yang diikuti sebagai anggota Diterima); bila tidak ada satu
+ *    pun, tetap 403 seperti sebelumnya.
  *  - Tulis : ketua pemilik atau anggota Diterima (butir 6).
  *  - Ubah / hapus : ketua boleh mengelola SEMUA luaran proposalnya;
  *    anggota Diterima hanya luaran yang dibuatnya sendiri (kolom
@@ -274,27 +280,42 @@ class LuaranController extends Controller
 
     /**
      * Query proposal yang didanai yang boleh dilihat user login.
-     * Reviewer / verifikator / role lain: 403.
+     * Peran lain (mis. reviewer/verifikator) hanya melihat proposal
+     * milik sendiri (atau yang diikuti sebagai anggota Diterima);
+     * bila tidak ada satu pun, tetap 403 seperti sebelumnya.
      */
     protected function queryDisetujui($user)
     {
         $query = Proposal::where('status', 'Disetujui')
             ->where('status_pendanaan', 'Disetujui');
 
-        if ($user->role === 'pengaju') {
-            // Proposal milik sendiri atau yang diikuti sebagai anggota
-            // Diterima (butir 6).
-            $query->where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhereHas('members', function ($m) use ($user) {
-                        $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
-                    });
-            });
-        } elseif ($user->role === 'dekan') {
+        if (in_array($user->role, ['lppm', 'kepala_lppm', 'admin'], true)) {
+            return $query;
+        }
+
+        if ($user->role === 'dekan') {
             if ($user->fakultas_id) {
                 $query->where('fakultas_prodi', $user->fakultas_id);
             }
-        } elseif (! in_array($user->role, ['lppm', 'kepala_lppm', 'admin'], true)) {
+
+            return $query;
+        }
+
+        // Semua peran lain (pengaju, reviewer, verifikator, ...):
+        // hanya proposal milik sendiri atau yang diikuti sebagai
+        // anggota Diterima (butir 6). Kepemilikan tidak mengenal
+        // peran (temuan uji manual #18).
+        $query->where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereHas('members', function ($m) use ($user) {
+                    $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
+                });
+        });
+
+        // Pengaju tanpa proposal apa pun tetap mendapat daftar kosong
+        // (perilaku lama); peran lain tanpa proposal milik sendiri
+        // tetap 403 seperti sebelumnya.
+        if ($user->role !== 'pengaju' && ! (clone $query)->exists()) {
             abort(403, 'Anda tidak berhak melihat luaran.');
         }
 
@@ -320,9 +341,10 @@ class LuaranController extends Controller
             return false;
         }
 
-        if ($user->role === 'pengaju') {
-            return (int) $proposal->user_id === (int) $user->id
-                || $proposal->isAnggotaDiterima((int) $user->id);
+        // Pemilik (peran apa pun) dan anggota Diterima boleh melihat.
+        if ((int) $proposal->user_id === (int) $user->id
+            || $proposal->isAnggotaDiterima((int) $user->id)) {
+            return true;
         }
 
         if ($user->role === 'dekan') {
@@ -333,12 +355,14 @@ class LuaranController extends Controller
     }
 
     /**
-     * Apakah user adalah pengaju pemilik proposal ini?
+     * Apakah user adalah ketua pemilik proposal ini? Kepemilikan
+     * ditentukan oleh user_id proposal, bukan role saat ini
+     * (temuan uji manual #18: reviewer yang mengajukan proposal
+     * adalah pemilik proposalnya).
      */
     protected function isOwner($user, Proposal $proposal): bool
     {
-        return $user->role === 'pengaju'
-            && (int) $proposal->user_id === (int) $user->id;
+        return (int) $proposal->user_id === (int) $user->id;
     }
 
     /**
