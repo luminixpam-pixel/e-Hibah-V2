@@ -200,19 +200,24 @@
         </div>
         @endif
 
-        {{-- USER : FORM UPLOAD — tampil bila user (bukan admin —
-             admin memakai formnya sendiri di atas) memiliki proposal
-             yang sudah Disetujui pendanaannya (dropdown $myProposals
-             tidak kosong), apa pun perannya — kepemilikan, bukan
-             peran, yang menentukan (temuan uji manual #18: proposal
-             milik reviewer3 tidak bisa diurus laporannya). Temuan 3
-             uji manual regresi #10 (29 Nov 2026): form ini
+        {{-- USER : FORM UPLOAD — tampil bila user bisa mengunggah
+             sama sekali (pemilik atau anggota Diterima dari
+             setidaknya satu proposal, apa pun statusnya), apa pun
+             perannya — kepemilikan, bukan peran, yang menentukan
+             (temuan uji manual #18: proposal milik reviewer3 tidak
+             bisa diurus laporannya). Admin memakai formnya sendiri
+             di atas. Bila belum ada proposal yang Disetujui
+             pendanaannya, form menampilkan pesan empty state yang
+             jujur di dalamnya — selaras dengan laporan kemajuan;
+             karena itu visibilitas form TIDAK boleh dikunci pada
+             $myProposals yang tidak kosong (regresi 72e17cf).
+             Temuan 3 uji manual regresi #10 (29 Nov 2026): form ini
              sebelumnya tampil untuk semua peran non-admin padahal
              mereka tidak mengunggah laporan akhir — canUpload()
              hanya pemilik/anggota Diterima (+ admin lewat formnya
              sendiri di atas). Peran lain yang tidak memiliki
              proposal memantau lewat tabel di bawah. --}}
-        @if(Auth::user()->role !== 'admin' && ($myProposals ?? collect())->isNotEmpty())
+        @if($canUpload ?? false)
         <div class="form-section mb-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan Akhir</h5>
@@ -261,6 +266,9 @@
                                 <option value="{{ $p->id }}" data-kemajuan="{{ $p->file_laporan ? '1' : '0' }}">{{ $p->judul }}</option>
                             @endforeach
                         </select>
+                        @if (($myProposals ?? collect())->isEmpty())
+                            <small class="text-muted">Belum ada proposal yang disetujui pendanaannya.</small>
+                        @endif
                     </div>
 
                     <div class="col-md-6 mb-3">

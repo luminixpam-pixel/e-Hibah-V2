@@ -158,17 +158,20 @@
         </div>
         @endif
 
-        {{-- FORM UNGGAH — tampil bila user memiliki proposal yang
-             sudah Disetujui pendanaannya (dropdown $myProposals
-             tidak kosong), apa pun perannya — kepemilikan, bukan
-             peran, yang menentukan (temuan uji manual #18: proposal
-             milik reviewer3 tidak bisa diurus laporannya). Peran
-             lain yang tidak memiliki proposal (mis. reviewer yang
-             hanya me-review) tidak melihat form ini dan memantau
-             lewat tabel di bawah. Pesan empty state di dalam form
-             tetap jujur untuk pemilik yang memang belum punya
-             proposal Disetujui. --}}
-        @if(($myProposals ?? collect())->isNotEmpty())
+        {{-- FORM UNGGAH — tampil bila user bisa mengunggah sama
+             sekali (pemilik atau anggota Diterima dari setidaknya
+             satu proposal, apa pun statusnya), apa pun perannya —
+             kepemilikan, bukan peran, yang menentukan (temuan uji
+             manual #18: proposal milik reviewer3 tidak bisa diurus
+             laporannya). Bila belum ada proposal yang Disetujui
+             pendanaannya, form menampilkan pesan empty state yang
+             jujur di dalamnya (temuan 3, 29 Nov 2026) — karena itu
+             visibilitas form TIDAK boleh dikunci pada $myProposals
+             yang tidak kosong (regresi 72e17cf: pesan itu hidup di
+             dalam form sehingga tidak pernah tampil). Peran pemantau
+             tanpa proposal dan admin tidak melihat form ini dan
+             memantau lewat tabel di bawah. --}}
+        @if($canUpload ?? false)
         <div class="form-section mb-5">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan kemajuan</h5>

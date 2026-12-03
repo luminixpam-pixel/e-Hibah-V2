@@ -200,6 +200,24 @@ class LaporanAkhirController extends Controller
                 ->get(['id', 'judul', 'file_laporan']);
         }
 
+        // Apakah user bisa mengunggah sama sekali: pemilik atau
+        // anggota Diterima dari setidaknya satu proposal (apa pun
+        // statusnya). Form unggah pengguna tampil untuk mereka;
+        // bila belum ada proposal yang Disetujui pendanaannya, form
+        // menampilkan pesan empty state yang jujur di dalamnya —
+        // selaras dengan laporan kemajuan. Regresi 72e17cf
+        // (3 Des 2026): visibilitas form dikunci pada $myProposals
+        // yang tidak kosong, sehingga form hilang untuk pemilik yang
+        // proposalnya belum disetujui. Admin dikecualikan (memakai
+        // formnya sendiri di atas); peran pemantau tanpa proposal
+        // tetap tidak melihat form ini.
+        $canUpload = $user->role !== 'admin' && Proposal::where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereHas('members', function ($m) use ($user) {
+                    $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
+                });
+        })->exists();
+
         // Riwayat versi berkas lama per proposal (butir 3), dipakai
         // tabel untuk tombol unduh per versi.
         $versiPerProposal = LaporanVersiBerkas::whereIn('proposal_id', $proposals->pluck('id'))
@@ -225,7 +243,7 @@ class LaporanAkhirController extends Controller
             }
         }
 
-        return view('reviewer.laporan-akhir', compact('proposals', 'myProposals', 'versiPerProposal', 'akhirDiperbarui'));
+        return view('reviewer.laporan-akhir', compact('proposals', 'myProposals', 'canUpload', 'versiPerProposal', 'akhirDiperbarui'));
     }
 
     /**

@@ -133,6 +133,27 @@ test('u10t3: pengaju dengan proposal Disetujui melihatnya di dropdown /laporan-a
     $response->assertSee('<option value="'.$proposal->id.'"', false);
 });
 
+test('u10t3: pengaju tanpa proposal Disetujui tetap melihat empty state yang jujur di /laporan-akhir', function () {
+    $pengaju = u10t3User('pengaju', ['name' => 'Dr. Andi']);
+    // Proposal baru lolos review tapi pendanaan belum diputuskan:
+    // bukan miliknya yang Disetujui, jadi pesan tetap benar.
+    // (Regresi 72e17cf: form disembunyikan bila $myProposals kosong,
+    // padahal pesan empty state hidup di dalam form — selaras dengan
+    // perbaikan yang sama di /laporan-kemajuan.)
+    $proposal = u10t3Proposal($pengaju, [
+        'judul' => 'Proposal baru lolos review',
+        'status' => 'Review Selesai',
+        'status_pendanaan' => 'Proses',
+    ]);
+
+    $response = $this->actingAs($pengaju)->get(route('laporan.akhir.index'));
+
+    $response->assertOk();
+    $response->assertSee('Submit Laporan Akhir');
+    $response->assertSee('Belum ada proposal yang disetujui pendanaannya.');
+    $response->assertDontSee('<option value="'.$proposal->id.'"', false);
+});
+
 test('u10t3: admin tetap melihat form unggah atas nama pengaju di /laporan-akhir', function () {
     $pengaju = u10t3User('pengaju', ['name' => 'Dr. Andi']);
     $proposal = u10t3Proposal($pengaju);

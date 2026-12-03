@@ -163,8 +163,7 @@ class LaporanKemajuanController extends Controller
         // reviewer yang mengajukan proposal) harus bisa mengunggah
         // laporan kemajuannya sendiri. Admin dikecualikan: admin
         // tidak mengunggah laporan kemajuan (hanya laporan akhir,
-        // butir 5); reviewer yang tidak memiliki proposal mendapat
-        // koleksi kosong dan form di blade tetap tersembunyi.
+        // butir 5).
         $myProposals = collect();
         if ($user->role !== 'admin') {
             $myProposals = Proposal::where(function ($q) use ($user) {
@@ -177,6 +176,25 @@ class LaporanKemajuanController extends Controller
                 ->latest()
                 ->get(['id', 'judul']);
         }
+
+        // Apakah user bisa mengunggah sama sekali: pemilik atau
+        // anggota Diterima dari setidaknya satu proposal (apa pun
+        // statusnya). Form unggah tampil untuk mereka; bila belum
+        // ada proposal yang Disetujui pendanaannya, form menampilkan
+        // pesan empty state yang jujur di dalamnya. Regresi 72e17cf
+        // (3 Des 2026): visibilitas form dikunci pada $myProposals
+        // yang tidak kosong, sehingga pesan empty state — yang hidup
+        // DI DALAM form — tidak pernah tampil dan form hilang untuk
+        // pengaju yang proposalnya belum disetujui. Peran pemantau
+        // tanpa proposal (lppm, verifikator, dekan, reviewer yang
+        // hanya me-review, kepala_lppm) dan admin tetap tidak
+        // melihat form.
+        $canUpload = $user->role !== 'admin' && Proposal::where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhereHas('members', function ($m) use ($user) {
+                    $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
+                });
+        })->exists();
 
         // Riwayat versi berkas lama per proposal (butir 3), dipakai
         // tabel untuk tombol unduh per versi.
@@ -205,6 +223,7 @@ class LaporanKemajuanController extends Controller
         return view('reviewer.laporan-kemajuan', [
             'proposals' => $proposals,
             'myProposals' => $myProposals,
+            'canUpload' => $canUpload,
             'versiPerProposal' => $versiPerProposal,
             'kemajuanDiperbarui' => $kemajuanDiperbarui,
             'user' => $user, // Mengirim data user login untuk Profile
