@@ -242,11 +242,13 @@
                                                 </div>
                                                 <input type="number" name="rab[{{ $i }}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
                                                        value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
-                                                <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
-                                                       value="{{ $item['keterangan'] ?? '' }}" placeholder="Keterangan (opsional)" style="border-radius: 10px;">
-                                                <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
-                                                    <i class="bi bi-trash3-fill"></i>
-                                                </button>
+                                                <div class="rab-sisa-wrap">
+                                                    <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
+                                                           value="{{ $item['keterangan'] ?? '' }}" placeholder="Keterangan (opsional)" style="border-radius: 10px;">
+                                                    <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
+                                                        <i class="bi bi-trash3-fill"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                         @endforeach
                                     </div>
@@ -258,8 +260,8 @@
                                     <div id="rabPlafonWarning" class="alert alert-warning mt-2 mb-0 py-2 small" style="display: none;">
                                         <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabPlafonWarningText"></span>
                                     </div>
-                                    <div id="rabBatasWarning" class="alert alert-warning mt-2 mb-0 py-2 small" style="display: none;">
-                                        <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabBatasWarningText" style="white-space: pre-line;"></span>
+                                    <div id="rabBatasWarning" class="alert alert-warning mt-2 mb-0 py-2 small d-flex align-items-start" style="display: none;">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i><span style="display: block; flex: 1; min-width: 0;"><span id="rabBatasWarningText" style="display: block; white-space: pre-line;"></span><span id="rabBatasWarningPenjelasan" style="display: block; margin-top: 6px; opacity: .85;"></span><span id="rabBatasWarningKosong" style="display: block; margin-top: 2px; opacity: .85;"></span></span>
                                     </div>
                                 </div>
                             </div>
@@ -407,14 +409,20 @@
     /* Baris RAB (perbaikan Des 2026): kolom nama diberi porsi paling
        besar + lebar minimum 200px supaya nama panjang ("Teknologi dan
        Intervensi", "Pelatihan dan Pemberdayaan") tampil penuh; jumlah
-       lebar tetap 150px; keterangan mengisi sisa. Bila lebar tidak
-       cukup, baris melipat (wrap) — keterangan turun ke baris berikut,
-       bukan memotong nama. Di layar sempit (<=576px) nama memakai
-       lebar penuh, jumlah + keterangan + tombol hapus di baris bawah. */
+       lebar tetap 150px. Keterangan + tombol hapus dibungkus
+       .rab-sisa-wrap sebagai satu unit lipatan: bila lebar tidak
+       cukup, keduanya turun BERSAMA ke baris berikut (keterangan lebar
+       penuh, hapus di sampingnya) — tombol hapus tidak lagi yatim
+       sendirian di baris bawah, dan keterangan (min-width 180px)
+       tidak terjepit sampai placeholder terpotong. Di layar sempit
+       (<=576px) nama memakai lebar penuh, jumlah + pembungkus di
+       baris bawah. */
     #rab-container .rab-row { flex-wrap: wrap; }
     #rab-container .rab-row > .position-relative { flex: 3 1 200px; }
     #rab-container .rab-jumlah { flex: 0 0 150px; }
-    #rab-container .rab-keterangan { flex: 2 1 140px; min-width: 140px; }
+    #rab-container .rab-row .rab-sisa-wrap { display: flex; align-items: center; gap: 8px; flex: 2 1 240px; min-width: 240px; }
+    #rab-container .rab-row .rab-sisa-wrap .rab-keterangan { flex: 1 1 180px; min-width: 180px; }
+    #rab-container .rab-row .rab-sisa-wrap .remove-rab { flex: 0 0 auto; }
     @media (max-width: 576px) {
         #rab-container .rab-row > .position-relative { flex: 1 1 100%; }
     }
@@ -590,6 +598,52 @@ document.addEventListener('DOMContentLoaded', function() {
         return pelanggaran;
     }
 
+    /* Bucket yang belum punya komponen sama sekali (total 0), untuk
+       petunjuk di bawah peringatan batas RAB. Mengembalikan label
+       bucket, atau [] bila semua bucket sudah terisi. */
+    function daftarBucketKosongRab(info, total) {
+        if (!info || !info.batas || total <= 0) {
+            return [];
+        }
+
+        var perBucket = {};
+
+        document.querySelectorAll('#rab-container .rab-row').forEach(function(row) {
+            var namaInput = row.querySelector('input[name*="[nama_komponen]"]');
+            var jumlahInput = row.querySelector('.rab-jumlah');
+            var nama = namaInput ? namaInput.value.trim() : '';
+            var jumlah = jumlahInput ? parseFloat(jumlahInput.value) || 0 : 0;
+
+            if (!nama || jumlah <= 0) {
+                return;
+            }
+
+            var bucket = bucketKomponenRab(nama, info.batas);
+            perBucket[bucket] = (perBucket[bucket] || 0) + jumlah;
+        });
+
+        var kosong = [];
+        info.batas.aturan.forEach(function(aturan) {
+            if (!(perBucket[aturan.bucket] > 0)) {
+                kosong.push(aturan.label);
+            }
+        });
+
+        return kosong;
+    }
+
+    /* Gabung daftar label ala Bahasa Indonesia: "A", "A dan B",
+       "A, B, dan C". */
+    function gabungDaftar(daftar) {
+        if (daftar.length <= 1) {
+            return daftar.join('');
+        }
+        if (daftar.length === 2) {
+            return daftar[0] + ' dan ' + daftar[1];
+        }
+        return daftar.slice(0, -1).join(', ') + ', dan ' + daftar[daftar.length - 1];
+    }
+
     function skemaTerpilih() {
         var sel = document.getElementById('skema_id');
         return sel.value ? SKEMA_INFO[sel.value] : null;
@@ -663,6 +717,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (pelanggaran.length > 0) {
             document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
+            /* Penjelasan terpisah dari kalimat pelanggaran (yang
+               ditegaskan tes): angka batas dihitung dari total
+               sementara, jadi berubah sampai semua komponen terisi. */
+            document.getElementById('rabBatasWarningPenjelasan').textContent =
+                'Dihitung dari total sementara ' + formatRupiah(total) + ' — angka ini berubah sampai semua komponen terisi.';
+            var bucketKosong = daftarBucketKosongRab(info, total);
+            var kosongEl = document.getElementById('rabBatasWarningKosong');
+            if (bucketKosong.length > 0) {
+                kosongEl.textContent = 'Belum ada komponen ' + gabungDaftar(bucketKosong) + '.';
+                kosongEl.style.display = 'block';
+            } else {
+                kosongEl.style.display = 'none';
+            }
             batasWarning.style.display = 'block';
         } else {
             batasWarning.style.display = 'none';
@@ -690,11 +757,13 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <input type="number" name="rab[${rabIndex}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
                    placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
-            <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
-                   placeholder="Keterangan (opsional)" style="border-radius: 10px;">
-            <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
-                <i class="bi bi-trash3-fill"></i>
-            </button>
+            <div class="rab-sisa-wrap">
+                <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
+                       placeholder="Keterangan (opsional)" style="border-radius: 10px;">
+                <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
+                    <i class="bi bi-trash3-fill"></i>
+                </button>
+            </div>
         `;
         rabIndex++;
         rabContainer.appendChild(div);

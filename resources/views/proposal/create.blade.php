@@ -499,22 +499,24 @@
                                     min="0"
                                     step="1"
                                 >
-                                <input
-                                    type="text"
-                                    name="rab[{{ $index }}][keterangan]"
-                                    class="proposal-input rab-keterangan"
-                                    value="{{ $rab['keterangan'] ?? '' }}"
-                                    placeholder="Keterangan (opsional)"
-                                >
-                                <button
-                                    type="button"
-                                    class="proposal-remove-member"
-                                    onclick="hapusRab(this)"
-                                    title="Hapus komponen"
-                                    {{ count($oldRab) <= 1 ? 'disabled' : '' }}
-                                >
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                                <div class="rab-sisa-wrap">
+                                    <input
+                                        type="text"
+                                        name="rab[{{ $index }}][keterangan]"
+                                        class="proposal-input rab-keterangan"
+                                        value="{{ $rab['keterangan'] ?? '' }}"
+                                        placeholder="Keterangan (opsional)"
+                                    >
+                                    <button
+                                        type="button"
+                                        class="proposal-remove-member"
+                                        onclick="hapusRab(this)"
+                                        title="Hapus komponen"
+                                        {{ count($oldRab) <= 1 ? 'disabled' : '' }}
+                                    >
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
                             </div>
                         @endforeach
 
@@ -539,7 +541,11 @@
 
                     <div id="rabBatasWarning" class="proposal-rab-warning" style="display: none;">
                         <i class="bi bi-exclamation-triangle"></i>
-                        <span id="rabBatasWarningText" style="white-space: pre-line;"></span>
+                        <span style="display: block; flex: 1; min-width: 0;">
+                            <span id="rabBatasWarningText" style="display: block; white-space: pre-line;"></span>
+                            <span id="rabBatasWarningPenjelasan" style="display: block; margin-top: 8px; opacity: .8;"></span>
+                            <span id="rabBatasWarningKosong" style="display: block; margin-top: 2px; opacity: .8;"></span>
+                        </span>
                     </div>
                 </div>
 
@@ -966,6 +972,52 @@ function pelanggaranBatasRab(info, total) {
     return pelanggaran;
 }
 
+/* Bucket yang belum punya komponen sama sekali (total 0), untuk
+   petunjuk di bawah peringatan batas RAB. Mengembalikan label
+   bucket, atau [] bila semua bucket sudah terisi. */
+function daftarBucketKosongRab(info, total) {
+    if (!info || !info.batas || total <= 0) {
+        return [];
+    }
+
+    var perBucket = {};
+
+    document.querySelectorAll('.proposal-rab-row').forEach(function(row) {
+        var namaInput = row.querySelector('.rab-nama');
+        var jumlahInput = row.querySelector('.rab-jumlah');
+        var nama = namaInput ? namaInput.value.trim() : '';
+        var jumlah = jumlahInput ? parseFloat(jumlahInput.value) || 0 : 0;
+
+        if (!nama || jumlah <= 0) {
+            return;
+        }
+
+        var bucket = bucketKomponenRab(nama, info.batas);
+        perBucket[bucket] = (perBucket[bucket] || 0) + jumlah;
+    });
+
+    var kosong = [];
+    info.batas.aturan.forEach(function(aturan) {
+        if (!(perBucket[aturan.bucket] > 0)) {
+            kosong.push(aturan.label);
+        }
+    });
+
+    return kosong;
+}
+
+/* Gabung daftar label ala Bahasa Indonesia: "A", "A dan B",
+   "A, B, dan C". */
+function gabungDaftar(daftar) {
+    if (daftar.length <= 1) {
+        return daftar.join('');
+    }
+    if (daftar.length === 2) {
+        return daftar[0] + ' dan ' + daftar[1];
+    }
+    return daftar.slice(0, -1).join(', ') + ', dan ' + daftar[daftar.length - 1];
+}
+
 function skemaTerpilih() {
     var sel = document.getElementById('skema_id');
     return sel.value ? SKEMA_INFO[sel.value] : null;
@@ -1037,6 +1089,19 @@ function hitungTotalRab() {
 
     if (pelanggaran.length > 0) {
         document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
+        /* Penjelasan terpisah dari kalimat pelanggaran (yang
+           ditegaskan tes): angka batas dihitung dari total
+           sementara, jadi berubah sampai semua komponen terisi. */
+        document.getElementById('rabBatasWarningPenjelasan').textContent =
+            'Dihitung dari total sementara ' + formatRupiah(total) + ' — angka ini berubah sampai semua komponen terisi.';
+        var bucketKosong = daftarBucketKosongRab(info, total);
+        var kosongEl = document.getElementById('rabBatasWarningKosong');
+        if (bucketKosong.length > 0) {
+            kosongEl.textContent = 'Belum ada komponen ' + gabungDaftar(bucketKosong) + '.';
+            kosongEl.style.display = 'block';
+        } else {
+            kosongEl.style.display = 'none';
+        }
         batasWarning.style.display = 'flex';
     } else {
         batasWarning.style.display = 'none';
@@ -1061,10 +1126,12 @@ function tambahRab() {
             <div class="autocomplete-box d-none"></div>
         </div>
         <input type="number" name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Jumlah (Rp)" min="0" step="1">
-        <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan (opsional)">
-        <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
-            <i class="bi bi-trash"></i>
-        </button>
+        <div class="rab-sisa-wrap">
+            <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan (opsional)">
+            <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
     `;
 
     rabIndex++;
@@ -1756,9 +1823,27 @@ updateRabButtons();
     min-width: 0;
 }
 
-.proposal-rab-row .rab-keterangan {
-    flex: 2 1 140px;
-    min-width: 140px;
+/* Pembungkus keterangan + tombol hapus: satu unit lipatan (Des 2026).
+   Bila lebar baris tidak cukup, keduanya turun BERSAMA ke baris
+   berikut (keterangan lebar penuh, hapus di sampingnya) — tombol hapus
+   tidak lagi yatim sendirian di baris bawah. Keterangan diberi
+   min-width 180px supaya placeholder "Keterangan (opsional)" tampil
+   penuh, bukan terpotong. */
+.proposal-rab-row .rab-sisa-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 2 1 240px;
+    min-width: 240px;
+}
+
+.proposal-rab-row .rab-sisa-wrap .rab-keterangan {
+    flex: 1 1 180px;
+    min-width: 180px;
+}
+
+.proposal-rab-row .rab-sisa-wrap .proposal-remove-member {
+    flex: 0 0 auto;
 }
 
 .proposal-rab-total {
@@ -1959,9 +2044,9 @@ updateRabButtons();
         flex: 1 1 120px;
     }
 
-    .proposal-rab-row .rab-keterangan {
-        flex: 2 1 160px;
-    }
+    /* Pembungkus keterangan + hapus ikut aturan dasar (flex 2 1 240px):
+       di layar sempit ia berbagi baris dengan jumlah bila muat, atau
+       turun utuh ke baris berikut bila tidak. */
 }
 
 </style>
