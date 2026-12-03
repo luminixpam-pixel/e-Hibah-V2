@@ -145,6 +145,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                     'Sedang Direview' => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
                                     'Review Selesai'  => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
                                     'Direvisi'        => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
+                                    'Disetujui'       => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
                                 ];
                                 $currentStatus = $statusMap[$proposal->status] ?? ['class' => 'bg-dark', 'icon' => 'bi-info-circle'];
                             @endphp
@@ -239,7 +240,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
 
                                     {{-- FITUR HAPUS --}}
                                     @php
-                                        $allowedDelete = ['Draft', 'Dikirim', 'Ditolak', 'Direvisi', 'Sedang Direview', 'Hasil Revisi'];
+                                        $allowedDelete = ['Draft'];
                                     @endphp
                                     @if(in_array($proposal->status, $allowedDelete))
                                         <form action="{{ route('proposal.destroy', $proposal->id) }}" method="POST" class="d-inline" data-ehibah-confirm="Yakin ingin menghapus proposal Anda sendiri?" data-ehibah-confirm-title="Hapus Proposal" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
