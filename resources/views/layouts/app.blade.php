@@ -1987,18 +1987,10 @@ body.sidebar-collapsed .sidebar-toggle {
             </a>
 
             <div class="collapse sidebar-submenu" id="menuLainnya">
-                <span class="sidebar-disabled">
-                    <i class="bi bi-file-earmark-ruled"></i> Penetapan & Kontrak
-                </span>
-                <span class="sidebar-disabled">
-                    <i class="bi bi-wallet2"></i> Pendanaan & Keuangan
-                </span>
-                <span class="sidebar-disabled">
-                    <i class="bi bi-award"></i> Luaran & Dampak
-                </span>
-                <span class="sidebar-disabled">
-                    <i class="bi bi-bar-chart-line"></i> Analitik Institusi
-                </span>
+                {{-- Empat menu di sini (Penetapan & Kontrak, Pendanaan &
+                     Keuangan, Luaran & Dampak, Analitik Institusi)
+                     dihapus 3 Des 2026: placeholder mati (span tanpa
+                     route) dan tidak ada di user story mana pun. --}}
                 <a href="{{ route('dokumentasi') }}">
                     <i class="bi bi-book"></i> Dokumentasi Teknis
                 </a>
