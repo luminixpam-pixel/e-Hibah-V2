@@ -2536,9 +2536,11 @@ class ProposalController extends Controller
 
         // 4. Catatan revisi hanya berlaku untuk keputusan Direvisi;
         // keputusan lain mengosongkannya supaya catatan lama tidak
-        // tampil sebagai revisi yang masih diminta.
+        // tampil sebagai revisi yang masih diminta. Key bisa tidak
+        // ada bila field tidak dikirim (nullable) — pakai ?? null
+        // (pola yang sama dengan PengumumanController).
         $proposal->catatan_revisi = $request->status_pendanaan === 'Direvisi'
-            ? $validated['catatan_revisi']
+            ? ($validated['catatan_revisi'] ?? null)
             : null;
 
         $proposal->save();
