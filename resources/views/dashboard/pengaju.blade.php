@@ -821,12 +821,16 @@
     margin-bottom: 6px;
 }
 
+/* Catatan revisi/verifikasi (3 Des 2026): netral/informatif (biru),
+   BUKAN merah — isinya bisa kabar baik (mis. revisi sangat baik,
+   layak didanai penuh), jadi tidak boleh berkesan pesan error.
+   Bukan hijau juga: catatan bisa berisi kritik. */
 .proposal-revision-note {
     display: block;
     font-size: 11px;
-    color: #a33e3e;
-    background: #fff5f5;
-    border: 1px solid #f2d1d1;
+    color: #0b5563;
+    background: #e8f4f8;
+    border: 1px solid #bee3ec;
     border-radius: 8px;
     padding: 8px 10px;
     margin-top: 8px;
