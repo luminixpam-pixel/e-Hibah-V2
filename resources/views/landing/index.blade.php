@@ -816,6 +816,10 @@
             color: var(--dark);
             font-size: 13px;
             line-height: 1.7;
+            /* Teks persyaratan yang diedit admin bisa mengandung kata
+               panjang (mis. tautan) — jangan sampai meluber keluar
+               panel di layar kecil. */
+            overflow-wrap: break-word;
         }
 
         /* Syarat skema terstruktur (Skema::syaratHtml()): bagian
@@ -874,6 +878,23 @@
         .scheme-modal-footer .btn-outline {
             font-family: inherit;
             cursor: pointer;
+        }
+
+        /* Popup detail skema di layar kecil (3 Des 2026): panel lebih
+           lega (padding mengecil) dan tombol footer boleh membungkus
+           ke baris berikut supaya tidak terpotong di HP sempit. */
+        @media(max-width: 500px) {
+            .scheme-modal {
+                padding: 12px;
+            }
+
+            .scheme-modal-panel {
+                padding: 20px;
+            }
+
+            .scheme-modal-footer {
+                flex-wrap: wrap;
+            }
         }
 
         .info-note {
@@ -1709,12 +1730,11 @@
 
                 @forelse ($skemaLanding as $skema)
                     @php
-                        // Teks rinci komposisi tim untuk popup detail.
-                        $timRinci = $skema->kategori === 'Kompetisi'
-                            ? 'Total 3 orang per proposal — 2 ketua + 1 anggota, atau 1 ketua + 2 anggota.'
-                            : ($skema->kategori === 'Khusus'
-                                ? '1 orang sebagai ketua, tanpa anggota.'
-                                : 'Jumlah anggota tidak dibatasi.');
+                        // Teks rinci komposisi tim untuk popup detail:
+                        // bisa diubah admin per skema (kolom
+                        // komposisi_tim); bila kosong, pakai teks bawaan
+                        // sesuai kategori (Skema::teksKomposisiTim()).
+                        $timRinci = $skema->teksKomposisiTim();
                         $kuotaTeks = $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan';
                     @endphp
                     <div class="scheme-card scheme-card--{{ strtolower($skema->kategori) }}"

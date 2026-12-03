@@ -63,6 +63,15 @@
 </div>
 
 <div class="mb-3">
+    <label>Komposisi Tim (tampil di popup detail skema)</label>
+    <textarea name="komposisi_tim" class="form-control @error('komposisi_tim') is-invalid @enderror" rows="2">{{ old('komposisi_tim') }}</textarea>
+    <small class="form-text text-muted">Kosongkan untuk memakai teks bawaan sesuai kategori (mis. Kompetisi: total 3 orang per proposal).</small>
+    @error('komposisi_tim')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="mb-3">
     <label>Deskripsi</label>
     <textarea name="deskripsi" class="form-control @error('deskripsi') is-invalid @enderror" rows="3">{{ old('deskripsi') }}</textarea>
     @error('deskripsi')
@@ -71,15 +80,43 @@
 </div>
 
 <div class="mb-3">
-    <label>Syarat</label>
-    <textarea name="syarat" class="form-control @error('syarat') is-invalid @enderror" rows="12">{{ old('syarat') }}</textarea>
-    <small class="form-text text-muted">Format: pisahkan bagian dengan baris kosong; tulis "Label: isi" untuk satu paragraf berlabel, atau "Label:" lalu baris "- butir" untuk daftar. Tampil rapi di popup detail skema.</small>
-    @error('syarat')
-        <div class="invalid-feedback">{{ $message }}</div>
+    <label>Persyaratan (per point — tampil di popup detail skema)</label>
+    <small class="form-text text-muted d-block mb-2">Ubah tiap point terpisah. Kosongkan sebuah point untuk menghapusnya. Tulis "Label: isi" untuk paragraf berlabel, atau "Label:" lalu baris "- butir" untuk daftar.</small>
+    @php
+        $blokSyarat = old('syarat_blok', ['', '', '']);
+    @endphp
+    <div id="daftarBlokSyarat">
+        @foreach ($blokSyarat as $indeks => $blok)
+            @php
+                $labelBlok = $blok !== '' ? \App\Models\Skema::labelBlokSyarat($blok) : null;
+            @endphp
+            <div class="mb-2">
+                <label class="small text-muted">{{ $labelBlok ?? ($blok === '' ? 'Bagian baru' : 'Bagian') }}</label>
+                <textarea name="syarat_blok[]" class="form-control @error('syarat_blok.'.$indeks) is-invalid @enderror" rows="{{ min(6, max(2, substr_count($blok, "\n") + 1)) }}">{{ $blok }}</textarea>
+                @error('syarat_blok.'.$indeks)
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+        @endforeach
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="tambahBlokSyarat">+ Tambah point persyaratan</button>
+    @error('syarat_blok')
+        <div class="invalid-feedback d-block">{{ $message }}</div>
     @enderror
 </div>
 
 <button class="btn btn-success">Simpan</button>
 <a href="{{ route('admin.skema.index') }}" class="btn btn-secondary">Batal</a>
 </form>
+
+<script>
+document.getElementById('tambahBlokSyarat').addEventListener('click', function () {
+    var wadah = document.getElementById('daftarBlokSyarat');
+    var div = document.createElement('div');
+    div.className = 'mb-2';
+    div.innerHTML = '<label class="small text-muted">Bagian baru</label>' +
+        '<textarea name="syarat_blok[]" class="form-control" rows="3"></textarea>';
+    wadah.appendChild(div);
+});
+</script>
 @endsection

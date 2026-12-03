@@ -91,12 +91,19 @@ Bidang: hukum & HAM, ekonomi, TI, psikologi.
 
 SYARAT;
 
+        // Komposisi Tim per skema (3 Des 2026): teks rinci yang tampil
+        // di popup detail skema; isinya sama dengan teks bawaan lama
+        // yang dulu di-hardcode di landing/index.blade.php.
+        $komposisiKompetisi = 'Total 3 orang per proposal — 2 ketua + 1 anggota, atau 1 ketua + 2 anggota.';
+        $komposisiBebas = 'Jumlah anggota tidak dibatasi.';
+        $komposisiKhusus = '1 orang sebagai ketua, tanpa anggota.';
+
         $data = [
-            ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Kesehatan.', 'syarat' => $pembinaan],
-            ['kategori' => 'Pembinaan', 'bidang' => 'Humaniora', 'plafon' => 10000000, 'kuota' => 0, 'deskripsi' => 'Skema Pembinaan bidang Humaniora.', 'syarat' => $humaniora.$pembinaan],
-            ['kategori' => 'Kompetisi', 'bidang' => 'Kesehatan', 'plafon' => 25000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Kesehatan.', 'syarat' => $kompetisi],
-            ['kategori' => 'Kompetisi', 'bidang' => 'Humaniora', 'plafon' => 15000000, 'kuota' => 0, 'deskripsi' => 'Skema Kompetisi bidang Humaniora.', 'syarat' => $humaniora.$kompetisi],
-            ['kategori' => 'Khusus', 'bidang' => null, 'plafon' => 50000000, 'kuota' => 0, 'deskripsi' => 'Skema Khusus (hanya 1 orang sebagai ketua, tanpa anggota).', 'syarat' => $khusus],
+            ['kategori' => 'Pembinaan', 'bidang' => 'Kesehatan', 'plafon' => 15000000, 'kuota' => 0, 'komposisi_tim' => $komposisiBebas, 'deskripsi' => 'Skema Pembinaan bidang Kesehatan.', 'syarat' => $pembinaan],
+            ['kategori' => 'Pembinaan', 'bidang' => 'Humaniora', 'plafon' => 10000000, 'kuota' => 0, 'komposisi_tim' => $komposisiBebas, 'deskripsi' => 'Skema Pembinaan bidang Humaniora.', 'syarat' => $humaniora.$pembinaan],
+            ['kategori' => 'Kompetisi', 'bidang' => 'Kesehatan', 'plafon' => 25000000, 'kuota' => 0, 'komposisi_tim' => $komposisiKompetisi, 'deskripsi' => 'Skema Kompetisi bidang Kesehatan.', 'syarat' => $kompetisi],
+            ['kategori' => 'Kompetisi', 'bidang' => 'Humaniora', 'plafon' => 15000000, 'kuota' => 0, 'komposisi_tim' => $komposisiKompetisi, 'deskripsi' => 'Skema Kompetisi bidang Humaniora.', 'syarat' => $humaniora.$kompetisi],
+            ['kategori' => 'Khusus', 'bidang' => null, 'plafon' => 50000000, 'kuota' => 0, 'komposisi_tim' => $komposisiKhusus, 'deskripsi' => 'Skema Khusus (hanya 1 orang sebagai ketua, tanpa anggota).', 'syarat' => $khusus],
         ];
 
         foreach ($data as $row) {
@@ -174,6 +181,7 @@ SYARAT;
                 'jalur' => Skema::JALUR_FAKULTAS,
                 'plafon' => 15000000,
                 'kuota' => 0,
+                'komposisi_tim' => $komposisiBebas,
                 'deskripsi' => 'Skema PkM Jalur Fakultas/Sekolah Pascasarjana (maks Rp15 juta).',
                 'syarat' => $syaratPkm,
             ],
@@ -183,6 +191,7 @@ SYARAT;
                 'jalur' => Skema::JALUR_PUSAT,
                 'plafon' => 25000000,
                 'kuota' => 0,
+                'komposisi_tim' => $komposisiBebas,
                 'deskripsi' => 'Skema PkM Jalur Pusat (PPKS / YARSI TB Care, maks Rp25 juta).',
                 'syarat' => $syaratPkm,
             ],

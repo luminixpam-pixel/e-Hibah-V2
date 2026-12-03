@@ -75,9 +75,37 @@ class SkemaController extends Controller
             'jalur' => ['nullable', 'string', Rule::in(Skema::JALURS), Rule::requiredIf($isPkm), Rule::prohibitedIf(! $isPkm)],
             'plafon' => 'required|numeric|min:0',
             'kuota' => 'required|integer|min:0',
+            'komposisi_tim' => 'nullable|string|max:1000',
             'deskripsi' => 'nullable|string',
+            // Persyaratan diedit per point di form admin (3 Des 2026):
+            // form mengirim `syarat_blok` (array blok teks) yang
+            // digabung menjadi `syarat` di store()/update(). `syarat`
+            // tetap diterima sebagai fallback (mis. pengiriman langsung
+            // tanpa blok) supaya perilaku lama tidak berubah.
             'syarat' => 'nullable|string',
+            'syarat_blok' => 'nullable|array|max:20',
+            'syarat_blok.*' => 'nullable|string|max:2000',
         ];
+    }
+
+    /**
+     * Bangun nilai `syarat` dari data tervalidasi: bila form mengirim
+     * blok per point, gabung blok-blok itu; bila tidak, pakai
+     * `syarat` apa adanya. Kunci `syarat_blok` dibuang supaya tidak
+     * ikut ke mass assignment.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function syaratDariValidated(Request $request, array $validated): array
+    {
+        if ($request->has('syarat_blok')) {
+            $validated['syarat'] = Skema::gabungBlokSyarat($validated['syarat_blok'] ?? []);
+        }
+
+        unset($validated['syarat_blok']);
+
+        return $validated;
     }
 
     /**
@@ -91,11 +119,14 @@ class SkemaController extends Controller
             'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
+            'komposisi_tim' => 'Komposisi Tim',
             'deskripsi' => 'Deskripsi',
             'syarat' => 'Syarat',
+            'syarat_blok' => 'Bagian persyaratan',
+            'syarat_blok.*' => 'Bagian persyaratan',
         ]));
 
-        Skema::create($validated);
+        Skema::create($this->syaratDariValidated($request, $validated));
 
         return redirect()->route('admin.skema.index')->with('success', 'Skema berhasil ditambahkan.');
     }
@@ -121,11 +152,14 @@ class SkemaController extends Controller
             'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
+            'komposisi_tim' => 'Komposisi Tim',
             'deskripsi' => 'Deskripsi',
             'syarat' => 'Syarat',
+            'syarat_blok' => 'Bagian persyaratan',
+            'syarat_blok.*' => 'Bagian persyaratan',
         ]));
 
-        $skema->update($validated);
+        $skema->update($this->syaratDariValidated($request, $validated));
 
         return redirect()->route('admin.skema.index')->with('success', 'Skema berhasil diperbarui.');
     }

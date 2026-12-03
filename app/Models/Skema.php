@@ -17,6 +17,7 @@ class Skema extends Model
         'jalur',
         'plafon',
         'kuota',
+        'komposisi_tim',
         'deskripsi',
         'syarat',
     ];
@@ -75,6 +76,93 @@ class Skema extends Model
             'PkM' => null,
             default => null,
         };
+    }
+
+    /**
+     * Teks Komposisi Tim untuk popup detail skema di landing page
+     * (3 Des 2026). Bila admin sudah mengisi kolom komposisi_tim,
+     * pakai itu; bila kosong (data lama sebelum kolom ini ada),
+     * pakai turunan dari kategori seperti sebelumnya — supaya popup
+     * data lama tampil sama persis.
+     */
+    public function teksKomposisiTim(): string
+    {
+        $tersimpan = trim((string) ($this->komposisi_tim ?? ''));
+
+        if ($tersimpan !== '') {
+            return $tersimpan;
+        }
+
+        return match ($this->kategori) {
+            'Kompetisi' => 'Total 3 orang per proposal — 2 ketua + 1 anggota, atau 1 ketua + 2 anggota.',
+            'Khusus' => '1 orang sebagai ketua, tanpa anggota.',
+            default => 'Jumlah anggota tidak dibatasi.',
+        };
+    }
+
+    /**
+     * Pecah teks `syarat` menjadi blok-blok bagian (pemisah: baris
+     * kosong) — cermin struktur yang dipahami syaratHtml(). Dipakai
+     * form admin agar tiap point persyaratan bisa diubah terpisah
+     * tanpa merusak format penyimpanan.
+     *
+     * @return array<int, string> blok mentah (sudah di-trim)
+     */
+    public function blokSyarat(): array
+    {
+        $teks = trim((string) ($this->syarat ?? ''));
+
+        if ($teks === '') {
+            return [];
+        }
+
+        $teks = str_replace(["\r\n", "\r"], "\n", $teks);
+        $blok = preg_split('/\n[ \t]*\n/', $teks) ?: [];
+
+        return array_values(array_filter(
+            array_map('trim', $blok),
+            fn ($b) => $b !== ''
+        ));
+    }
+
+    /**
+     * Label tampil sebuah blok syarat untuk form admin (mis. "Mitra",
+     * "RAB", "Jadwal 2027"). Diambil dari baris pertama bila
+     * berbentuk "Label:" atau "Label: isi"; null bila blok tidak
+     * berlabel (paragraf polos atau daftar tanpa label).
+     */
+    public static function labelBlokSyarat(string $blok): ?string
+    {
+        $baris = trim(strtok(trim($blok), "\n"));
+
+        if (preg_match('/^([^:]{1,40}):(\s|$)/u', $baris, $cocok) === 1) {
+            return $cocok[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Gabung kembali blok-blok syarat menjadi teks `syarat` (pemisah
+     * antar blok: satu baris kosong). Blok kosong dibuang, sehingga
+     * mengosongkan sebuah point di form admin berarti menghapus
+     * point itu.
+     *
+     * @param  array<int, string>  $blok
+     */
+    public static function gabungBlokSyarat(array $blok): string
+    {
+        $bersih = [];
+
+        foreach ($blok as $b) {
+            $b = trim(str_replace(["\r\n", "\r"], "\n", (string) $b));
+
+            if ($b !== '') {
+                $bersih[] = $b;
+            }
+        }
+
+        return implode("\n\n", $bersih);
     }
 
     /**
