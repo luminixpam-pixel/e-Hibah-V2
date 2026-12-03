@@ -1777,10 +1777,10 @@ updateRabButtons();
     align-items: flex-start;
     margin-top: 12px;
     padding: 14px 16px;
-    background: #fff1f1;
-    border: 1px solid #f2d1d1;
+    background: #fff3cd;
+    border: 1px solid #ffecb5;
     border-radius: 12px;
-    color: #a33e3e;
+    color: #664d03;
     font-size: 12px;
     line-height: 1.7;
 }

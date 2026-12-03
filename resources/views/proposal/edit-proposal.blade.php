@@ -255,10 +255,10 @@
                                         <span class="fw-bold text-secondary">Total RAB:</span>
                                         <strong id="rabTotalDisplay" style="color: #2e7d32;">Rp 0</strong>
                                     </div>
-                                    <div id="rabPlafonWarning" class="alert alert-danger mt-2 mb-0 py-2 small" style="display: none;">
+                                    <div id="rabPlafonWarning" class="alert alert-warning mt-2 mb-0 py-2 small" style="display: none;">
                                         <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabPlafonWarningText"></span>
                                     </div>
-                                    <div id="rabBatasWarning" class="alert alert-danger mt-2 mb-0 py-2 small" style="display: none;">
+                                    <div id="rabBatasWarning" class="alert alert-warning mt-2 mb-0 py-2 small" style="display: none;">
                                         <i class="bi bi-exclamation-triangle-fill me-1"></i><span id="rabBatasWarningText"></span>
                                     </div>
                                 </div>
