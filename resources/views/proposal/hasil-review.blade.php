@@ -30,7 +30,12 @@
 
     {{-- TITLE --}}
     <h4 class="page-title mb-1"> Hasil Review Proposal — Universitas YARSI</h4>
-    <p class="page-subtitle mb-4">Berikut daftar seluruh proposal yang telah selesai direview.</p>
+    {{-- M2/M3 (uji manual #20): subjudul lama ("daftar seluruh
+         proposal yang telah selesai direview") salah arah — halaman
+         ini HANYA memuat proposal berstatus Hasil Revisi (query
+         ProposalController::hasilRevisi, sengaja tidak diubah),
+         sementara keputusan pendanaan dicatat di /proposal-selesai. --}}
+    <p class="page-subtitle mb-4">Halaman ini hanya memuat proposal berstatus Hasil Revisi — proposal yang sudah direvisi pengaju dan dikirim kembali untuk dinilai ulang. @if(auth()->user()?->role === 'admin') Keputusan pendanaan dicatat di <a href="{{ route('monitoring.reviewSelesai') }}">Proposal Selesai</a>. @endif</p>
 
     {{-- 🔍 SEARCH --}}
     <div class="d-flex justify-content-end mb-3">

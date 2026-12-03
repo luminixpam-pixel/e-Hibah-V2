@@ -957,8 +957,16 @@ body {
     }
 
     .notif-item {
+        display: block;
         padding: 10px 15px;
         border-bottom: 1px solid #eee;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    a.notif-item:hover {
+        background: #f0f6ff;
+        text-decoration: none;
     }
 
     .notif-item.unread {
@@ -1680,6 +1688,7 @@ body.sidebar-collapsed .sidebar-toggle {
         'monitoring.proposalSedangDireview',
         'monitoring.daftarReview',
         'monitoring.reviewSelesai',
+        'admin.hasil-review',
     ]);
 
     // Temuan 4 (uji #11): pola F7 yang sama untuk Pelaporan —
@@ -1886,6 +1895,17 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('monitoring.reviewSelesai') }}">
                     <i class="bi bi-check2-circle"></i> Review Selesai
                 </a>
+                {{-- M2/M3 (uji manual #20): halaman hasil review
+                     (semua review, /admin/hasil-review) sebelumnya
+                     tidak ada di sidebar mana pun. Rutenya hanya
+                     diizinkan role admin (routes/web.php, grup
+                     role:admin) — LPPM tidak diizinkan, jadi menu
+                     ini hanya untuk admin. --}}
+                @if(Auth::user()->role === 'admin')
+                <a href="{{ route('admin.hasil-review') }}">
+                    <i class="bi bi-clipboard-data"></i> Hasil Review
+                </a>
+                @endif
 
                 @if(Auth::user()->role === 'admin')
                 <a href="{{ route('admin.reviewer.index') }}">
@@ -2215,7 +2235,6 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="notif-header">
             <h5 class="m-0 fw-bold">Notifikasi</h5>
             <div class="d-flex align-items-center gap-3">
-                <span class="notif-expand" style="cursor:pointer;"><i class="bi bi-arrows-fullscreen"></i></span>
                 <span id="markRead" class="mark-read">Sudah dibaca semua</span>
             </div>
         </div>
@@ -2372,6 +2391,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     const notifCount=document.getElementById("notifCount");
     const markReadBtn=document.getElementById("markRead");
 
+    // M5 (uji manual #20): tautan tujuan item notifikasi yang
+    // menyimpan proposal_id — halaman tinjau proposal terkait.
+    const tinjauUrlTemplate = "{{ route('proposal.tinjau', ['id' => '__PROPOSAL_ID__']) }}";
+
     const initialUnreadFromBlade = parseInt(@json($notif_unread_count ?? 0)) || 0;
     let lastUnreadFromList = initialUnreadFromBlade;
 
@@ -2431,8 +2454,18 @@ document.addEventListener("DOMContentLoaded",()=>{
             setBadge(lastUnreadFromList);
 
             data.forEach(notif => {
-                const item = document.createElement("div");
+                // M5 (uji manual #20): sebelumnya item selalu <div>
+                // tanpa tautan apa pun, jadi notifikasi tidak bisa
+                // dibuka. Bila notifikasi menyimpan proposal_id,
+                // jadikan <a> ke halaman tinjau proposal itu
+                // (fetch() mengembalikan proposal_id apa adanya —
+                // Notification tidak punya $hidden); tanpa
+                // proposal_id tetap <div> biasa.
+                const item = document.createElement(notif.proposal_id ? 'a' : 'div');
                 item.className = `notif-item ${notif.is_read ? 'read' : 'unread'}`;
+                if (notif.proposal_id) {
+                    item.href = tinjauUrlTemplate.replace('__PROPOSAL_ID__', notif.proposal_id);
+                }
 
                 const remainHtml = notif.remaining_text
                     ? `<div class="small text-primary mt-1">${notif.remaining_text}</div>`

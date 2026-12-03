@@ -327,16 +327,27 @@
                                 @endif
 
                                 @php
-                                    $reviewBercatatan = $p->reviews
+                                    // L4 (uji manual #20): sebelumnya hanya
+                                    // komentar review TERBARU yang tampil
+                                    // (first), sehingga komentar reviewer
+                                    // kedua hilang. Tampilkan komentar
+                                    // terbaru dari TIAP reviewer (satu per
+                                    // reviewer_id, diurutkan terbaru dulu).
+                                    $komentarPerReviewer = $p->reviews
+                                        ->filter(fn ($r) => trim((string) $r->catatan) !== '')
                                         ->sortByDesc('created_at')
-                                        ->first(fn ($r) => trim((string) $r->catatan) !== '');
+                                        ->unique('reviewer_id')
+                                        ->values();
                                 @endphp
-                                @if ($reviewBercatatan)
+                                @foreach ($komentarPerReviewer as $reviewBercatatan)
                                     <small class="proposal-revision-note">
                                         <i class="bi bi-chat-left-text me-1"></i>
                                         Komentar reviewer: {{ $reviewBercatatan->catatan }}
+                                        @if ($reviewBercatatan->reviewer)
+                                            <span class="text-muted">— {{ $reviewBercatatan->reviewer->name }}</span>
+                                        @endif
                                     </small>
-                                @endif
+                                @endforeach
 
                                 @php
                                     $verifikasiTerakhir = $p->verifications
@@ -405,7 +416,15 @@
 
                     @forelse ($notifications ?? [] as $n)
 
-                        <div class="notification-item">
+                        {{-- M5 (uji manual #20): sama seperti dropdown
+                             lonceng — item notifikasi sebelumnya <div>
+                             mati. Bila menyimpan proposal_id, jadikan
+                             tautan ke halaman tinjau proposal itu. --}}
+                        @if ($n->proposal_id)
+                            <a href="{{ route('proposal.tinjau', $n->proposal_id) }}" class="notification-item">
+                        @else
+                            <div class="notification-item">
+                        @endif
 
                             <div class="notification-icon">
                                 <i class="bi bi-bell"></i>
@@ -422,7 +441,11 @@
                                 </small>
                             </div>
 
-                        </div>
+                        @if ($n->proposal_id)
+                            </a>
+                        @else
+                            </div>
+                        @endif
 
                     @empty
 
@@ -902,6 +925,11 @@
     padding: 20px 22px;
     border-bottom: 1px solid #eef2ef;
     transition: .2s ease;
+}
+
+a.notification-item {
+    text-decoration: none;
+    color: inherit;
 }
 
 .notification-item:last-child {

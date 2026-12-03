@@ -100,7 +100,7 @@ class RoleDashboardController extends Controller
     {
         $user = Auth::user();
 
-        $myProposals = Proposal::with(['skema', 'reviews', 'verifications'])
+        $myProposals = Proposal::with(['skema', 'reviews.reviewer', 'verifications'])
             ->where('user_id', $user->id)->latest()->get();
 
         // Proposal yang diikuti sebagai anggota tim (cara B: keanggotaan

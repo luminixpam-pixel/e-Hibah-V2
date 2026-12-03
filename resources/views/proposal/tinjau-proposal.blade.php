@@ -17,18 +17,23 @@
 
             {{-- Rekomendasi biaya dari reviewer ditampilkan terpisah dengan label
                  yang jelas — ini BUKAN total RAB proposal, melainkan usulan
-                 biaya dari masing-masing reviewer. --}}
-            @if($proposal->reviews->isNotEmpty())
+                 biaya dari masing-masing reviewer. L5 (uji manual #20):
+                 blok ini sebelumnya selalu tampil dengan "tidak ada
+                 rekomendasi" karena field-nya opsional dan jarang diisi
+                 reviewer — kini hanya tampil bila ada review yang
+                 mengisinya, dan hanya review berisi nilai yang
+                 dicantumkan. Field/fitur tidak dihapus dan tetap
+                 opsional. --}}
+            @php
+                $reviewsDenganBiaya = $proposal->reviews->filter(fn ($r) => ! empty($r->rekomendasi_biaya));
+            @endphp
+            @if($reviewsDenganBiaya->isNotEmpty())
                 <p class="mb-1"><strong>Rekomendasi Biaya Reviewer:</strong></p>
                 <ul class="mb-0">
-                    @foreach($proposal->reviews as $review)
+                    @foreach($reviewsDenganBiaya as $review)
                         <li>
                             {{ $review->reviewer->name ?? 'Reviewer' }} (Putaran {{ $review->putaran ?? 1 }}):
-                            @if($review->rekomendasi_biaya)
-                                Rp {{ number_format($review->rekomendasi_biaya, 0, ',', '.') }}
-                            @else
-                                <span class="text-muted">tidak ada rekomendasi</span>
-                            @endif
+                            Rp {{ number_format($review->rekomendasi_biaya, 0, ',', '.') }}
                         </li>
                     @endforeach
                 </ul>

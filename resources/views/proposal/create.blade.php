@@ -142,7 +142,7 @@
                             name="nama_ketua"
                             id="nama_ketua"
                             class="proposal-input"
-                            value="{{ old('nama_ketua', auth()->user()->name) }}"
+                            value="{{ old('nama_ketua', '') }}"
                             placeholder="Nama ketua pengusul"
                         >
                     </div>

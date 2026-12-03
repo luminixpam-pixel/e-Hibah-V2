@@ -2551,6 +2551,19 @@ class ProposalController extends Controller
 
         $proposal->save();
 
+        // M4 (uji manual #20): keputusan pendanaan sebelumnya tidak
+        // mengirim notifikasi sama sekali, sehingga pengaju tidak
+        // tahu proposalnya sudah diputuskan. Kirim satu notifikasi
+        // ke pemilik proposal (satu keputusan per putaran review,
+        // jadi satu pengiriman sudah cukup).
+        $keputusan = $request->status_pendanaan;
+        [$judulNotif, $pesanNotif, $tipeNotif] = match ($keputusan) {
+            'Disetujui' => ['Proposal Disetujui', 'Selamat! Proposal "'.$proposal->judul.'" telah disetujui.', 'success'],
+            'Ditolak' => ['Proposal Ditolak', 'Proposal "'.$proposal->judul.'" ditolak.', 'warning'],
+            default => ['Proposal Perlu Direvisi', 'Proposal "'.$proposal->judul.'" perlu direvisi. Catatan revisi: '.($proposal->catatan_revisi ?? '-'), 'warning'],
+        };
+        NotificationHelper::send((int) $proposal->user_id, $judulNotif, $pesanNotif, $tipeNotif, $proposal->id);
+
         if (method_exists($this, 'logActivity')) {
             $this->logActivity("Admin mengubah status proposal ID {$id} menjadi: ".$request->status_pendanaan);
         }
