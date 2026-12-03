@@ -1396,6 +1396,241 @@ body.sidebar-collapsed .sidebar-toggle {
         padding: 15px !important;
     }
 }
+
+
+/* RESPONSIVE E-HIBAH - TAMBAHAN SAJA */
+@media (max-width: 991.98px) {
+    body {
+        --sidebar-width: 75px;
+    }
+
+    #mainNavbar {
+        width: 75px !important;
+    }
+
+    #topHeader {
+        margin-left: 75px !important;
+        width: calc(100% - 75px) !important;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    #mainContent {
+        margin-left: 95px !important;
+        width: calc(100% - 115px) !important;
+        padding: 20px !important;
+        min-width: 0;
+    }
+
+    #mainNavbar .sidebar-brand-title,
+    #mainNavbar .sidebar-label,
+    #mainNavbar .main-nav-link span,
+    #mainNavbar .sidebar-submenu,
+    #mainNavbar .dropdown-toggle::after {
+        display: none !important;
+    }
+
+    #mainNavbar .main-nav-link {
+        justify-content: center !important;
+        padding: 12px 0 !important;
+        margin: 5px 10px !important;
+        width: calc(100% - 20px) !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #topHeader {
+        min-height: 60px;
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    #mainContent {
+        margin-left: 85px !important;
+        width: calc(100% - 100px) !important;
+        padding: 12px !important;
+        margin-top: 12px;
+        border-radius: 12px !important;
+    }
+
+    #mainContent .table-responsive {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #mainContent .card,
+    #mainContent .card-body,
+    #mainContent .row > * {
+        min-width: 0;
+    }
+
+    .header-logo img {
+        max-width: 120px;
+        height: auto;
+    }
+
+    .user-name {
+        max-width: 75px;
+    }
+}
+
+
+/* SIDEBAR DRAWER UNTUK TABLET DAN HP */
+#mobileMenuToggle,
+#mobileSidebarOverlay {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    #mainNavbar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 260px !important;
+        transform: translateX(-100%);
+        transition: transform .3s ease;
+        z-index: 3100;
+    }
+
+    body.mobile-sidebar-open #mainNavbar {
+        transform: translateX(0);
+    }
+
+    /* Kembalikan nama menu saat drawer terbuka */
+    #mainNavbar .sidebar-brand-title,
+    #mainNavbar .sidebar-label,
+    #mainNavbar .main-nav-link span,
+    #mainNavbar .sidebar-submenu,
+    #mainNavbar .dropdown-toggle::after {
+        display: initial;
+    }
+
+    #mainNavbar .sidebar-label {
+        display: block;
+    }
+
+    #mainNavbar .sidebar-submenu {
+        display: block;
+    }
+
+    #mainNavbar .sidebar-submenu.collapse:not(.show) {
+        display: none;
+    }
+
+    #mainNavbar .main-nav-link {
+        justify-content: flex-start !important;
+        padding: 12px 18px !important;
+        margin: 4px 12px !important;
+        width: calc(100% - 24px) !important;
+    }
+
+    #topHeader {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding-left: 60px !important;
+    }
+
+    #mainContent {
+        margin-left: 10px !important;
+        width: calc(100% - 20px) !important;
+        padding: 20px !important;
+    }
+
+    #mobileMenuToggle {
+        display: flex;
+        position: fixed;
+        top: 19px;
+        left: 12px;
+        width: 38px;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 9px;
+        background: #246B4B;
+        color: white;
+        font-size: 24px;
+        z-index: 3205;
+        cursor: pointer;
+    }
+
+    #mobileSidebarOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.40);
+        z-index: 3090;
+    }
+
+    body.mobile-sidebar-open #mobileSidebarOverlay {
+        display: block;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #mainContent {
+        padding: 12px !important;
+    }
+
+    #topHeader {
+        min-height: 60px;
+    }
+}
+
+
+/* PERBAIKAN: TAMPILKAN NAMA MENU SAAT DRAWER HP TERBUKA */
+@media (max-width: 991.98px) {
+    body.mobile-sidebar-open #mainNavbar .sidebar-brand-title,
+    body.mobile-sidebar-open #mainNavbar .sidebar-label,
+    body.mobile-sidebar-open #mainNavbar .main-nav-link span {
+        display: inline !important;
+    }
+
+    body.mobile-sidebar-open #mainNavbar .sidebar-label {
+        display: block !important;
+    }
+
+    body.mobile-sidebar-open #mainNavbar .sidebar-submenu {
+        display: block !important;
+    }
+
+    body.mobile-sidebar-open #mainNavbar .sidebar-submenu.collapse:not(.show) {
+        display: none !important;
+    }
+
+    body.mobile-sidebar-open #mainNavbar .main-nav-link {
+        justify-content: flex-start !important;
+    }
+
+    body.mobile-sidebar-open #mainNavbar .sidebar-brand {
+        justify-content: space-between !important;
+    }
+}
+
+/* PAKSA TAMPILKAN TEKS MENU SAAT DRAWER HP TERBUKA */
+@media (max-width: 991.98px) {
+    body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .sidebar-brand-title,
+    body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link span {
+        display: inline !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+
+    body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .sidebar-label {
+        display: block !important;
+        visibility: visible !important;
+    }
+
+    body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .sidebar-submenu {
+        visibility: visible !important;
+    }
+
+    body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link {
+        justify-content: flex-start !important;
+    }
+}
+
 </style>
 
     @stack('styles')
@@ -1790,11 +2025,17 @@ body.sidebar-collapsed .sidebar-toggle {
 
     </div>
 </nav>
+<div id="mobileSidebarOverlay"></div>
 
 {{-- =========================
      HEADER ATAS
      ========================= --}}
 <div id="topHeader">
+    <button type="button" id="mobileMenuToggle"
+        aria-label="Buka menu">
+    <i class="bi bi-list"></i>
+</button>
+
     {{-- LOGO HEADER --}}
 <div class="header-logo">
     <a href="{{ route('landing') }}">
@@ -2316,6 +2557,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     toggle.addEventListener('click', function () {
         document.body.classList.toggle('sidebar-collapsed');
+    });
+});
+</script>
+
+<!-- SCRIPT TAMBAHAN UNTUK MENU HP -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const menuButton = document.getElementById('mobileMenuToggle');
+    const overlay = document.getElementById('mobileSidebarOverlay');
+
+    if (!menuButton || !overlay) return;
+
+    menuButton.addEventListener('click', function () {
+        document.body.classList.toggle('mobile-sidebar-open');
+    });
+
+    overlay.addEventListener('click', function () {
+        document.body.classList.remove('mobile-sidebar-open');
     });
 });
 </script>
