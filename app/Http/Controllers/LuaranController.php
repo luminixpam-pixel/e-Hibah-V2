@@ -187,6 +187,15 @@ class LuaranController extends Controller
                 : 'Ukuran file maksimal 2 MB.',
         ]);
 
+        // Bila jenis berubah tanpa file baru, TOLAK: berkas lama
+        // (jenis lama) tidak boleh dipakai untuk jenis baru (temuan
+        // uji manual #18, 3 Des 2026). Jangan diam-diam
+        // mempertahankan file lama, jangan diam-diam menghapusnya —
+        // pengaju harus mengunggah file yang sesuai jenis baru.
+        if ($validated['jenis'] !== $luaran->jenis && ! $request->hasFile('file')) {
+            return back()->withErrors(['file' => 'Jenis luaran berubah dari '.$luaran->jenis.' ke '.$validated['jenis'].'. Unggah file baru yang sesuai. '.Luaran::pesanFile($validated['jenis'])])->withInput();
+        }
+
         // Naik status ke Published/Granted wajib ada file bukti —
         // file baru, atau file yang sudah tersimpan sebelumnya.
         if (in_array($validated['status'], ['Published', 'Granted'], true)
