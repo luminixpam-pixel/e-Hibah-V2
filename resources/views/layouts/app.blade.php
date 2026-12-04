@@ -1659,7 +1659,7 @@ body.sidebar-collapsed .sidebar-toggle {
 
 } /* L11 (uji manual #22): penutup @media PAKSA TAMPILKAN TEKS
      yang hilang — tanpanya blok @media itu tidak pernah
-     tertutup (kedalaman kurawal 1 sampai </style>). */
+     tertutup (kedalaman kurawal 1 sampai penutup style). */
 
 </style>
 
