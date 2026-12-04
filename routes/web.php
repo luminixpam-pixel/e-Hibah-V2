@@ -251,6 +251,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/fetch', [NotificationController::class, 'fetch'])->name('fetch');
         Route::get('/count', [NotificationController::class, 'count'])->name('count');
         Route::post('/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('markAllAsRead');
+        // (a) (uji manual #21): tandai SATU notifikasi dibaca saat itemnya diklik.
+        Route::post('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('markAsRead');
         Route::get('/deadline-check', [NotificationController::class, 'deadlineCheck'])->name('deadlineCheck');
         Route::post('/send-to-all', [NotificationController::class, 'sendToAll'])->name('sendToAll');
         Route::post('/send-to-user', [NotificationController::class, 'sendToUser'])->name('sendToUser');

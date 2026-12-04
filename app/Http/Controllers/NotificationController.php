@@ -49,6 +49,61 @@ class NotificationController extends Controller
     }
 
     /**
+     * Hapus snapshot hitung mundur "Tinggal X hari/jam lagi" dari
+     * badan pesan notifikasi (L16, uji manual #21).
+     *
+     * Generator lama menempel frasa itu di akhir pesan saat
+     * notifikasi dibuat, jadi angkanya membeku di tanggal
+     * pembuatan (1 Des: "Tinggal 16 hari lagi") sementara
+     * remaining_text dihitung live (3 Des: "Tinggal 14 hari
+     * lagi"). Generator baru sudah tidak menempelkannya, tapi
+     * baris lama yang tersimpan tetap membawanya — karena
+     * generateDeadlineNotifsForReviewer() hanya memperbarui
+     * notifikasi untuk proposal yang masih berstatus review,
+     * baris untuk proposal di luar status itu tidak pernah
+     * dibersihkan. Strip dilakukan saat dirender (fetch /
+     * deadlineCheck), bukan di database: idempotent, tidak
+     * mengubah baris tersimpan, dan memperbaiki semua notifikasi
+     * lama sekaligus.
+     */
+    private static function stripStaleCountdown(?string $message): string
+    {
+        if (! $message) {
+            return '';
+        }
+
+        $cleaned = preg_replace('/\s*Tinggal\s+\d+\s+(?:hari|jam)\s+lagi\.?/iu', '', $message);
+        $cleaned = preg_replace('/ {2,}/', ' ', $cleaned ?? $message);
+
+        return trim($cleaned ?? $message);
+    }
+
+    /**
+     * Apakah notifikasi ini membawa hitung mundur tenggat review
+     * (temuan (j), uji manual #21).
+     *
+     * Hanya notifikasi tugas review yang relevan dengan tenggat
+     * penilaian: "Tugas Review Proposal", peringatan "Tenggat
+     * review ...", dan "Tenggat Review Diperpanjang". Notifikasi
+     * keputusan (Disetujui/Ditolak/Direvisi) dan jenis lain
+     * tidak memakai tenggat review — proposalnya sudah
+     * diputuskan, jadi menempelkan remaining_text dari
+     * proposal.review_deadline hanya menampilkan angka yang
+     * tidak bermakna ("Tinggal 13 hari lagi" pada notifikasi
+     * "Proposal Disetujui").
+     */
+    private static function isReviewDeadlineNotif(?string $title): bool
+    {
+        if (! $title) {
+            return false;
+        }
+
+        return $title === 'Tugas Review Proposal'
+            || str_starts_with($title, 'Tenggat review')
+            || $title === 'Tenggat Review Diperpanjang';
+    }
+
+    /**
      * Ambil deadline dari notif.message (biar sesuai yang tampil di bell).
      * Support format:
      *  - "Tenggat penilaian: 24 Jan 2026 05:59 WIB"
@@ -338,7 +393,23 @@ class NotificationController extends Controller
                 }
             }
 
-            if ($deadline) {
+            // L16 (uji manual #21): hilangkan snapshot "Tinggal X
+            // hari lagi" dari badan pesan lama (strip saat render —
+            // lihat stripStaleCountdown). Dilakukan SETELAH
+            // ekstraksi tenggat di atas, supaya pola tanggal di
+            // pesan tetap bisa dibaca. Hanya untuk notifikasi
+            // tugas review — pesan jenis lain (mis. siaran admin)
+            // tidak disentuh.
+            if (self::isReviewDeadlineNotif($notif->title)) {
+                $notif->message = self::stripStaleCountdown($notif->message);
+            }
+
+            // (j) (uji manual #21): hitung mundur hanya untuk
+            // notifikasi tugas review — sumber tunggalnya
+            // remaining_text yang live. Notifikasi keputusan dan
+            // jenis lain tidak mendapatkannya, meski proposalnya
+            // masih menyimpan review_deadline.
+            if ($deadline && self::isReviewDeadlineNotif($notif->title)) {
                 $notif->remaining_text = self::remainingText($now, $deadline, $tz);
                 $notif->deadline_iso = $deadline->toIso8601String();
             }
@@ -347,6 +418,44 @@ class NotificationController extends Controller
         });
 
         return response()->json($notifications);
+    }
+
+    /**
+     * Tandai SATU notifikasi sebagai dibaca (temuan (a), uji
+     * manual #21: klik item notifikasi tidak menandai dibaca —
+     * badge lonceng tetap dan highlight biru tidak hilang).
+     *
+     * Hanya pemilik notifikasi yang boleh menandainya; id yang
+     * tidak ada menghasilkan 404 dari route model binding.
+     * Mengembalikan sisa belum-dibaca supaya JavaScript bisa
+     * memperbarui badge tanpa memanggil count() lagi.
+     */
+    public function markAsRead(Notification $notification)
+    {
+        if (! Auth::check()) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+        }
+
+        // ✅ FIX: jangan pakai Auth::id() (bisa username), pakai users.id
+        $uid = (int) (Auth::user()->id ?? 0);
+
+        if ((int) $notification->user_id !== $uid) {
+            abort(403, 'Notifikasi ini bukan milik Anda.');
+        }
+
+        if (! $notification->is_read) {
+            $notification->update(['is_read' => true]);
+        }
+
+        $unread = Notification::where('user_id', $uid)
+            ->where('is_read', false)
+            ->count();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Notifikasi telah ditandai dibaca',
+            'unread' => $unread,
+        ]);
     }
 
     public function markAllAsRead()
@@ -400,7 +509,10 @@ class NotificationController extends Controller
         return response()->json([
             'popups' => $items->map(fn ($n) => [
                 'title' => $n->title,
-                'message' => $n->message,
+                // L16 (uji manual #21): pesan peringatan lama bisa
+                // membawa snapshot "Tinggal X hari lagi" — strip
+                // saat dirender, sama seperti di fetch().
+                'message' => self::stripStaleCountdown($n->message),
             ])->values(),
         ]);
     }

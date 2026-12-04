@@ -2395,6 +2395,9 @@ document.addEventListener("DOMContentLoaded",()=>{
     // menyimpan proposal_id — halaman tinjau proposal terkait.
     const tinjauUrlTemplate = "{{ route('proposal.tinjau', ['id' => '__PROPOSAL_ID__']) }}";
 
+    // (a) (uji manual #21): endpoint tandai-satu-baca.
+    const markOneReadUrlTemplate = "{{ route('notifications.markAsRead', ['notification' => '__NOTIF_ID__']) }}";
+
     const initialUnreadFromBlade = parseInt(@json($notif_unread_count ?? 0)) || 0;
     let lastUnreadFromList = initialUnreadFromBlade;
 
@@ -2431,6 +2434,43 @@ document.addEventListener("DOMContentLoaded",()=>{
         } catch(e) {
             if (force) setBadge(lastUnreadFromList);
         }
+    };
+
+    // (a) (uji manual #21): tandai SATU notifikasi dibaca.
+    // Dipanggil saat item diklik — highlight + badge diperbarui
+    // optimistis dulu, lalu endpoint dipanggil dengan keepalive
+    // supaya tidak batal saat tautan item langsung bernavigasi
+    // ke halaman tinjau. Bila server menjawab, badge
+    // disinkronkan ke angka sisa belum-dibaca dari server.
+    // Bila gagal, tampilan optimistis dibiarkan — pemuatan
+    // daftar berikutnya menyinkronkan ulang.
+    const markOneAsRead = async (notifId, itemEl) => {
+        if (!notifId || !itemEl) return;
+        itemEl.classList.remove('unread');
+        itemEl.classList.add('read');
+        lastUnreadFromList = Math.max(0, lastUnreadFromList - 1);
+        setBadge(lastUnreadFromList);
+
+        try {
+            const res = await fetch(markOneReadUrlTemplate.replace('__NOTIF_ID__', notifId), {
+                method: "POST",
+                credentials: "include",
+                keepalive: true,
+                headers: {
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => null);
+                if (data && Number.isFinite(parseInt(data.unread))) {
+                    lastUnreadFromList = parseInt(data.unread);
+                    setBadge(lastUnreadFromList);
+                }
+            }
+        } catch(e) {}
     };
 
     const loadNotifications = async () => {
@@ -2476,6 +2516,17 @@ document.addEventListener("DOMContentLoaded",()=>{
                     <div class="small text-muted">${notif.message || ''}</div>
                     ${remainHtml}
                 `;
+
+                // (a) (uji manual #21): klik item menandai
+                // notifikasi itu dibaca (sebelumnya tidak ada
+                // endpoint tandai-satu-baca, jadi badge tetap dan
+                // highlight biru tidak hilang).
+                if (!notif.is_read) {
+                    item.addEventListener('click', () => {
+                        markOneAsRead(notif.id, item);
+                    });
+                }
+
                 notifList.appendChild(item);
             });
 
