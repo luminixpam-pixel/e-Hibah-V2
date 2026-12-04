@@ -1418,10 +1418,18 @@ body.sidebar-collapsed .sidebar-toggle {
         --sidebar-width: 75px;
     }
 
-    #mainNavbar {
-        width: 75px !important;
-    }
-
+    /* L11 (uji manual #22): TIGA aturan sidebar di blok ini
+       DIHAPUS — lebar #mainNavbar 75px, label display:none, dan
+       .main-nav-link rata-tengah. Blok ini mendahului blok drawer
+       di bawah, dan ketiganya bertentangan dengan rezim drawer
+       (sidebar 260px, off-canvas via translateX(-100%)): lebar
+       75px + label tersembunyi adalah persis tampilan "strip ikon
+       sempit" yang muncul saat halaman dimuat, dan aturan-aturan
+       itu hanya ditambal oleh override !important di blok-blok
+       sesudahnya. Di bawah 991.98px SATU-SATUNYA rezim sidebar
+       yang berlaku kini adalah drawer; aturan #topHeader /
+       #mainContent di bawah tetap dibiarkan (ditindih blok drawer
+       juga, tidak merusak apa-apa). */
     #topHeader {
         margin-left: 75px !important;
         width: calc(100% - 75px) !important;
@@ -1434,21 +1442,6 @@ body.sidebar-collapsed .sidebar-toggle {
         width: calc(100% - 115px) !important;
         padding: 20px !important;
         min-width: 0;
-    }
-
-    #mainNavbar .sidebar-brand-title,
-    #mainNavbar .sidebar-label,
-    #mainNavbar .main-nav-link span,
-    #mainNavbar .sidebar-submenu,
-    #mainNavbar .dropdown-toggle::after {
-        display: none !important;
-    }
-
-    #mainNavbar .main-nav-link {
-        justify-content: center !important;
-        padding: 12px 0 !important;
-        margin: 5px 10px !important;
-        width: calc(100% - 20px) !important;
     }
 }
 
@@ -1643,6 +1636,7 @@ body.sidebar-collapsed .sidebar-toggle {
     body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link {
         justify-content: flex-start !important;
     }
+}
 /* L11 (uji manual #21) — drawer HP/tablet TIDAK BOLEH menciut.
    Akar masalah: `body.sidebar-collapsed #mainNavbar { width: 75px
    !important; }` (spesifisitas lebih tinggi) mengalahkan lebar
@@ -2713,6 +2707,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const overlay = document.getElementById('mobileSidebarOverlay');
 
     if (!menuButton || !overlay) return;
+
+    // L11 (uji manual #22): pengaman saat muat — di mode drawer
+    // state ciut tidak punya arti (drawer lebarnya selalu 260px)
+    // dan bila entah bagaimana tertinggal, halaman terbuka sebagai
+    // strip sempit. Hapus di awal supaya keadaan awal selalu
+    // bersih; hamburger di bawah juga menghapusnya tiap membuka.
+    if (window.matchMedia('(max-width: 991.98px)').matches) {
+        document.body.classList.remove('sidebar-collapsed');
+    }
 
     // L11 (uji manual #21): drawer SELALU dibuka lebar penuh —
     // hapus state ciut yang mungkin tertinggal (mis. diciutkan di
