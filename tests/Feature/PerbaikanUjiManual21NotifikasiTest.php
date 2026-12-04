@@ -295,10 +295,21 @@ test('n21: tandai-satu-baca menolak notifikasi milik user lain', function () {
 test('n21: tandai-satu-baca untuk id yang tidak ada mengembalikan 404, tamu dialihkan ke login', function () {
     $user = n21User('pengaju');
 
+    // Notifikasi harus benar-benar ada: SubstituteBindings berjalan sebelum
+    // middleware auth, jadi tamu yang mem-POST id yang tidak ada mendapat 404
+    // (binding gagal) sebelum sempat dialihkan ke login.
+    $notif = Notification::create([
+        'user_id' => $user->id,
+        'title' => 'Notifikasi untuk tamu',
+        'message' => 'Isi.',
+        'type' => 'info',
+        'is_read' => false,
+    ]);
+
     $this->actingAs($user)->post(route('notifications.markAsRead', 999999))
         ->assertNotFound();
 
-    $this->post(route('notifications.markAsRead', 1))->assertRedirect();
+    $this->post(route('notifications.markAsRead', $notif->id))->assertRedirect();
 });
 
 test('n21: Sudah dibaca semua tetap berfungsi setelah tandai-satu-baca', function () {
