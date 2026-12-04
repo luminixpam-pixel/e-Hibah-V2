@@ -444,14 +444,41 @@
 
 @push('scripts')
 <script>
-    const uploadForm = document.getElementById('uploadForm');
-    if(uploadForm) {
-        uploadForm.onsubmit = function() {
-            document.getElementById('submitBtn').classList.add('disabled');
-            document.getElementById('btnSpinner').classList.remove('d-none');
-            document.getElementById('btnText').innerText = 'Sedang Mengunggah...';
+    // Unggah menggantung (uji manual #22): laporan akhir 2x macet
+    // di "Sedang Mengunggah..." >30-60 detik tanpa file tersimpan.
+    // Pola yang sama ada di halaman ini: onsubmit hanya menambah
+    // class Bootstrap .disabled (tidak benar-benar menonaktifkan —
+    // double-submit tetap mungkin) dan tidak pernah pulih (tanpa
+    // timeout, tanpa reset saat kembali ke halaman). Perbaikan:
+    // disable sungguhan (tombol.disabled), pulihkan tombol setelah
+    // 60 detik bila halaman belum berpindah agar pengguna bisa
+    // mencoba lagi, dan reset saat pageshow (kembali lewat bfcache).
+    function pasangTombolUnggah(formId, tombolId, teksId, spinnerId) {
+        const form = document.getElementById(formId);
+        const tombol = document.getElementById(tombolId);
+        if (!form || !tombol) return;
+        const teks = teksId ? document.getElementById(teksId) : null;
+        const spinner = spinnerId ? document.getElementById(spinnerId) : null;
+        const htmlTeksAwal = teks ? teks.innerHTML : null;
+        const pulihkan = () => {
+            tombol.disabled = false;
+            tombol.classList.remove('disabled');
+            if (spinner) spinner.classList.add('d-none');
+            if (teks) teks.innerHTML = htmlTeksAwal;
         };
+        form.addEventListener('submit', () => {
+            tombol.disabled = true;
+            tombol.classList.add('disabled');
+            if (spinner) spinner.classList.remove('d-none');
+            if (teks) teks.innerText = 'Sedang Mengunggah...';
+            // Bila 60 detik kemudian halaman belum berpindah
+            // (unggah macet / server tidak merespons), pulihkan
+            // tombol agar pengguna bisa mencoba lagi.
+            setTimeout(pulihkan, 60000);
+        });
+        window.addEventListener('pageshow', pulihkan);
     }
+    pasangTombolUnggah('uploadForm', 'submitBtn', 'btnText', 'btnSpinner');
 </script>
 @endpush
 @endsection
