@@ -9,7 +9,11 @@
     .main-card {
         background: white;
         border-radius: 20px;
-        padding: 30px;
+        /* L3 (uji manual #21): padding 30px -> 20px — memberi
+           tabel ~20px ruang ekstra supaya muat tanpa scroll
+           horizontal di lebar CSS efektif ~847px (jendela 1271px,
+           scaling 150%). */
+        padding: 20px;
         box-shadow: 0 10px 25px rgba(0,0,0,0.05);
         border: none;
     }
@@ -72,10 +76,14 @@
         font-weight: 700;
         font-size: 11px;
         border-radius: 8px;
-        padding: 8px 10px;
+        /* L3 (uji manual #21): padding/gap dikecilkan supaya tombol
+           UNDUH / PREVIEW tidak memaksa kolom Berkas melebar;
+           teksnya tetap utuh, melipat ke 2 baris bila perlu
+           (white-space: normal di atas). */
+        padding: 6px 8px;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         transition: 0.3s;
         border: none;
         text-decoration: none;
@@ -97,8 +105,10 @@
     }
 
     .action-btn {
-        width: 38px;
-        height: 38px;
+        /* L3 (uji manual #21): 38px -> 34px supaya dua tombol ikon
+           Aksi muat berdampingan di kolom yang dipersempit. */
+        width: 34px;
+        height: 34px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -309,16 +319,22 @@
         </div>
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            {{-- L3 (uji manual #21): table-padat + min-width dipangkas
+                 agresif (total 766px -> 605px). Anggaran lama dihitung
+                 terhadap lebar konten ~930px, padahal di jendela
+                 1271px + scaling 150% lebar CSS efektif ~847px dan
+                 kartu ini hanya ~700px — itulah kenapa Status
+                 Verifikasi terpotong dan Aksi tak terlihat. --}}
+            <table class="table table-hover align-middle table-padat">
                 <thead>
                     <tr>
-                        <th style="width: 36px; border-top-left-radius: 15px;">No</th>
-                        <th class="text-start" style="min-width: 160px;">Judul & Pengusul</th>
-                        <th style="min-width: 110px;">Reviewer</th>
-                        <th style="min-width: 110px;">Status Pendanaan</th>
-                        <th style="min-width: 140px;">Berkas Akhir</th>
-                        <th style="min-width: 100px;">Status Verifikasi</th>
-                        <th style="min-width: 110px; border-top-right-radius: 15px;">Aksi</th>
+                        <th style="width: 30px; border-top-left-radius: 15px;">No</th>
+                        <th class="text-start" style="min-width: 120px;">Judul & Pengusul</th>
+                        <th style="min-width: 80px;">Reviewer</th>
+                        <th style="min-width: 85px;">Status Pendanaan</th>
+                        <th style="min-width: 110px;">Berkas Akhir</th>
+                        <th style="min-width: 85px;">Status Verifikasi</th>
+                        <th style="min-width: 95px; border-top-right-radius: 15px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -430,7 +446,11 @@
                                  pola Monev): hanya bila status Menunggu
                                  Verifikasi dan berkas ada. --}}
                             @if(in_array(Auth::user()->role, ['lppm', 'admin', 'kepala_lppm'], true) && $p->file_laporan_akhir && ($p->status_laporan_akhir ?? null) === 'Menunggu Verifikasi')
-                                <div class="d-flex justify-content-center gap-2 mt-2">
+                                {{-- L3 (uji manual #21): tombol Verifikasi /
+                                     Revisi DITUMPUK vertikal — berdampingan
+                                     keduanya memaksa kolom Aksi ~200px dan
+                                     itulah yang mendorong tabel meluber. --}}
+                                <div class="d-flex flex-column align-items-center gap-2 mt-2">
                                     <form action="{{ route('laporan.akhir.verifikasi', $p->id) }}" method="POST">
                                         @csrf
                                         <input type="hidden" name="keputusan" value="terverifikasi">

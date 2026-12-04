@@ -1643,6 +1643,31 @@ body.sidebar-collapsed .sidebar-toggle {
     body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link {
         justify-content: flex-start !important;
     }
+/* L11 (uji manual #21) — drawer HP/tablet TIDAK BOLEH menciut.
+   Akar masalah: `body.sidebar-collapsed #mainNavbar { width: 75px
+   !important; }` (spesifisitas lebih tinggi) mengalahkan lebar
+   drawer 260px di media query ini, sehingga drawer yang sedang
+   terbuka menyusut jadi strip 75px (teks "E-" / "Hiba", label
+   "Dash…") sementara overlay tetap tampil dan hamburger tidak
+   memulihkan. Di bawah 991.98px lebar drawer DIPAKSA 260px dan
+   tombol toggle dikembalikan ke posisi normal di dalam brand —
+   state ciut apa pun yang tertinggal tidak lagi merusak tampilan
+   (JS di bawah juga menghapus state itu saat drawer dibuka). */
+@media (max-width: 991.98px) {
+    body.sidebar-collapsed #mainNavbar {
+        width: 260px !important;
+    }
+
+    body.sidebar-collapsed .sidebar-toggle {
+        position: static;
+        right: auto;
+        top: auto;
+        background: rgba(255,255,255,.12);
+        color: #fff;
+        border: none;
+        box-shadow: none;
+        z-index: auto;
+    }
 }
 
 </style>
@@ -2663,7 +2688,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!toggle) return;
 
+    // L11 (uji manual #21): di mode drawer (lebar CSS <= 991.98px,
+    // mis. jendela 1271px dengan scaling 150%) tombol ini BUKAN
+    // pengecil sidebar — sidebar sedang tampil sebagai drawer
+    // 260px; menciutkannya membuat strip 75px + overlay nyangkut.
+    // Jadi di mode drawer tombol ini menutup drawer (overlay ikut
+    // hilang) dan menghapus state ciut supaya hamburger berikutnya
+    // membuka drawer lebar penuh. Di desktop perilakunya tetap.
     toggle.addEventListener('click', function () {
+        if (window.matchMedia('(max-width: 991.98px)').matches) {
+            document.body.classList.remove('mobile-sidebar-open');
+            document.body.classList.remove('sidebar-collapsed');
+            return;
+        }
         document.body.classList.toggle('sidebar-collapsed');
     });
 });
@@ -2677,7 +2714,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!menuButton || !overlay) return;
 
+    // L11 (uji manual #21): drawer SELALU dibuka lebar penuh —
+    // hapus state ciut yang mungkin tertinggal (mis. diciutkan di
+    // desktop lalu jendela dikecilkan) sebelum membuka, supaya
+    // drawer tidak terbuka sebagai strip 75px.
     menuButton.addEventListener('click', function () {
+        if (!document.body.classList.contains('mobile-sidebar-open')) {
+            document.body.classList.remove('sidebar-collapsed');
+        }
         document.body.classList.toggle('mobile-sidebar-open');
     });
 

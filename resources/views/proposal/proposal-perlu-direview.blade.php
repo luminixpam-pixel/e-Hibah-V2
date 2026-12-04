@@ -15,10 +15,24 @@
         text-transform: none; /* ✅ dulu uppercase, sekarang normal */
         letter-spacing: 0.5px;
         color: #475569;
-        padding: 12px 15px !important;
+        /* L3 (uji manual #21): padding sel 15px -> 10px + min-width
+           dipangkas (total 850px -> 630px). Anggaran lama dihitung
+           terhadap lebar konten ~990px, padahal di jendela 1271px +
+           scaling 150% lebar CSS efektif ~847px dan kartu ini hanya
+           ~760px — itulah kenapa Tenggat dan Aksi keluar kartu. */
+        padding: 8px 10px !important;
         border-bottom: 2px solid #e2e8f0;
     }
-    .table td { vertical-align: middle; padding: 15px !important; }
+    .table td { vertical-align: middle; padding: 8px 10px !important; }
+
+    /* L3 (uji manual #21): kontrol form di dalam sel TIDAK BOLEH
+       memaksa lebar kolom lewat konten terpanjangnya (opsi <select>
+       yang panjang, segmen datetime-local) — kolom Reviewer sudah
+       dipatok 175px; tanpa ini tabel kembali meluber. Dropdown
+       select tetap menampilkan teks opsi utuh saat dibuka, dan
+       nilai yang dikirim tidak berubah. */
+    .reviewer-form select,
+    .reviewer-form input { min-width: 0; }
 
     /* Status Badges */
     .status-badge { padding: 4px 10px; border-radius: 50px; font-size: 10px; font-weight: 700; text-transform: none; } /* ✅ dulu uppercase, sekarang normal */
@@ -42,7 +56,7 @@
     .deadline-group label { font-size:11px; font-weight: 700; color:#64748b; margin-bottom: 3px; display: block; }
 
     /* Deadline Wrapper */
-    .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 120px; }
+    .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 95px; }
     .deadline-overdue { background-color: #fef2f2; border-color: #fee2e2; }
     .deadline-urgent { background-color: #fffbeb; border-color: #fef3c7; }
 </style>
@@ -105,12 +119,12 @@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th class="text-center" width="50">No</th>
-                        <th style="min-width: 200px;">{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
-                        <th style="min-width: 150px;">Detail Pengusul</th>
-                        <th style="min-width: 220px;">Judul & Dokumen</th>
-                        <th class="text-center" style="min-width: 120px;">Tenggat</th>
-                        <th class="text-center" width="110">Aksi</th>
+                        <th class="text-center" width="30">No</th>
+                        <th style="min-width: 175px;">{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
+                        <th style="min-width: 100px;">Detail Pengusul</th>
+                        <th style="min-width: 150px;">Judul & Dokumen</th>
+                        <th class="text-center" style="min-width: 95px;">Tenggat</th>
+                        <th class="text-center" width="85">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -387,11 +401,16 @@
                             {{-- COLUMN 3: JUDUL & FILE --}}
                             <td>
                                 <div class="fw-semibold text-dark mb-2" style="line-height: 1.4; font-size: 13px;">{{ $proposal->judul }}</div>
-                                <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;">
-                                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh Proposal
+                                {{-- L3 (uji manual #21): label dipersingkat
+                                     ("Unduh"/"Preview" — kolomnya "Judul &
+                                     Dokumen", arti tetap jelas; teks utuh
+                                     di title) supaya kedua tombol muat
+                                     sebaris di kolom 150px. --}}
+                                <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" title="Unduh Proposal">
+                                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Unduh
                                 </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" data-preview-url="{{ route('proposal.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="{{ $proposal->judul }}" data-download-url="{{ route('proposal.download', $proposal->id) }}">
-                                    <i class="bi bi-eye me-1"></i> Preview Proposal
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 11px;" title="Preview Proposal" data-preview-url="{{ route('proposal.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="{{ $proposal->judul }}" data-download-url="{{ route('proposal.download', $proposal->id) }}">
+                                    <i class="bi bi-eye me-1"></i> Preview
                                 </button>
                             </td>
 
