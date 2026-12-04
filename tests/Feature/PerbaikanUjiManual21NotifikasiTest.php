@@ -306,10 +306,12 @@ test('n21: tandai-satu-baca untuk id yang tidak ada mengembalikan 404, tamu dial
         'is_read' => false,
     ]);
 
+    // Tamu (belum login) dialihkan ke login — harus dicek SEBELUM actingAs,
+    // karena actingAs bertahan untuk semua request berikutnya dalam tes ini.
+    $this->post(route('notifications.markAsRead', $notif->id))->assertRedirect();
+
     $this->actingAs($user)->post(route('notifications.markAsRead', 999999))
         ->assertNotFound();
-
-    $this->post(route('notifications.markAsRead', $notif->id))->assertRedirect();
 });
 
 test('n21: Sudah dibaca semua tetap berfungsi setelah tandai-satu-baca', function () {
