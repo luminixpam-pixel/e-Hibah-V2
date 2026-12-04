@@ -1162,6 +1162,14 @@ function updateRabButtons() {
 
 document.getElementById('skema_id').addEventListener('change', updateSkemaInfo);
 document.getElementById('rab-wrap').addEventListener('input', hitungTotalRab);
+// Peringatan RAB basi (uji manual #22): peringatan sempat
+// menampilkan hitungan dari "total sementara Rp 9.640.000" (nilai
+// tengah-pengetikan) padahal total sudah Rp 10.000.000 — nilai
+// akhir masuk tanpa event input (pengisian terprogram memicu
+// change, bukan input). Hitung ulang juga pada change (nilai
+// ter-commit) dan focusout (fokus keluar dari kolom, sebelum
+// klik tombol kirim) supaya peringatan selalu memakai total
+// terakhir.
 
 /* Form memakai atribut novalidate (bug #4): validasi browser tidak
    lagi dipakai — validasi dan pesannya berasal dari server. */
