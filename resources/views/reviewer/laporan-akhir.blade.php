@@ -9,11 +9,11 @@
     .main-card {
         background: white;
         border-radius: 20px;
-        /* L3 (uji manual #21): padding 30px -> 20px — memberi
-           tabel ~20px ruang ekstra supaya muat tanpa scroll
-           horizontal di lebar CSS efektif ~847px (jendela 1271px,
-           scaling 150%). */
-        padding: 20px;
+        /* L3 (uji manual #22): padding 20px -> 16px — memberi
+           tabel ~8px ruang ekstra; bersama layout fixed di bawah,
+           total kolom 650px kini muat di ~664px konten kartu pada
+           lebar CSS efektif ~847px. */
+        padding: 16px;
         box-shadow: 0 10px 25px rgba(0,0,0,0.05);
         border: none;
     }
@@ -50,6 +50,18 @@
     .table-responsive .table {
         width: 100%;
     }
+
+    /* L3 (uji manual #22): table-layout: fixed + colgroup (pola
+       yang sama dengan /admin/skema yang LOLOS di #22) supaya
+       total lebar TERKUNCI 650px — layout otomatis sebelumnya
+       membiarkan badge nowrap "Menunggu Verifikasi" dan tumpukan
+       tombol Aksi (Verifikasi/Revisi/Hapus) memaksa kolomnya
+       melebar sampai Aksi terdorong keluar kartu, padahal jumlah
+       min-width <th> (605px) tampak muat. Anggaran 605px itu
+       tidak menghitung padding sel td 15px dan konten yang tidak
+       bisa melipat. Badge di tabel ini boleh melipat 2 baris. */
+    .table-laporan-akhir { table-layout: fixed; }
+    .table-laporan-akhir .badge { white-space: normal; }
     .table td .berkas-laporan {
         display: flex;
         flex-direction: column;
@@ -65,7 +77,9 @@
     }
 
     .table tbody td {
-        padding: 15px;
+        /* L3 (uji manual #22): padding 15px -> 8px 10px — tiap
+           kolom menghemat 10px ruang horizontal untuk kontennya. */
+        padding: 8px 10px;
         vertical-align: middle;
         font-size: 13px;
     }
@@ -319,22 +333,34 @@
         </div>
 
         <div class="table-responsive">
-            {{-- L3 (uji manual #21): table-padat + min-width dipangkas
-                 agresif (total 766px -> 605px). Anggaran lama dihitung
-                 terhadap lebar konten ~930px, padahal di jendela
-                 1271px + scaling 150% lebar CSS efektif ~847px dan
-                 kartu ini hanya ~700px — itulah kenapa Status
-                 Verifikasi terpotong dan Aksi tak terlihat. --}}
-            <table class="table table-hover align-middle table-padat">
+            {{-- L3 (uji manual #22): table-layout: fixed + colgroup
+                 (total 650px) menggantikan min-width per <th> —
+                 anggaran min-width 605px dari #21 ternyata tidak
+                 menghitung padding sel td 15px dan konten yang
+                 tidak bisa melipat (badge nowrap "Menunggu
+                 Verifikasi", tumpukan tombol Verifikasi/Revisi/
+                 Hapus), sehingga kolom Aksi tetap terdorong keluar
+                 kartu. Teks tombol UNDUH / PREVIEW LAPORAN AKHIR
+                 tetap utuh (diuji tes ub5d). --}}
+            <table class="table table-hover align-middle table-padat table-laporan-akhir">
+                <colgroup>
+                    <col style="width: 30px;">
+                    <col style="width: 130px;">
+                    <col style="width: 80px;">
+                    <col style="width: 80px;">
+                    <col style="width: 120px;">
+                    <col style="width: 85px;">
+                    <col style="width: 125px;">
+                </colgroup>
                 <thead>
                     <tr>
-                        <th style="width: 30px; border-top-left-radius: 15px;">No</th>
-                        <th class="text-start" style="min-width: 120px;">Judul & Pengusul</th>
-                        <th style="min-width: 80px;">Reviewer</th>
-                        <th style="min-width: 85px;">Status Pendanaan</th>
-                        <th style="min-width: 110px;">Berkas Akhir</th>
-                        <th style="min-width: 85px;">Status Verifikasi</th>
-                        <th style="min-width: 95px; border-top-right-radius: 15px;">Aksi</th>
+                        <th style="border-top-left-radius: 15px;">No</th>
+                        <th class="text-start">Judul &amp; Pengusul</th>
+                        <th>Reviewer</th>
+                        <th>Status Pendanaan</th>
+                        <th>Berkas Akhir</th>
+                        <th>Status Verifikasi</th>
+                        <th style="border-top-right-radius: 15px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>

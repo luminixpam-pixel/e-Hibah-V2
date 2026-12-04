@@ -25,6 +25,16 @@
     }
     .table td { vertical-align: middle; padding: 8px 10px !important; }
 
+    /* L3 (uji manual #22): table-layout: fixed + colgroup (pola
+       yang sama dengan /admin/skema yang LOLOS di #22) supaya
+       total lebar TERKUNCI 630px — anggaran min-width 630px dari
+       #21 ternyata masih bisa dilebarkan konten sel (segmen
+       datetime-local, deadline-wrapper 95px + padding sel),
+       sehingga kolom Aksi tetap terdorong keluar kartu. */
+    .table-perlu-direview { table-layout: fixed; }
+    .table-perlu-direview .reviewer-form select,
+    .table-perlu-direview .reviewer-form input { min-width: 0; width: 100%; }
+
     /* L3 (uji manual #21): kontrol form di dalam sel TIDAK BOLEH
        memaksa lebar kolom lewat konten terpanjangnya (opsi <select>
        yang panjang, segmen datetime-local) — kolom Reviewer sudah
@@ -56,7 +66,7 @@
     .deadline-group label { font-size:11px; font-weight: 700; color:#64748b; margin-bottom: 3px; display: block; }
 
     /* Deadline Wrapper */
-    .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 95px; }
+    .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 80px; }
     .deadline-overdue { background-color: #fef2f2; border-color: #fee2e2; }
     .deadline-urgent { background-color: #fffbeb; border-color: #fef3c7; }
 </style>
@@ -116,15 +126,23 @@
 
     <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 12px;">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover mb-0 table-perlu-direview">
+                <colgroup>
+                    <col style="width: 30px;">
+                    <col style="width: 170px;">
+                    <col style="width: 95px;">
+                    <col style="width: 150px;">
+                    <col style="width: 100px;">
+                    <col style="width: 85px;">
+                </colgroup>
                 <thead>
                     <tr>
-                        <th class="text-center" width="30">No</th>
-                        <th style="min-width: 175px;">{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
-                        <th style="min-width: 100px;">Detail Pengusul</th>
-                        <th style="min-width: 150px;">Judul & Dokumen</th>
-                        <th class="text-center" style="min-width: 95px;">Tenggat</th>
-                        <th class="text-center" width="85">Aksi</th>
+                        <th class="text-center">No</th>
+                        <th>{{ auth()->user()->role === 'admin' ? 'Reviewer' : 'Status Review' }}</th>
+                        <th>Detail Pengusul</th>
+                        <th>Judul &amp; Dokumen</th>
+                        <th class="text-center">Tenggat</th>
+                        <th class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
