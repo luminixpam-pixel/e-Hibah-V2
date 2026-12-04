@@ -1418,18 +1418,10 @@ body.sidebar-collapsed .sidebar-toggle {
         --sidebar-width: 75px;
     }
 
-    /* L11 (uji manual #22): TIGA aturan sidebar di blok ini
-       DIHAPUS — lebar #mainNavbar 75px, label display:none, dan
-       .main-nav-link rata-tengah. Blok ini mendahului blok drawer
-       di bawah, dan ketiganya bertentangan dengan rezim drawer
-       (sidebar 260px, off-canvas via translateX(-100%)): lebar
-       75px + label tersembunyi adalah persis tampilan "strip ikon
-       sempit" yang muncul saat halaman dimuat, dan aturan-aturan
-       itu hanya ditambal oleh override !important di blok-blok
-       sesudahnya. Di bawah 991.98px SATU-SATUNYA rezim sidebar
-       yang berlaku kini adalah drawer; aturan #topHeader /
-       #mainContent di bawah tetap dibiarkan (ditindih blok drawer
-       juga, tidak merusak apa-apa). */
+    #mainNavbar {
+        width: 75px !important;
+    }
+
     #topHeader {
         margin-left: 75px !important;
         width: calc(100% - 75px) !important;
@@ -1442,6 +1434,21 @@ body.sidebar-collapsed .sidebar-toggle {
         width: calc(100% - 115px) !important;
         padding: 20px !important;
         min-width: 0;
+    }
+
+    #mainNavbar .sidebar-brand-title,
+    #mainNavbar .sidebar-label,
+    #mainNavbar .main-nav-link span,
+    #mainNavbar .sidebar-submenu,
+    #mainNavbar .dropdown-toggle::after {
+        display: none !important;
+    }
+
+    #mainNavbar .main-nav-link {
+        justify-content: center !important;
+        padding: 12px 0 !important;
+        margin: 5px 10px !important;
+        width: calc(100% - 20px) !important;
     }
 }
 
@@ -1636,7 +1643,6 @@ body.sidebar-collapsed .sidebar-toggle {
     body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link {
         justify-content: flex-start !important;
     }
-}
 /* L11 (uji manual #21) — drawer HP/tablet TIDAK BOLEH menciut.
    Akar masalah: `body.sidebar-collapsed #mainNavbar { width: 75px
    !important; }` (spesifisitas lebih tinggi) mengalahkan lebar
@@ -2512,7 +2518,12 @@ document.addEventListener("DOMContentLoaded",()=>{
             lastUnreadFromList = (data || []).filter(n => !n.is_read).length;
             setBadge(lastUnreadFromList);
 
+            // Lonceng reviewer mati total (uji manual #22): satu item
+            // rusak tidak boleh mematikan seluruh daftar — tiap item
+            // dirender di try/catch sendiri; item yang gagal dilewati
+            // dan sisanya tetap tampil.
             data.forEach(notif => {
+                try {
                 // M5 (uji manual #20): sebelumnya item selalu <div>
                 // tanpa tautan apa pun, jadi notifikasi tidak bisa
                 // dibuka. Bila notifikasi menyimpan proposal_id,
@@ -2547,6 +2558,9 @@ document.addEventListener("DOMContentLoaded",()=>{
                 }
 
                 notifList.appendChild(item);
+                } catch (err) {
+                    console.warn('[ehibah-notif] item notifikasi dilewati:', err);
+                }
             });
 
             updateNotifCount();
@@ -2597,16 +2611,41 @@ document.addEventListener("DOMContentLoaded",()=>{
     // (LPPM/reviewer diklik 2x, admin/pengaju 1x). Penutup popup
     // tetap: klik di luar kotak, tombol Escape, dan "Sudah dibaca
     // semua" (tidak menutup — perilaku lama dipertahankan).
-    if(notifBell) notifBell.addEventListener("click", async (e) => {
-        e.preventDefault();
+    // Lonceng reviewer mati total (uji manual #22): panel tidak
+    // pernah terbuka untuk akun reviewer (7+ percobaan) sementara
+    // akun lain normal. Dari kode, popup dibuka lewat display:block
+    // SEBELUM fetch — jadi kegagalan fetch/render tidak bisa
+    // menjelaskan panel yang tidak pernah muncul; yang tersisa
+    // adalah handler yang tidak terpasang / klik yang tidak sampai.
+    // Sebagai pengaman kedua, logika buka popup ditaruh di
+    // openNotifPopup() dan dipanggil dari handler langsung PADA
+    // lonceng maupun dari delegasi di document (klik pada lonceng
+    // yang lolos dari handler langsung tetap membuka popup).
+    const openNotifPopup = async () => {
+        if (!notifPopup) return;
         if (notifPopup.style.display === "block") {
             positionNotifBox();
             return;
         }
-        notifPopup.style.display="block";
+        notifPopup.style.display = "block";
         positionNotifBox();
         await loadNotifications();
         requestAnimationFrame(() => positionNotifBox());
+    };
+
+    if(notifBell) notifBell.addEventListener("click", async (e) => {
+        e.preventDefault();
+        await openNotifPopup();
+    });
+
+    // Jalur kedua: klik pada lonceng yang tidak ditangkap handler
+    // langsung tetap membuka popup. Bila popup sudah terbuka oleh
+    // handler langsung, openNotifPopup() hanya memosisikan ulang
+    // (dan penutup popup di bawah tetap mengabaikan klik di lonceng).
+    document.addEventListener("click", function (e) {
+        if (!e.target || !e.target.closest || !e.target.closest("#notifBell")) return;
+        if (notifPopup && notifPopup.style.display === "block") return;
+        openNotifPopup();
     });
 
     // Overlay dibuat tembus klik (pointer-events: none), jadi popup
@@ -2707,15 +2746,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const overlay = document.getElementById('mobileSidebarOverlay');
 
     if (!menuButton || !overlay) return;
-
-    // L11 (uji manual #22): pengaman saat muat — di mode drawer
-    // state ciut tidak punya arti (drawer lebarnya selalu 260px)
-    // dan bila entah bagaimana tertinggal, halaman terbuka sebagai
-    // strip sempit. Hapus di awal supaya keadaan awal selalu
-    // bersih; hamburger di bawah juga menghapusnya tiap membuka.
-    if (window.matchMedia('(max-width: 991.98px)').matches) {
-        document.body.classList.remove('sidebar-collapsed');
-    }
 
     // L11 (uji manual #21): drawer SELALU dibuka lebar penuh —
     // hapus state ciut yang mungkin tertinggal (mis. diciutkan di
