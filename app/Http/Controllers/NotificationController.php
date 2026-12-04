@@ -253,7 +253,9 @@ class NotificationController extends Controller
             }
 
             // trigger warning berdasarkan H-3/H-2/H-1 (stabil pakai startOfDay WIB)
-            $daysLeft = $now->copy()->startOfDay()->diffInDays($deadline->copy()->startOfDay(), false);
+            // Cast (int) wajib: Carbon 3 mengembalikan float dari diffInDays() (2.0 untuk H-2),
+            // sedangkan in_array strict di bawah membandingkan tipe — tanpa cast, 2.0 === 2 false.
+            $daysLeft = (int) $now->copy()->startOfDay()->diffInDays($deadline->copy()->startOfDay(), false);
 
             if (! in_array($daysLeft, [3, 2, 1], true)) {
                 if ($existingWarning) {
