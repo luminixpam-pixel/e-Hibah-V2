@@ -1418,10 +1418,12 @@ body.sidebar-collapsed .sidebar-toggle {
         --sidebar-width: 75px;
     }
 
-    #mainNavbar {
-        width: 75px !important;
-    }
-
+    /* L11 (uji manual #22): aturan #mainNavbar 75px + sembunyikan
+       label + pusatkan tautan DIHAPUS dari blok ini — ketiganya
+       bertentangan dengan drawer 260px di bawah (SIDEBAR DRAWER)
+       dan membuat sidebar tampil sebagai strip ikon sempit.
+       Lebar ciut desktop 75px tetap diatur aturan
+       body.sidebar-collapsed di atas. */
     #topHeader {
         margin-left: 75px !important;
         width: calc(100% - 75px) !important;
@@ -1434,21 +1436,6 @@ body.sidebar-collapsed .sidebar-toggle {
         width: calc(100% - 115px) !important;
         padding: 20px !important;
         min-width: 0;
-    }
-
-    #mainNavbar .sidebar-brand-title,
-    #mainNavbar .sidebar-label,
-    #mainNavbar .main-nav-link span,
-    #mainNavbar .sidebar-submenu,
-    #mainNavbar .dropdown-toggle::after {
-        display: none !important;
-    }
-
-    #mainNavbar .main-nav-link {
-        justify-content: center !important;
-        padding: 12px 0 !important;
-        margin: 5px 10px !important;
-        width: calc(100% - 20px) !important;
     }
 }
 
@@ -1669,6 +1656,10 @@ body.sidebar-collapsed .sidebar-toggle {
         z-index: auto;
     }
 }
+
+} /* L11 (uji manual #22): penutup @media PAKSA TAMPILKAN TEKS
+     yang hilang — tanpanya blok @media itu tidak pernah
+     tertutup (kedalaman kurawal 1 sampai </style>). */
 
 </style>
 
@@ -2746,6 +2737,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const overlay = document.getElementById('mobileSidebarOverlay');
 
     if (!menuButton || !overlay) return;
+
+    // L11 (uji manual #22): penjaga saat muat — bila halaman
+    // dibuka langsung dalam mode drawer (lebar CSS <= 991.98px),
+    // hapus state ciut yang mungkin tertinggal supaya sidebar
+    // tidak tampil sebagai strip 75px sejak awal; hamburger
+    // berikutnya membuka drawer lebar penuh.
+    if (window.matchMedia('(max-width: 991.98px)').matches) {
+        document.body.classList.remove('sidebar-collapsed');
+    }
 
     // L11 (uji manual #21): drawer SELALU dibuka lebar penuh —
     // hapus state ciut yang mungkin tertinggal (mis. diciutkan di
