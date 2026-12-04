@@ -1162,6 +1162,8 @@ function updateRabButtons() {
 
 document.getElementById('skema_id').addEventListener('change', updateSkemaInfo);
 document.getElementById('rab-wrap').addEventListener('input', hitungTotalRab);
+document.getElementById('rab-wrap').addEventListener('change', hitungTotalRab);
+document.getElementById('rab-wrap').addEventListener('focusout', hitungTotalRab);
 // Peringatan RAB basi (uji manual #22): peringatan sempat
 // menampilkan hitungan dari "total sementara Rp 9.640.000" (nilai
 // tengah-pengetikan) padahal total sudah Rp 10.000.000 — nilai
