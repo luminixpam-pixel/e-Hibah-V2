@@ -29,9 +29,13 @@
             {{-- Defect D7b (uji regresi 29 Nov 2026) + F10 (uji manual 29 Nov 2026):
                  kartu "Total Tugas" kini menghitung HANYA tugas aktif
                  ('Sedang Direview') — sama dengan daftar "Tugas Review Saya"
-                 di dashboard ini — jadi kartu menaut ke sini. Tugas yang
+                 di dashboard ini. Tautan ke dashboard sendiri (uji manual
+                 #22) adalah tautan mati — klik tidak bernavigasi ke mana
+                 pun — jadi kartu kini menaut ke daftar tugasnya
+                 (/proposal-perlu-direview), sama seperti kartu "Menunggu"
+                 dan tautan "Lihat semua" di daftar tugas. Tugas yang
                  sudah selesai dihitung kartu "Selesai". --}}
-            <a href="{{ route('dashboard.reviewer') }}" class="review-stat-card stat-total">
+            <a href="{{ route('monitoring.proposalPerluDireview') }}" class="review-stat-card stat-total">
                 <div class="stat-icon">
                     <i class="bi bi-clipboard-check"></i>
                 </div>

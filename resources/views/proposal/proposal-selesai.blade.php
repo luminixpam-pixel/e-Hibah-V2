@@ -261,9 +261,18 @@
                                          Selalu tampil (form-control biasa, responsif)
                                          agar admin bisa menuliskannya sebelum memilih
                                          keputusan; wajib hanya bila Direvisi. --}}
+                                    {{-- old() TIDAK dipakai di sini (uji manual #22):
+                                         old('catatan_revisi') bersifat global —
+                                         setelah satu submit keputusan gagal
+                                         validasi, SEMUA baris menampilkan nilai
+                                         lama yang sama, sehingga satu nilai
+                                         nyasar ("e") mengotori seluruh kotak
+                                         catatan. Tampilkan hanya nilai
+                                         tersimpan proposal ini; catatan yang
+                                         gagal terkirim diketik ulang. --}}
                                     <textarea name="catatan_revisi" rows="2" aria-label="Catatan revisi"
                                             class="form-control form-control-sm mt-2"
-                                            placeholder="Catatan revisi — wajib bila keputusan Direvisi">{{ old('catatan_revisi', $proposal->catatan_revisi) }}</textarea>
+                                            placeholder="Catatan revisi — wajib bila keputusan Direvisi">{{ $proposal->catatan_revisi }}</textarea>
                                     <div class="catatan-revisi-hint small text-danger d-none mt-1">Isi dulu catatan revisinya sebelum menyimpan keputusan Direvisi.</div>
                                 </form>
                             @else
@@ -330,6 +339,14 @@
             var label = select.options[select.selectedIndex]
                 ? select.options[select.selectedIndex].textContent.trim()
                 : pilihan;
+            // Nilai kosong ("-- Pilih --") bukan keputusan: jangan buka
+            // modal dan jangan submit. Submit kosong hanya menghasilkan
+            // error validasi ("The status pendanaan field is required.")
+            // dan old() catatannya mengotori semua baris (uji manual #22).
+            if (!pilihan) {
+                select.value = select.dataset.nilaiSebelumnya || '';
+                return;
+            }
             // Catatan revisi wajib bila Direvisi (temuan uji manual
             // #18): jangan buka modal konfirmasi dulu — arahkan admin
             // mengisi catatannya, lalu kembalikan pilihan semula.

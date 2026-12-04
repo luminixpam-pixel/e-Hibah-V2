@@ -632,8 +632,8 @@
                 <div class="proposal-form-number">04</div>
 
                 <div>
-                    <h4>Dokumen Proposal</h4>
-                    <p>Unggah file proposal yang akan diajukan.</p>
+                    <h4>Dokumen Proposal <span class="required-mark">*</span></h4>
+                    <p>Unggah file proposal yang akan diajukan. Wajib diisi saat mengajukan (boleh kosong bila Simpan Draft).</p>
                 </div>
             </div>
 
@@ -683,6 +683,14 @@
                         </div>
                         <input type="hidden" name="file_tersimpan" value="{{ $fileTersimpan }}">
                     @endif
+
+                    {{-- Pesan error di field-nya langsung (uji manual #22):
+                         sebelumnya kegagalan validasi file hanya tampil di
+                         ringkasan atas halaman, sehingga pengaju tidak
+                         melihat kenapa submit gagal di bagian ini. --}}
+                    @error('file')
+                        <div class="invalid-feedback d-block mt-2">{{ $message }}</div>
+                    @enderror
 
                     <div class="proposal-upload-requirements">
                         <div>
