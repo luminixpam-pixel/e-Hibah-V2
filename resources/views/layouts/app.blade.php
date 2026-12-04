@@ -1412,8 +1412,13 @@ body.sidebar-collapsed .sidebar-toggle {
 }
 
 
-/* RESPONSIVE E-HIBAH - TAMBAHAN SAJA */
-@media (max-width: 991.98px) {
+/* RESPONSIVE E-HIBAH - TAMBAHAN SAJA
+   L11 (4 Des 2026): breakpoint blok ini 991.98px -> 767.98px.
+   Aturan di sini (sidebar 75px, margin konten 95px) mengasumsikan
+   sidebar strip — di rentang 768-991.98px sidebar kini docked
+   220px (jendela user ~1271px dengan scaling Windows >=150%
+   memberi lebar CSS ~847px, sebelumnya jatuh ke mode drawer). */
+@media (max-width: 767.98px) {
     body {
         --sidebar-width: 75px;
     }
@@ -1477,13 +1482,21 @@ body.sidebar-collapsed .sidebar-toggle {
 }
 
 
-/* SIDEBAR DRAWER UNTUK TABLET DAN HP */
+/* SIDEBAR DRAWER UNTUK TABLET DAN HP
+   L11 (4 Des 2026): breakpoint drawer 991.98px -> 767.98px.
+   Jendela laptop user ~1271px dengan scaling Windows >=150%
+   memberi lebar CSS ~847px — di bawah 991.98px lama sehingga
+   sidebar selalu tersembunyi (hanya hamburger) meski sudah
+   Ctrl+0 + reload (Ctrl+0 hanya mereset zoom Chrome, bukan
+   scaling Windows). Di rentang 768-991.98px sidebar kini
+   docked 220px (aturan :root --sidebar-width: 220px + blok
+   991.98px di atas); drawer hanya berlaku di bawah 767.98px. */
 #mobileMenuToggle,
 #mobileSidebarOverlay {
     display: none;
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 767.98px) {
     #mainNavbar {
         position: fixed !important;
         top: 0;
@@ -1580,8 +1593,9 @@ body.sidebar-collapsed .sidebar-toggle {
 }
 
 
-/* PERBAIKAN: TAMPILKAN NAMA MENU SAAT DRAWER HP TERBUKA */
-@media (max-width: 991.98px) {
+/* PERBAIKAN: TAMPILKAN NAMA MENU SAAT DRAWER HP TERBUKA
+   L11 (4 Des 2026): breakpoint mengikuti drawer -> 767.98px. */
+@media (max-width: 767.98px) {
     body.mobile-sidebar-open #mainNavbar .sidebar-brand-title,
     body.mobile-sidebar-open #mainNavbar .sidebar-label,
     body.mobile-sidebar-open #mainNavbar .main-nav-link span {
@@ -1609,8 +1623,9 @@ body.sidebar-collapsed .sidebar-toggle {
     }
 }
 
-/* PAKSA TAMPILKAN TEKS MENU SAAT DRAWER HP TERBUKA */
-@media (max-width: 991.98px) {
+/* PAKSA TAMPILKAN TEKS MENU SAAT DRAWER HP TERBUKA
+   L11 (4 Des 2026): breakpoint mengikuti drawer -> 767.98px. */
+@media (max-width: 767.98px) {
     body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .sidebar-brand-title,
     body.mobile-sidebar-open.sidebar-collapsed #mainNavbar .main-nav-link span {
         display: inline !important;
@@ -1636,11 +1651,11 @@ body.sidebar-collapsed .sidebar-toggle {
    drawer 260px di media query ini, sehingga drawer yang sedang
    terbuka menyusut jadi strip 75px (teks "E-" / "Hiba", label
    "Dash…") sementara overlay tetap tampil dan hamburger tidak
-   memulihkan. Di bawah 991.98px lebar drawer DIPAKSA 260px dan
+   memulihkan. Di bawah 767.98px lebar drawer DIPAKSA 260px dan
    tombol toggle dikembalikan ke posisi normal di dalam brand —
    state ciut apa pun yang tertinggal tidak lagi merusak tampilan
    (JS di bawah juga menghapus state itu saat drawer dibuka). */
-@media (max-width: 991.98px) {
+@media (max-width: 767.98px) {
     body.sidebar-collapsed #mainNavbar {
         width: 260px !important;
     }
@@ -2712,7 +2727,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!toggle) return;
 
-    // L11 (uji manual #21): di mode drawer (lebar CSS <= 991.98px,
+    // L11 (uji manual #21): di mode drawer (lebar CSS <= 767.98px,
     // mis. jendela 1271px dengan scaling 150%) tombol ini BUKAN
     // pengecil sidebar — sidebar sedang tampil sebagai drawer
     // 260px; menciutkannya membuat strip 75px + overlay nyangkut.
@@ -2720,7 +2735,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // hilang) dan menghapus state ciut supaya hamburger berikutnya
     // membuka drawer lebar penuh. Di desktop perilakunya tetap.
     toggle.addEventListener('click', function () {
-        if (window.matchMedia('(max-width: 991.98px)').matches) {
+        if (window.matchMedia('(max-width: 767.98px)').matches) {
             document.body.classList.remove('mobile-sidebar-open');
             document.body.classList.remove('sidebar-collapsed');
             return;
@@ -2739,11 +2754,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!menuButton || !overlay) return;
 
     // L11 (uji manual #22): penjaga saat muat — bila halaman
-    // dibuka langsung dalam mode drawer (lebar CSS <= 991.98px),
+    // dibuka langsung dalam mode drawer (lebar CSS <= 767.98px),
     // hapus state ciut yang mungkin tertinggal supaya sidebar
     // tidak tampil sebagai strip 75px sejak awal; hamburger
     // berikutnya membuka drawer lebar penuh.
-    if (window.matchMedia('(max-width: 991.98px)').matches) {
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
         document.body.classList.remove('sidebar-collapsed');
     }
 
