@@ -129,10 +129,17 @@ class Skema extends Model
      * Label tampil sebuah blok syarat untuk form admin (mis. "Mitra",
      * "RAB", "Jadwal 2027"). Diambil dari baris pertama bila
      * berbentuk "Label:" atau "Label: isi"; null bila blok tidak
-     * berlabel (paragraf polos atau daftar tanpa label).
+     * berlabel (paragraf polos atau daftar tanpa label). Blok null
+     * atau kosong (mis. form tambah skema di-render ulang setelah
+     * validasi duplikat gagal dengan satu blok kosong — temuan B2
+     * uji manual #22 Fase B) mengembalikan null, bukan TypeError.
      */
-    public static function labelBlokSyarat(string $blok): ?string
+    public static function labelBlokSyarat(?string $blok): ?string
     {
+        if ($blok === null || trim($blok) === '') {
+            return null;
+        }
+
         $baris = trim(strtok(trim($blok), "\n"));
 
         if (preg_match('/^([^:]{1,40}):(\s|$)/u', $baris, $cocok) === 1) {
