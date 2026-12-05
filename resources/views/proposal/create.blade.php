@@ -174,6 +174,21 @@
                                     {{ $f->nama_fakultas }}
                                 </option>
                             @endforeach
+
+                            {{-- S2 - Administrasi Rumah Sakit (MARS, uji manual
+                                 #22 Fase B): prodi di bawah Sekolah
+                                 Pascasarjana (terkonfirmasi LPPM 29 Nov 2026).
+                                 Nilainya nama prodi, bukan id — controller
+                                 memetakannya ke id SPS lewat
+                                 Fakultas::idForPenempatan() sebelum validasi. --}}
+                            @if($list_fakultas->firstWhere('nama_fakultas', 'Sekolah Pascasarjana'))
+                                <optgroup label="Sekolah Pascasarjana — Program Studi">
+                                    <option value="S2 - Administrasi Rumah Sakit"
+                                        {{ old('fakultas_prodi') === 'S2 - Administrasi Rumah Sakit' ? 'selected' : '' }}>
+                                        S2 - Administrasi Rumah Sakit
+                                    </option>
+                                </optgroup>
+                            @endif
                         </select>
                     </div>
                 </div>

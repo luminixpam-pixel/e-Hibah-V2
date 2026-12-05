@@ -1190,6 +1190,16 @@ class ProposalController extends Controller
         $aturanPkmDraft = $isPkm ? $this->aturanFieldPkm(false, false) : [];
         $aturanPkmSubmit = $isPkm ? $this->aturanFieldPkm(true, $wajibSuratMitra) : [];
 
+        // MARS (uji manual #22 Fase B): opsi "S2 - Administrasi Rumah
+        // Sakit" di form mengirim nama prodi, bukan id fakultas —
+        // petakan ke id Sekolah Pascasarjana lewat
+        // Fakultas::idForPenempatan() sebelum validasi (exists:
+        // fakultas,id). Bila SPS belum ada di DB, hasilnya null dan
+        // validasi menolak dengan pesan fakultas tidak valid.
+        if ($request->input('fakultas_prodi') === 'S2 - Administrasi Rumah Sakit') {
+            $request->merge(['fakultas_prodi' => Fakultas::idForPenempatan('S2 - Administrasi Rumah Sakit')]);
+        }
+
         try {
             if ($isDraft) {
                 $request->validate(array_merge([
@@ -1503,6 +1513,13 @@ class ProposalController extends Controller
         $skemaDipilih = $request->filled('skema_id') ? Skema::find($request->skema_id) : $proposal->skema;
         $isPkm = $skemaDipilih?->kategori === 'PkM';
         $aturanPkm = $isPkm ? $this->aturanFieldPkm($kirim, false) : [];
+
+        // MARS (uji manual #22 Fase B): lihat store() — petakan nama
+        // prodi "S2 - Administrasi Rumah Sakit" ke id Sekolah
+        // Pascasarjana sebelum validasi.
+        if ($request->input('fakultas_prodi') === 'S2 - Administrasi Rumah Sakit') {
+            $request->merge(['fakultas_prodi' => Fakultas::idForPenempatan('S2 - Administrasi Rumah Sakit')]);
+        }
 
         // Validasi: draft boleh dilengkapi bertahap; pengiriman dan revisi harus lengkap.
         // Nama komponen RAB bebas diketik (bucket fallback, temuan B5) —
