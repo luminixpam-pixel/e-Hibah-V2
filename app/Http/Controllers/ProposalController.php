@@ -208,7 +208,6 @@ class ProposalController extends Controller
             'rab.*.nama_komponen.required' => 'Nama komponen RAB wajib diisi.',
             'rab.*.nama_komponen.string' => 'Nama komponen RAB harus berupa teks.',
             'rab.*.nama_komponen.max' => 'Nama komponen RAB maksimal 255 karakter.',
-            'rab.*.nama_komponen.in' => 'Nama komponen RAB tidak ada dalam daftar yang diizinkan.',
             'rab.*.jumlah.required' => 'Jumlah RAB wajib diisi.',
             'rab.*.jumlah.numeric' => 'Jumlah RAB harus berupa angka.',
             'rab.*.jumlah.min' => 'Jumlah RAB tidak boleh kurang dari 0.',
@@ -1171,11 +1170,14 @@ class ProposalController extends Controller
         $this->normalisasiJumlahRab($request);
 
         // 3. Validasi form (draft boleh dilengkapi bertahap, submit harus lengkap).
-        // Nama komponen RAB harus ada di daftar bawaan + kustom (settings
-        // key 'rab_komponen_kustom'); bila key belum ada, daftar kustom kosong.
+        // Nama komponen RAB bebas diketik: yang tidak ada di daftar
+        // bawaan + kustom masuk bucket fallback (Penelitian untuk track
+        // penelitian, Lainnya untuk PkM) — temuan B5 uji #22 Fase B.
+        // Sebelumnya ada Rule::in() di sini yang menolak komponen tak
+        // dikenal di server, padahal form dan JS menghitungnya tanpa
+        // peringatan dan catatan form menjanjikan hal yang sama.
         // Bila berkas sudah tersimpan dari percobaan sebelumnya
         // (`file_tersimpan`), unggahan baru tidak wajib diulang (bug #5).
-        $komponenRab = Setting::daftarKomponenRab();
         $fileSudahTersimpan = $this->fileTersimpanSebelumnya($request);
 
         // Skema sudah diketahui sebelum validasi agar aturan field PkM
@@ -1198,7 +1200,7 @@ class ProposalController extends Controller
                     'file' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
                     'anggota' => 'nullable|array',
                     'rab' => 'nullable|array',
-                    'rab.*.nama_komponen' => ['nullable', 'string', 'max:255', Rule::in($komponenRab)],
+                    'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
                     'rab.*.jumlah' => 'nullable|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
                 ], $aturanPkmDraft), $this->pesanValidasiPengajuan());
@@ -1211,7 +1213,7 @@ class ProposalController extends Controller
                     'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|max:102400', // Maks 100 MB
                     'anggota' => 'nullable|array',
                     'rab' => 'required|array|min:1',
-                    'rab.*.nama_komponen' => ['required', 'string', 'max:255', Rule::in($komponenRab)],
+                    'rab.*.nama_komponen' => ['required', 'string', 'max:255'],
                     'rab.*.jumlah' => 'required|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
                 ], $aturanPkmSubmit), $this->pesanValidasiPengajuan());
@@ -1503,8 +1505,8 @@ class ProposalController extends Controller
         $aturanPkm = $isPkm ? $this->aturanFieldPkm($kirim, false) : [];
 
         // Validasi: draft boleh dilengkapi bertahap; pengiriman dan revisi harus lengkap.
-        // Nama komponen RAB harus ada di daftar bawaan + kustom (settings
-        // key 'rab_komponen_kustom'); bila key belum ada, daftar kustom kosong.
+        // Nama komponen RAB bebas diketik (bucket fallback, temuan B5) —
+        // lihat komentar yang sama di store().
         try {
             $request->validate(array_merge([
                 'judul' => 'required|string|max:255',
@@ -1514,7 +1516,7 @@ class ProposalController extends Controller
                 'file' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
                 'anggota' => 'nullable|array',
                 'rab' => 'nullable|array',
-                'rab.*.nama_komponen' => ['nullable', 'string', 'max:255', Rule::in(Setting::daftarKomponenRab())],
+                'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
                 'rab.*.jumlah' => 'nullable|numeric|min:0',
                 'rab.*.keterangan' => 'nullable|string|max:500',
             ], $aturanPkm), $this->pesanValidasiPengajuan());
