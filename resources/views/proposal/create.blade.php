@@ -738,6 +738,23 @@
 function tambahAnggota() {
     var wrap = document.getElementById('anggota-wrap');
 
+    /* Batas ukuran tim (temuan B1 uji #22 Fase B): cegah tambah baris
+       anggota bila tim sudah di batas — hitung baris yang terisi nama,
+       bukan semua baris (baris kosong belum dihitung anggota). Server
+       tetap menegakkan batas yang sama saat simpan. */
+    var infoSkema = skemaTerpilih();
+    if (infoSkema && infoSkema.maksTim) {
+        var terisi = Array.from(wrap.querySelectorAll('.anggota-input'))
+            .filter(function (input) { return input.value.trim() !== ''; }).length;
+        if (1 + terisi >= infoSkema.maksTim) {
+            var pesanBatas = infoSkema.maksTim === 1
+                ? 'Skema Khusus hanya boleh diajukan oleh 1 orang (ketua saja, tanpa anggota).'
+                : 'Skema ' + infoSkema.kategori + ' maksimal ' + infoSkema.maksTim + ' orang per tim (ketua + anggota).';
+            if (window.ehibahToast) { window.ehibahToast(pesanBatas, 'warning'); } else { alert(pesanBatas); }
+            return;
+        }
+    }
+
     var n = wrap.querySelectorAll('.anggota-input').length + 1;
 
     var row = document.createElement('div');

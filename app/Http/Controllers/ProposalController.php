@@ -719,8 +719,10 @@ class ProposalController extends Controller
      * ketua, tanpa anggota). Pembinaan belum ditetapkan LPPM sehingga
      * tidak dibatasi (maksUkuranTim() null).
      *
-     * Hanya dipanggil saat submit/kirim pengajuan, bukan saat simpan
-     * draft — selaras dengan validasi plafon.
+     * Dipanggil juga saat simpan draft (temuan B1 uji #22 Fase B):
+     * draf yang melewati batas tidak bisa tersimpan sampai jumlah
+     * anggota dikurangi. Draf lama yang sudah melewati batas tidak
+     * diubah diam-diam — penegakan berlaku saat simpan berikutnya.
      *
      * @param  int  $jumlahAnggota  jumlah nama anggota yang diselesaikan (resolveAnggota)
      */
@@ -1239,19 +1241,24 @@ class ProposalController extends Controller
         $anggotaResolved = $this->resolveAnggota($anggotaInput, $user->id);
         $memberUserIds = array_values(array_filter(array_column($anggotaResolved, 'user_id')));
 
-        // 5. Cek kuota per skema + blacklist anggota + batas ukuran tim
-        // (hanya saat submit). Gagal di sini tetap membawa berkas yang
-        // sudah tersimpan (bug #5/#6). Gate track periode + batas
-        // 2 usulan PkM (Tier 2, Tugas C) juga hanya saat submit.
+        // 5. Batas ukuran tim (temuan B1 uji #22 Fase B): ditegakkan juga
+        // saat simpan draft, bukan hanya saat submit — draf yang sudah
+        // tersimpan dan melewati batas gagal simpan sampai anggota
+        // dikurangi (anggota lama tidak dihapus diam-diam). Gagal di
+        // sini tetap membawa berkas yang sudah tersimpan (bug #5/#6).
+        if ($skema && ($error = $this->cekBatasTim($skema, count($anggotaResolved)))) {
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
+        }
+
+        // Cek kuota per skema + blacklist anggota (hanya saat submit).
+        // Gate track periode + batas 2 usulan PkM (Tier 2, Tugas C)
+        // juga hanya saat submit.
         if (! $isDraft && $skema) {
             if ($error = $this->cekTrackPeriode($skema, $periodeAktif)) {
                 return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
             }
             $error = $this->checkPengajuan($user, $skema, $memberUserIds);
             if ($error) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
-            }
-            if ($error = $this->cekBatasTim($skema, count($anggotaResolved))) {
                 return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
             }
             if ($isPkm && ($error = $this->cekBatasUsulanPkm($user, $memberUserIds, $periodeAktif))) {
@@ -1536,6 +1543,13 @@ class ProposalController extends Controller
         $anggotaResolved = $this->resolveAnggota($anggotaInput, (int) $proposal->user_id);
         $memberUserIds = array_values(array_filter(array_column($anggotaResolved, 'user_id')));
 
+        // Batas ukuran tim (temuan B1 uji #22 Fase B): ditegakkan juga
+        // saat simpan draft — lihat store(). Draf lama yang sudah
+        // melewati batas gagal simpan sampai anggota dikurangi.
+        if ($skema && ($error = $this->cekBatasTim($skema, count($anggotaResolved)))) {
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
+        }
+
         // Saat draft dikirim: berlaku semua aturan pengajuan.
         // Gagal di sini tetap membawa berkas yang sudah tersimpan (bug #5/#6).
         if ($kirim) {
@@ -1571,9 +1585,6 @@ class ProposalController extends Controller
             // Proposal yang dikirim ulang tidak dihitung sebagai keikutsertaan baru.
             $error = $this->checkPengajuan($user, $skema, $memberUserIds, (int) $proposal->id);
             if ($error) {
-                return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
-            }
-            if ($error = $this->cekBatasTim($skema, count($anggotaResolved))) {
                 return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
             }
             if ($isPkm && ($error = $this->cekBatasUsulanPkm($user, $memberUserIds, $this->activePeriod(), (int) $proposal->id))) {

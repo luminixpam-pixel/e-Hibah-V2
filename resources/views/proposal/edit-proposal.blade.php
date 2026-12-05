@@ -777,16 +777,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     rabContainer.addEventListener('input', hitungTotalRab);
-    // Peringatan RAB basi (uji manual #22): peringatan sempat
-    // menampilkan hitungan dari "total sementara Rp 9.640.000" (nilai
-    // tengah-pengetikan) padahal total sudah Rp 10.000.000 — nilai
-    // akhir masuk tanpa event input (pengisian terprogram memicu
-    // change, bukan input). Hitung ulang juga pada change (nilai
-    // ter-commit) dan focusout (fokus keluar dari kolom, sebelum
-    // klik tombol kirim) supaya peringatan selalu memakai total
-    // terakhir.
-    rabContainer.addEventListener('change', hitungTotalRab);
-    rabContainer.addEventListener('focusout', hitungTotalRab);
 
     // 4. Form memakai atribut novalidate (bug #4): validasi browser
     // tidak lagi dipakai — validasi dan pesannya dari server. Bila
@@ -807,6 +797,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const addBtn = document.getElementById('addAnggotaBtn');
 
     addBtn.addEventListener('click', function() {
+        /* Batas ukuran tim (temuan B1 uji #22 Fase B): cegah tambah baris
+           anggota bila tim sudah di batas — hitung baris yang terisi
+           nama. Server tetap menegakkan batas yang sama saat simpan. */
+        const infoSkema = skemaTerpilih();
+        if (infoSkema && infoSkema.maksTim) {
+            const terisi = Array.from(container.querySelectorAll('input.anggota-search'))
+                .filter(input => input.value.trim() !== '').length;
+            if (1 + terisi >= infoSkema.maksTim) {
+                const pesanBatas = infoSkema.maksTim === 1
+                    ? 'Skema Khusus hanya boleh diajukan oleh 1 orang (ketua saja, tanpa anggota).'
+                    : 'Skema ' + infoSkema.kategori + ' maksimal ' + infoSkema.maksTim + ' orang per tim (ketua + anggota).';
+                if (window.ehibahToast) { window.ehibahToast(pesanBatas, 'warning'); } else { alert(pesanBatas); }
+                return;
+            }
+        }
         const div = document.createElement('div');
         div.className = 'd-flex gap-2 mb-2 anggota-row animate__animated animate__fadeIn';
         div.innerHTML = `
