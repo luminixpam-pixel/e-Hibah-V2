@@ -50,17 +50,6 @@
                 </button>
             @endif
         </form>
-
-        {{-- Tombol Hapus (temuan B4 uji manual #22 Fase B): route DELETE
-             + controller destroy sudah ada, hanya tombol di blade yang
-             hilang — dokumen [TES] yang disembunyikan tidak bisa dihapus. --}}
-        <form action="{{ route('admin.dokumen.destroy', $doc->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus dokumen {{ $doc->judul }}?" data-ehibah-confirm-title="Hapus Dokumen" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-sm btn-danger">
-                Hapus
-            </button>
-        </form>
     </td>
 </tr>
 @endforeach

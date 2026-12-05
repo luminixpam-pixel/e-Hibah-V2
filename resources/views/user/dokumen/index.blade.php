@@ -174,6 +174,13 @@
                                                 <i class="bi {{ $doc->is_visible ? 'bi-eye-slash' : 'bi-eye' }}"></i>
                                             </button>
                                         </form>
+                                        <form action="{{ route('admin.dokumen.destroy', $doc->id) }}" method="POST" data-ehibah-confirm="Hapus dokumen {{ $doc->judul }}?" data-ehibah-confirm-title="Hapus Dokumen" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                Hapus
+                                            </button>
+                                        </form>
                                     @endif
                                 </div>
                             </td>
