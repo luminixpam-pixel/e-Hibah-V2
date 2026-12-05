@@ -27,6 +27,23 @@ class TemplateController extends Controller
     }
 
     /**
+     * Halaman kelola template (temuan B3 uji manual #22 Fase B):
+     * sebelumnya tidak ada route GET, method index, blade, maupun
+     * entri sidebar untuk halaman ini — GET /admin/template/upload
+     * 405 dan GET /admin/template 404 — padahal dokumen uji Bagian 3
+     * mengasumsikan admin bisa membuka halaman template untuk
+     * unggah/preview/unduh/hapus.
+     */
+    public function index()
+    {
+        $this->ensureAdmin();
+
+        $templates = Template::orderBy('jenis')->get();
+
+        return view('admin.template.index', compact('templates'));
+    }
+
+    /**
      * Menyimpan atau memperbarui template (Khusus Admin)
      */
     public function store(Request $request)

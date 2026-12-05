@@ -2085,6 +2085,9 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('admin.dokumen.index') }}">
                     <i class="bi bi-gear"></i> Administrasi Sistem
                 </a>
+                <a href="{{ route('admin.template.index') }}">
+                    <i class="bi bi-file-earmark-arrow-up"></i> Template Laporan
+                </a>
                 <a href="{{ route('admin.error-report.index') }}">
                     <i class="bi bi-bug"></i> Laporan Error
                 </a>

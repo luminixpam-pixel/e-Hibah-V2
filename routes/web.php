@@ -397,6 +397,14 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::delete('/admin/dokumen/{id}', [AdminDocumentController::class, 'destroy'])->name('admin.dokumen.destroy');
 
     // Template Management
+    // Halaman kelola template (temuan B3 uji manual #22 Fase B):
+    // sebelumnya tidak ada route GET untuk halaman ini — GET
+    // /admin/template/upload 405 (route POST-only) dan GET
+    // /admin/template 404 — padahal dokumen uji Bagian 3 mengasumsikan
+    // admin bisa membuka halaman template. GET /admin/template/upload
+    // dipertahankan sebagai alias URL dokumen uji.
+    Route::get('/admin/template', [TemplateController::class, 'index'])->name('admin.template.index');
+    Route::get('/admin/template/upload', [TemplateController::class, 'index'])->name('admin.template.upload.page');
     Route::post('/admin/template/upload', [TemplateController::class, 'store'])->name('admin.template.upload');
     Route::delete('/admin/template/{id}', [TemplateController::class, 'destroy'])->name('admin.template.destroy');
 
