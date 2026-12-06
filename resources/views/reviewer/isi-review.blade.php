@@ -59,6 +59,22 @@
     <form action="{{ route('review.simpan', $proposal->id) }}" method="POST">
         @csrf
 
+        {{-- Uji manual #23: tampilkan error validasi server (mis. skor
+             di luar skor_diizinkan rubrik). Sebelumnya form kembali
+             diam-diam tanpa pesan apa pun karena $errors tidak pernah
+             dirender di halaman ini — layout hanya menampilkan
+             session('success')/session('error'), bukan $errors. --}}
+        @if($errors->any())
+            <div class="alert alert-danger" role="alert">
+                <strong>Periksa kembali formulir Anda.</strong>
+                <ul class="mb-0 mt-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- TABEL PENILAIAN --}}
         <div class="table-responsive">
             <table class="table table-bordered align-middle text-center">
@@ -100,6 +116,9 @@
                                 inputmode="numeric" pattern="[0-9]" autocomplete="off"
                                 placeholder="0–{{ $rubrik->skor_maks }}"
                                 value="{{ old('nilai.'.$kriteria->id) }}">
+                            @error('nilai.'.$kriteria->id)
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </td>
                         <td id="score_{{ $kriteria->id }}">-</td>
                     </tr>
