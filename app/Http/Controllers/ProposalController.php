@@ -295,6 +295,28 @@ class ProposalController extends Controller
     }
 
     /**
+     * Kegagalan unggah tingkat PHP (UPLOAD_ERR_INI_SIZE): berkas
+     * melewati upload_max_filesize (8 MB) sehingga validasi aplikasi
+     * tidak pernah berjalan dan yang tampil hanya pesan Inggris
+     * "The file failed to upload.". Dipanggil di store()/update()
+     * sebelum validate() agar pengaju mendapat pesan Bahasa Indonesia
+     * yang menyebut batasnya. Bukan aturan max aplikasi (100 MB) —
+     * aturan itu tidak diubah.
+     *
+     * @return \Illuminate\Http\RedirectResponse|null redirect-back dengan pesan bila gagal di tingkat PHP, null bila unggahan normal/tidak ada
+     */
+    private function cekBatasUnggahPhp(Request $request): ?\Illuminate\Http\RedirectResponse
+    {
+        $file = $request->file('file');
+
+        if (! $file || $file->isValid() || $file->getError() !== UPLOAD_ERR_INI_SIZE) {
+            return null;
+        }
+
+        return redirect()->back()->withInput()->withErrors(['file' => 'Ukuran file maksimal 8 MB.']);
+    }
+
+    /**
      * Simpan berkas proposal yang baru diunggah ke disk LEBIH AWAL,
      * sebelum validasi dan cek pengajuan (bug #5). Sebelumnya berkas
      * baru disimpan di dalam transaksi di akhir store()/update(),
@@ -1152,6 +1174,13 @@ class ProposalController extends Controller
         // Surat kesediaan mitra PkM diperlakukan sama (Tier 2, Tugas C).
         $suratMitraPathAwal = $this->simpanSuratMitraAwal($request);
 
+        // Berkas yang gagal di tingkat PHP (melewati 8 MB) ditolak di
+        // sini dengan pesan Indonesianya; berkas tersimpan dari
+        // percobaan sebelumnya tetap dibawa (bug #5).
+        if ($tanggapan = $this->cekBatasUnggahPhp($request)) {
+            return $this->sertakanFileTersimpan($tanggapan, $filePathAwal, $suratMitraPathAwal);
+        }
+
         // 2. Akun yang ditandai memiliki tanggungan tidak boleh mengajukan baru.
         if ($user->is_blacklisted) {
             return $this->sertakanFileTersimpan(
@@ -1497,6 +1526,13 @@ class ProposalController extends Controller
 
         // Surat kesediaan mitra PkM diperlakukan sama (Tier 2, Tugas C).
         $suratMitraBaru = $this->simpanSuratMitraAwal($request);
+
+        // Berkas yang gagal di tingkat PHP (melewati 8 MB) ditolak di
+        // sini dengan pesan Indonesianya; berkas tersimpan dari
+        // percobaan sebelumnya tetap dibawa (bug #5).
+        if ($tanggapan = $this->cekBatasUnggahPhp($request)) {
+            return $this->sertakanFileTersimpan($tanggapan, $filePathBaru, $suratMitraBaru);
+        }
 
         // Baris RAB yang sepenuhnya kosong diabaikan sebelum validasi (bug #7).
         $this->saringBarisRabKosong($request);

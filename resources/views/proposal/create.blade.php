@@ -715,7 +715,7 @@
 
                         <div>
                             <i class="bi bi-check-circle"></i>
-                            Maksimal 10 MB
+                            Maksimal 8 MB
                         </div>
                     </div>
 

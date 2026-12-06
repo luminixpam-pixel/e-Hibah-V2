@@ -1,0 +1,231 @@
+<?php
+
+// Perbaikan pesan unggah (6 Des 2026): dua temuan uji browser —
+// (1) label form buat proposal menyebut "Maksimal 10 MB" padahal batas
+// PHP 8 MB; (2) berkas >8 MB gagal di tingkat PHP (UPLOAD_ERR_INI_SIZE)
+// sebelum validasi aplikasi berjalan, sehingga tampil pesan Inggris
+// "The file failed to upload." tanpa menyebut batas. Perbaikan: label
+// jadi "Maksimal 8 MB" + cek UPLOAD_ERR_INI_SIZE di ProposalController
+// dan LuaranController sebelum validate() dengan pesan Bahasa Indonesia
+// yang menyebut batas field itu. Helper berprefix ppu* agar tidak
+// bentrok dengan file test lain.
+
+use App\Models\Fakultas;
+use App\Models\HibahPeriod;
+use App\Models\Luaran;
+use App\Models\Proposal;
+use App\Models\Skema;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+function ppuUser(string $role, array $attrs = []): User
+{
+    return User::factory()->create(array_merge(['role' => $role], $attrs));
+}
+
+function ppuSkema(array $attrs = []): Skema
+{
+    return Skema::create(array_merge([
+        'kategori' => 'Pembinaan',
+        'plafon' => 25000000,
+        'kuota' => 2,
+        'deskripsi' => 'Skema pembinaan.',
+        'syarat' => 'Dosen aktif.',
+    ], $attrs));
+}
+
+function ppuPeriodeAktif(): HibahPeriod
+{
+    return HibahPeriod::create([
+        'nama' => 'Periode 2026',
+        'start_date' => now()->subMonth(),
+        'end_date' => now()->addMonth(),
+    ]);
+}
+
+function ppuFakultas(): Fakultas
+{
+    return Fakultas::first() ?? Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+}
+
+function ppuProposalDisetujui(User $user, Skema $skema, array $attrs = []): Proposal
+{
+    return Proposal::create(array_merge([
+        'user_id' => $user->id,
+        'judul' => 'Proposal disetujui',
+        'nama_ketua' => $user->name,
+        'fakultas_prodi' => ppuFakultas()->id,
+        'skema_id' => $skema->id,
+        'status' => 'Disetujui',
+        'status_pendanaan' => 'Disetujui',
+        'biaya' => 1000000,
+    ], $attrs));
+}
+
+/**
+ * RAB penelitian yang tepat di batas (total Rp10jt): Honorarium 20%,
+ * ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
+ */
+function ppuRabPatuh(): array
+{
+    return [
+        ['nama_komponen' => 'Honorarium', 'jumlah' => 2000000, 'keterangan' => ''],
+        ['nama_komponen' => 'ATK', 'jumlah' => 5500000, 'keterangan' => ''],
+        ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 1500000, 'keterangan' => ''],
+        ['nama_komponen' => 'Publikasi', 'jumlah' => 1000000, 'keterangan' => ''],
+    ];
+}
+
+function ppuPayloadSubmit(Skema $skema, array $override = []): array
+{
+    return array_merge([
+        'aksi' => 'submit',
+        'judul' => 'Pengembangan Sistem E-Hibah',
+        'nama_ketua' => 'Dr. Andi',
+        'fakultas_prodi' => ppuFakultas()->id,
+        'skema_id' => $skema->id,
+        'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+        'rab' => ppuRabPatuh(),
+        'anggota' => [],
+    ], $override);
+}
+
+/**
+ * Simulasikan kegagalan unggah tingkat PHP (UPLOAD_ERR_INI_SIZE):
+ * berkas melewati upload_max_filesize. UploadedFile::fake()->create()
+ * biasa TIDAK bisa dipakai untuk ini — berkasnya valid sehingga yang
+ * terpicu aturan max aplikasi, bukan jalur INI_SIZE.
+ */
+function ppuFileIniSize(string $nama, string $mime): UploadedFile
+{
+    $asli = UploadedFile::fake()->create($nama, 100, $mime);
+
+    return new UploadedFile($asli->getPathname(), $nama, $mime, UPLOAD_ERR_INI_SIZE, true);
+}
+
+test('ppu: form buat proposal menampilkan Maksimal 8 MB dan tidak ada Maksimal 10 MB', function () {
+    $pengaju = ppuUser('pengaju');
+    ppuPeriodeAktif();
+
+    $this->actingAs($pengaju)->get(route('proposal.create'))
+        ->assertOk()
+        ->assertSee('Maksimal 8 MB')
+        ->assertDontSee('Maksimal 10 MB');
+});
+
+test('ppu: luaran Video yang gagal di tingkat PHP → Ukuran file maksimal 8 MB.', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $proposal = ppuProposalDisetujui($pengaju, ppuSkema());
+
+    $this->actingAs($pengaju)->from(route('luaran.show', $proposal))
+        ->post(route('luaran.store', $proposal), [
+            'jenis' => 'Video',
+            'judul' => 'Video dokumentasi penelitian.',
+            'status' => 'Draft',
+            'file' => ppuFileIniSize('video.mp4', 'video/mp4'),
+        ])
+        ->assertRedirect(route('luaran.show', $proposal))
+        ->assertSessionHasErrors(['file' => 'Ukuran file maksimal 8 MB.']);
+
+    $this->assertDatabaseCount('luarans', 0);
+});
+
+test('ppu: luaran PDF yang gagal di tingkat PHP → Ukuran file maksimal 2 MB.', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $proposal = ppuProposalDisetujui($pengaju, ppuSkema());
+
+    $this->actingAs($pengaju)->from(route('luaran.show', $proposal))
+        ->post(route('luaran.store', $proposal), [
+            'jenis' => 'Jurnal',
+            'judul' => 'Artikel jurnal hasil penelitian.',
+            'status' => 'Draft',
+            'file' => ppuFileIniSize('artikel.pdf', 'application/pdf'),
+        ])
+        ->assertRedirect(route('luaran.show', $proposal))
+        ->assertSessionHasErrors(['file' => 'Ukuran file maksimal 2 MB.']);
+
+    $this->assertDatabaseCount('luarans', 0);
+});
+
+test('ppu: dokumen proposal yang gagal di tingkat PHP → Ukuran file maksimal 8 MB.', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $skema = ppuSkema();
+    ppuPeriodeAktif();
+
+    $this->actingAs($pengaju)->from(route('proposal.create'))
+        ->post(route('proposal.store'), ppuPayloadSubmit($skema, [
+            'file' => ppuFileIniSize('proposal.pdf', 'application/pdf'),
+        ]))
+        ->assertRedirect(route('proposal.create'))
+        ->assertSessionHasErrors(['file' => 'Ukuran file maksimal 8 MB.']);
+
+    expect(Proposal::where('judul', 'Pengembangan Sistem E-Hibah')->exists())->toBeFalse();
+});
+
+test('ppu: ubah luaran Video yang gagal di tingkat PHP → Ukuran file maksimal 8 MB.', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $proposal = ppuProposalDisetujui($pengaju, ppuSkema());
+    $luaran = Luaran::create([
+        'proposal_id' => $proposal->id,
+        'jenis' => 'Video',
+        'judul' => 'Video lama.',
+        'status' => 'Draft',
+    ]);
+
+    $this->actingAs($pengaju)->from(route('luaran.edit', $luaran))
+        ->put(route('luaran.update', $luaran), [
+            'jenis' => 'Video',
+            'judul' => 'Video lama.',
+            'status' => 'Draft',
+            'file' => ppuFileIniSize('video-baru.mp4', 'video/mp4'),
+        ])
+        ->assertRedirect(route('luaran.edit', $luaran))
+        ->assertSessionHasErrors(['file' => 'Ukuran file maksimal 8 MB.']);
+});
+
+test('ppu: kontrol — luaran PDF 3 MB tetap ditolak aturan max dengan pesan yang sama', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $proposal = ppuProposalDisetujui($pengaju, ppuSkema());
+
+    // Berkas valid 3 MB: lolos tingkat PHP, gagal aturan max 2 MB.
+    $this->actingAs($pengaju)->from(route('luaran.show', $proposal))
+        ->post(route('luaran.store', $proposal), [
+            'jenis' => 'Jurnal',
+            'judul' => 'Artikel jurnal hasil penelitian.',
+            'status' => 'Draft',
+            'file' => UploadedFile::fake()->create('artikel.pdf', 3000, 'application/pdf'),
+        ])
+        ->assertRedirect(route('luaran.show', $proposal))
+        ->assertSessionHasErrors(['file' => 'Ukuran file maksimal 2 MB.']);
+
+    $this->assertDatabaseCount('luarans', 0);
+});
+
+test('ppu: kontrol — luaran Video 9 MB tetap ditolak aturan max dengan pesan videonya', function () {
+    Storage::fake('public');
+    $pengaju = ppuUser('pengaju');
+    $proposal = ppuProposalDisetujui($pengaju, ppuSkema());
+
+    // Berkas valid 9 MB: lolos tingkat PHP (fake), gagal aturan max 8 MB.
+    // Pesan ini berbeda dari jalur INI_SIZE — ada kata "video"-nya.
+    $this->actingAs($pengaju)->from(route('luaran.show', $proposal))
+        ->post(route('luaran.store', $proposal), [
+            'jenis' => 'Video',
+            'judul' => 'Video dokumentasi penelitian.',
+            'status' => 'Draft',
+            'file' => UploadedFile::fake()->create('video.mp4', 9000, 'video/mp4'),
+        ])
+        ->assertRedirect(route('luaran.show', $proposal))
+        ->assertSessionHasErrors(['file' => 'Ukuran file video maksimal 8 MB.']);
+
+    $this->assertDatabaseCount('luarans', 0);
+});

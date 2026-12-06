@@ -61,6 +61,32 @@ class LuaranController extends Controller
     }
 
     /**
+     * Kegagalan unggah tingkat PHP (UPLOAD_ERR_INI_SIZE): berkas
+     * melewati upload_max_filesize (8 MB) sehingga validasi aplikasi
+     * tidak pernah berjalan dan yang tampil hanya pesan Inggris
+     * "The file failed to upload.". Dipanggil di store()/update()
+     * sebelum validate() agar pengaju mendapat pesan Bahasa Indonesia
+     * yang menyebut batas jenis luaran itu (Video 8 MB, lainnya
+     * 2 MB — sama seperti pesan aturan max yang sudah ada).
+     *
+     * @return \Illuminate\Http\RedirectResponse|null redirect-back dengan pesan bila gagal di tingkat PHP, null bila unggahan normal/tidak ada
+     */
+    private function cekBatasUnggahPhp(Request $request, string $jenis): ?\Illuminate\Http\RedirectResponse
+    {
+        $file = $request->file('file');
+
+        if (! $file || $file->isValid() || $file->getError() !== UPLOAD_ERR_INI_SIZE) {
+            return null;
+        }
+
+        $pesan = $jenis === 'Video'
+            ? 'Ukuran file maksimal 8 MB.'
+            : 'Ukuran file maksimal 2 MB.';
+
+        return back()->withErrors(['file' => $pesan])->withInput();
+    }
+
+    /**
      * Daftar proposal Disetujui yang boleh dilihat user login.
      */
     public function index()
@@ -107,6 +133,13 @@ class LuaranController extends Controller
         // Video hanya menerima file video (maks 8 MB); jenis lain PDF
         // (maks 2 MB). Lihat Luaran::aturanFile().
         $jenis = (string) $request->input('jenis', '');
+
+        // Berkas yang gagal di tingkat PHP (melewati 8 MB) ditolak di
+        // sini dengan pesan Indonesianya — pesan aturan max tidak
+        // pernah bisa muncul untuk berkas sebesar itu.
+        if ($tanggapan = $this->cekBatasUnggahPhp($request, $jenis)) {
+            return $tanggapan;
+        }
 
         $validated = $request->validate([
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
@@ -174,6 +207,13 @@ class LuaranController extends Controller
         // Video hanya menerima file video (maks 8 MB); jenis lain PDF
         // (maks 2 MB). Lihat Luaran::aturanFile().
         $jenis = (string) $request->input('jenis', '');
+
+        // Berkas yang gagal di tingkat PHP (melewati 8 MB) ditolak di
+        // sini dengan pesan Indonesianya — pesan aturan max tidak
+        // pernah bisa muncul untuk berkas sebesar itu.
+        if ($tanggapan = $this->cekBatasUnggahPhp($request, $jenis)) {
+            return $tanggapan;
+        }
 
         $validated = $request->validate([
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
