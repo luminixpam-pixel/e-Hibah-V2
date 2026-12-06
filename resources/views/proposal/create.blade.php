@@ -334,7 +334,7 @@
                             accept=".pdf,.doc,.docx"
                         >
 
-                        <small>Format PDF/DOC/DOCX, maks 100 MB.</small>
+                        <small>Format PDF/DOC/DOCX, maks 8 MB.</small>
 
                         @php $suratMitraTersimpan = old('surat_mitra_tersimpan', session('surat_mitra_tersimpan')); @endphp
                         @if ($suratMitraTersimpan)

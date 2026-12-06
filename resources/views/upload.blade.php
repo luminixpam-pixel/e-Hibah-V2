@@ -59,7 +59,7 @@
                 <input type="file" id="fileInput" class="d-none">
             </div>
 
-            <small class="text-muted">Ukuran maksimum untuk berkas: 100 MB, lampiran maksimum: 15</small>
+            <small class="text-muted">Ukuran maksimum untuk berkas: 8 MB, lampiran maksimum: 15</small>
         </div>
     </div>
 

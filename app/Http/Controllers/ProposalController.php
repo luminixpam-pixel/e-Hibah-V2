@@ -201,7 +201,7 @@ class ProposalController extends Controller
             'file.required' => 'File proposal wajib diunggah.',
             'file.file' => 'File proposal harus berupa berkas.',
             'file.mimes' => 'File proposal harus berformat PDF, DOC, atau DOCX.',
-            'file.max' => 'Ukuran file proposal maksimal 100 MB.',
+            'file.max' => 'Ukuran file proposal maksimal 8 MB.',
             'rab.required' => 'RAB wajib diisi minimal satu komponen.',
             'rab.array' => 'RAB harus berupa daftar komponen.',
             'rab.min' => 'Isi minimal satu komponen RAB.',
@@ -225,7 +225,7 @@ class ProposalController extends Controller
             'surat_mitra.required' => 'Surat kesediaan mitra wajib diunggah untuk proposal PkM.',
             'surat_mitra.file' => 'Surat kesediaan mitra harus berupa berkas.',
             'surat_mitra.mimes' => 'Surat kesediaan mitra harus berformat PDF, DOC, atau DOCX.',
-            'surat_mitra.max' => 'Ukuran surat kesediaan mitra maksimal 100 MB.',
+            'surat_mitra.max' => 'Ukuran surat kesediaan mitra maksimal 8 MB.',
             'sdg.required' => 'SDG wajib diisi untuk proposal PkM.',
             'sdg.string' => 'SDG harus berupa teks.',
             'sdg.max' => 'SDG maksimal 255 karakter.',
@@ -300,20 +300,23 @@ class ProposalController extends Controller
      * tidak pernah berjalan dan yang tampil hanya pesan Inggris
      * "The file failed to upload.". Dipanggil di store()/update()
      * sebelum validate() agar pengaju mendapat pesan Bahasa Indonesia
-     * yang menyebut batasnya. Bukan aturan max aplikasi (100 MB) —
-     * aturan itu tidak diubah.
+     * yang menyebut batasnya. Berlaku untuk dokumen proposal ('file')
+     * dan surat kesediaan mitra ('surat_mitra') — keduanya dibatasi
+     * 8 MB, sama seperti aturan max aplikasi.
      *
      * @return \Illuminate\Http\RedirectResponse|null redirect-back dengan pesan bila gagal di tingkat PHP, null bila unggahan normal/tidak ada
      */
     private function cekBatasUnggahPhp(Request $request): ?\Illuminate\Http\RedirectResponse
     {
-        $file = $request->file('file');
+        foreach (['file' => 'Ukuran file maksimal 8 MB.', 'surat_mitra' => 'Ukuran surat kesediaan mitra maksimal 8 MB.'] as $field => $pesan) {
+            $unggahan = $request->file($field);
 
-        if (! $file || $file->isValid() || $file->getError() !== UPLOAD_ERR_INI_SIZE) {
-            return null;
+            if ($unggahan && ! $unggahan->isValid() && $unggahan->getError() === UPLOAD_ERR_INI_SIZE) {
+                return redirect()->back()->withInput()->withErrors([$field => $pesan]);
+            }
         }
 
-        return redirect()->back()->withInput()->withErrors(['file' => 'Ukuran file maksimal 8 MB.']);
+        return null;
     }
 
     /**
@@ -327,7 +330,7 @@ class ProposalController extends Controller
      * sertakanFileTersimpan()) dan dipakai ulang saat kirim ulang.
      *
      * Hanya berkas yang lolos aturan dasar (format PDF/DOC/DOCX,
-     * maks 100 MB) yang disimpan; berkas yang tidak valid dibiarkan
+     * maks 8 MB) yang disimpan; berkas yang tidak valid dibiarkan
      * gagal di $request->validate() dengan pesan Indonesianya.
      * Bila ada berkas tersimpan dari percobaan sebelumnya
      * (`file_tersimpan`) dan kini ada unggahan baru, berkas lama yang
@@ -344,7 +347,7 @@ class ProposalController extends Controller
         $file = $request->file('file');
         $ekstensi = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 102400 * 1024) {
+        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 8192 * 1024) {
             return null;
         }
 
@@ -407,7 +410,7 @@ class ProposalController extends Controller
      * simpanFileUnggahanAwal() (bug #5) untuk berkas proposal: bila
      * request kemudian gagal dan form di-reload, surat tidak hilang
      * sehingga pengguna tidak perlu mengunggah ulang. Hanya berkas
-     * yang lolos aturan dasar (format PDF/DOC/DOCX, maks 100 MB)
+     * yang lolos aturan dasar (format PDF/DOC/DOCX, maks 8 MB)
      * yang disimpan.
      *
      * @return string|null path berkas di disk 'public', atau null bila tidak ada unggahan baru yang valid
@@ -421,7 +424,7 @@ class ProposalController extends Controller
         $file = $request->file('surat_mitra');
         $ekstensi = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 102400 * 1024) {
+        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 8192 * 1024) {
             return null;
         }
 
@@ -477,7 +480,7 @@ class ProposalController extends Controller
                 'jalur_koordinasi' => 'nullable|in:Fakultas/SPS,PPKS,YARSI TB Care',
                 'mitra_nama' => 'nullable|string|max:255',
                 'mitra_kontribusi' => 'nullable|string',
-                'surat_mitra' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
+                'surat_mitra' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
                 'sdg' => 'nullable|string|max:255',
                 'sdg_target' => 'nullable|string|max:500',
                 'tema_unggulan' => ['nullable', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
@@ -490,7 +493,7 @@ class ProposalController extends Controller
             'jalur_koordinasi' => 'required|in:Fakultas/SPS,PPKS,YARSI TB Care',
             'mitra_nama' => 'required|string|max:255',
             'mitra_kontribusi' => 'required|string',
-            'surat_mitra' => ($wajibSurat ? 'required' : 'nullable').'|file|mimes:pdf,doc,docx|max:102400',
+            'surat_mitra' => ($wajibSurat ? 'required' : 'nullable').'|file|mimes:pdf,doc,docx|max:8192',
             'sdg' => 'required|string|max:255',
             'sdg_target' => 'required|string|max:500',
             'tema_unggulan' => ['required', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
@@ -1236,7 +1239,7 @@ class ProposalController extends Controller
                     'nama_ketua' => 'nullable|string|max:255',
                     'fakultas_prodi' => 'nullable|exists:fakultas,id',
                     'skema_id' => 'nullable|exists:skemas,id',
-                    'file' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
+                    'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
                     'anggota' => 'nullable|array',
                     'rab' => 'nullable|array',
                     'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
@@ -1249,7 +1252,7 @@ class ProposalController extends Controller
                     'nama_ketua' => 'required|string|max:255',
                     'fakultas_prodi' => 'required|exists:fakultas,id',
                     'skema_id' => 'required|exists:skemas,id',
-                    'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|max:102400', // Maks 100 MB
+                    'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|max:8192', // Maks 8 MB
                     'anggota' => 'nullable|array',
                     'rab' => 'required|array|min:1',
                     'rab.*.nama_komponen' => ['required', 'string', 'max:255'],
@@ -1566,7 +1569,7 @@ class ProposalController extends Controller
                 'nama_ketua' => 'required|string|max:255',
                 'fakultas_prodi' => 'required|exists:fakultas,id',
                 'skema_id' => 'nullable|exists:skemas,id',
-                'file' => 'nullable|file|mimes:pdf,doc,docx|max:102400',
+                'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
                 'anggota' => 'nullable|array',
                 'rab' => 'nullable|array',
                 'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],

@@ -141,7 +141,7 @@
                                         <div class="col-12">
                                             <label class="form-label fw-bold text-secondary">Surat Kesediaan Mitra *</label>
                                             <input type="file" name="surat_mitra" class="form-control border-0 bg-light p-3" style="border-radius: 12px;" accept=".pdf,.doc,.docx">
-                                            <small class="text-muted">Format PDF/DOC/DOCX, maks 100 MB. Kosongkan bila tidak ingin mengganti surat yang sudah tersimpan.</small>
+                                            <small class="text-muted">Format PDF/DOC/DOCX, maks 8 MB. Kosongkan bila tidak ingin mengganti surat yang sudah tersimpan.</small>
                                             @if($proposal->surat_mitra_path)
                                                 <p class="mt-2 small mb-0" style="color: #2e7d32;">
                                                     <span class="badge bg-success-subtle text-success">Surat tersimpan:</span>
