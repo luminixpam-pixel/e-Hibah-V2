@@ -235,7 +235,12 @@ test('submit skema Khusus ditolak bila ada anggota, lolos bila hanya ketua', fun
     $this->assertDatabaseCount('proposals', 1);
 });
 
-test('draft boleh melebihi batas tim dan plafon; ditolak saat dikirim lewat tombol Kirim', function () {
+// B1 (uji manual #22 Fase B): batas ukuran tim ditegakkan juga saat
+// simpan draft — draft yang melebihi batas ditolak di store() dengan
+// flash error dan tidak tersimpan. Bagian kirim di bawah tetap
+// mengunci penolakan saat tombol Kirim dipakai, memakai draft valid
+// yang dibuat melewati batas tim langsung di DB.
+test('draft melebihi batas tim ditolak saat disimpan (B1); draft valid yang melebihi batas tim ditolak saat dikirim', function () {
     Storage::fake('public');
     $user = skBuatPengaju();
     $skema = skBuatSkema(['kategori' => 'Kompetisi', 'bidang' => 'Kesehatan', 'plafon' => 25000000]);
@@ -245,8 +250,9 @@ test('draft boleh melebihi batas tim dan plafon; ditolak saat dikirim lewat tomb
     skBuatAnggota('Anggota Dua');
     skBuatAnggota('Anggota Tiga');
 
-    // Draft: 1 ketua + 3 anggota (4 orang) dan RAB Rp26jt — keduanya
-    // di atas batas, tetapi draft boleh disimpan bertahap.
+    // 1 ketua + 3 anggota (4 orang) dan RAB Rp26jt — keduanya di
+    // atas batas. Sejak B1, draft yang melebihi batas tim DITOLAK
+    // saat disimpan (dulu: boleh disimpan bertahap).
     $response = $this->actingAs($user)->post(route('proposal.store'), skPayloadSubmit($skema, $fakultas, [
         'aksi' => 'draft',
         'anggota' => ['Anggota Satu', 'Anggota Dua', 'Anggota Tiga'],
@@ -256,15 +262,36 @@ test('draft boleh melebihi batas tim dan plafon; ditolak saat dikirim lewat tomb
         ],
     ]));
 
-    $response->assertSessionHasNoErrors();
-    $proposal = Proposal::first();
-    $this->assertEquals('Draft', $proposal->status);
+    $response->assertSessionHas('error');
+    $this->assertDatabaseCount('proposals', 0);
+
+    // Draft VALID yang dibuat melewati batas tim langsung di DB
+    // (tanpa lewat store): RAB patuh batas bucket dan plafon, hanya
+    // timnya 4 orang — tombol Kirim harus tetap menolaknya.
+    $draft = Proposal::create([
+        'user_id' => $user->id,
+        'judul' => 'Draft tim berlebih uji',
+        'nama_ketua' => $user->name,
+        'fakultas_prodi' => $fakultas->id,
+        'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
+        'file_path' => 'proposal_files/lama.pdf',
+        'status' => 'Draft',
+        'biaya' => 6000000,
+        'anggota' => ['Anggota Satu', 'Anggota Dua', 'Anggota Tiga'],
+    ]);
+    $draft->rabItems()->createMany([
+        ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
+        ['nama_komponen' => 'ATK', 'jumlah' => 3300000, 'keterangan' => ''],
+        ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 900000, 'keterangan' => ''],
+        ['nama_komponen' => 'Publikasi', 'jumlah' => 600000, 'keterangan' => ''],
+    ]);
 
     // Tombol Kirim di daftar proposal menolak draft yang sama.
-    $response = $this->actingAs($user)->post(route('proposal.kirim', $proposal));
+    $response = $this->actingAs($user)->post(route('proposal.kirim', $draft));
 
     $response->assertSessionHas('error');
-    $this->assertEquals('Draft', $proposal->fresh()->status);
+    $this->assertEquals('Draft', $draft->fresh()->status);
 });
 
 test('admin tidak boleh membuat pasangan kategori dan bidang yang duplikat, tetapi boleh beda bidang', function () {

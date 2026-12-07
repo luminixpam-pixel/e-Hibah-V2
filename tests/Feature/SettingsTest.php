@@ -209,6 +209,11 @@ test('submit proposal dengan komponen RAB yang tidak terdaftar ditolak', functio
         ],
     ]));
 
-    $response->assertSessionHasErrors('rab.0.nama_komponen');
+    // B5 (uji manual #22 Fase B): komponen tak dikenal masuk bucket
+    // fallback Penelitian = 100% > maks 55% → ditolak lewat flash
+    // error dari cekBatasRab, bukan validation error. Proposal tetap
+    // tidak tersimpan — itulah yang dikunci test ini.
+    $response->assertSessionHas('error');
+    $response->assertSessionHasNoErrors();
     $this->assertDatabaseMissing('proposals', ['judul' => 'Pengembangan Sistem E-Hibah']);
 });

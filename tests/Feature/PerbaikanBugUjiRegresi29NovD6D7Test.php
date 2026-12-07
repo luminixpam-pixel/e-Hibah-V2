@@ -253,14 +253,16 @@ test('d6d7: F10 dashboard reviewer hanya memuat tugas Sedang Direview, tugas sel
     // Dashboard reviewer (F10): daftar tugas = tugas aktif saja.
     // Tugas yang sudah selesai tidak tampil di daftar, tetapi
     // tercatat di kartu Selesai (3 review terkirim). Kartu Total
-    // Tugas tetap menaut ke dashboard ini.
+    // Tugas menaut ke /proposal-perlu-direview — tautan mati ke
+    // dashboard sendiri diperbaiki uji manual #22 Fase A (4 Des
+    // 2026): kartu itu harus menuju daftar tugasnya.
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
     $response->assertOk();
     $response->assertSee('Tugas review aktif uji');
     foreach ($titles as $judul) {
         $response->assertDontSee($judul);
     }
-    $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-total">', false);
+    $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-total">', false);
     $this->assertMatchesRegularExpression('/Total Tugas<\/p>\s*<h2>1<\/h2>/', $response->getContent());
     $this->assertMatchesRegularExpression('/Menunggu<\/p>\s*<h2>1<\/h2>/', $response->getContent());
     $this->assertMatchesRegularExpression('/Selesai<\/p>\s*<h2>3<\/h2>/', $response->getContent());

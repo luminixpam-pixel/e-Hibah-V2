@@ -243,7 +243,9 @@ test('pu4: file tersimpan saat Simpan Draft dari form edit', function () {
             'anggota' => [],
         ]);
 
-    $response->assertRedirect(route('monitoring.proposalDikirim'));
+    // L14 (uji manual #20): update() mengarahkan semua jalur
+    // (kirim, kirim revisi, simpan draft) ke proposal.index.
+    $response->assertRedirect(route('proposal.index'));
     expect($proposal->fresh()->file_path)->not->toBeNull();
     Storage::disk('public')->assertExists($proposal->fresh()->file_path);
 });
@@ -475,7 +477,9 @@ test('pu4: baris RAB kosong diabaikan saat simpan draft dari form edit', functio
             'anggota' => [],
         ]);
 
-    $response->assertRedirect(route('monitoring.proposalDikirim'));
+    // L14 (uji manual #20): update() mengarahkan semua jalur
+    // (kirim, kirim revisi, simpan draft) ke proposal.index.
+    $response->assertRedirect(route('proposal.index'));
     expect($proposal->fresh()->rabItems()->count())->toBe(1);
     expect($proposal->fresh()->biaya)->toBe(2000000);
 });

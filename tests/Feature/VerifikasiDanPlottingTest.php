@@ -176,7 +176,9 @@ test('pengaju bisa kirim ulang proposal Revisi Administrasi tanpa makan kuota ba
         'anggota' => [],
     ]);
 
-    $response->assertRedirect(route('monitoring.proposalDikirim'));
+    // L14 (uji manual #20): update() mengarahkan semua jalur
+    // (kirim, kirim revisi, simpan draft) ke proposal.index.
+    $response->assertRedirect(route('proposal.index'));
     expect($proposal->fresh()->status)->toBe('Dikirim');
 });
 

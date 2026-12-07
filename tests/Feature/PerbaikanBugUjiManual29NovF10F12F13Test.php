@@ -243,10 +243,11 @@ test('f101213: F13 timeline Penerimaan Proposal memakai tanggal periode DB yang 
     $response = $this->actingAs($admin)->get(route('monitoring.kalender'));
     $response->assertOk();
 
-    // Timeline: baris Penerimaan Proposal kini November – December,
-    // bukan templat Februari – April.
-    $response->assertSee('November – December');
-    $response->assertDontSee('February – April');
+    // Timeline: baris Penerimaan Proposal kini November – Desember,
+    // bukan templat Februari – April. L15 (uji manual #20): nama
+    // bulan Indonesia (translatedFormat + locale 'id').
+    $response->assertSee('November – Desember');
+    $response->assertDontSee('Februari – April');
 
     // Grid: tanggal periode DB tetap dipakai event kalender.
     $response->assertSee('2026-11-25');
@@ -263,6 +264,7 @@ test('f101213: F13 tanpa periode di DB, timeline dan grid sama-sama memakai temp
     $response = $this->actingAs($admin)->get(route('monitoring.kalender'));
     $response->assertOk();
 
-    $response->assertSee('February – April');
+    // L15 (uji manual #20): nama bulan Indonesia.
+    $response->assertSee('Februari – April');
     $response->assertSee('Penerimaan Proposal');
 });

@@ -146,7 +146,9 @@ test('pu2: simpan draft di form EDIT dengan RAB di atas plafon diizinkan', funct
             'anggota' => [],
         ]);
 
-    $response->assertRedirect(route('monitoring.proposalDikirim'));
+    // L14 (uji manual #20): update() mengarahkan semua jalur
+    // (kirim, kirim revisi, simpan draft) ke proposal.index.
+    $response->assertRedirect(route('proposal.index'));
     $response->assertSessionHas('success');
     expect($proposal->fresh()->status)->toBe('Draft')
         ->and((float) $proposal->fresh()->biaya)->toBe(30000000.0);

@@ -188,7 +188,11 @@ test('ub5c: kartu statistik dashboard reviewer menautkan ke daftar tugas review'
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
 
     $response->assertOk();
-    $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-total">', false);
+    // Kartu Total Tugas menaut ke /proposal-perlu-direview — tautan
+    // mati ke dashboard sendiri diperbaiki uji manual #22 Fase A
+    // (4 Des 2026). Kartu Menunggu sudah ke sana; kartu Selesai
+    // tetap ke dashboard (daftar tugas aktif saja).
+    $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-total">', false);
     $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-pending">', false);
     $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-completed">', false);
 });

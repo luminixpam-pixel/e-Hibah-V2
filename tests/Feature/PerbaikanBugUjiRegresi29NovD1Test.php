@@ -34,8 +34,11 @@
 use App\Models\Fakultas;
 use App\Models\HibahPeriod;
 use App\Models\Proposal;
+use App\Models\Skema;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -160,17 +163,41 @@ test('d1: validasi RAB menerima komponen dari daftar yang sama dengan datalist',
     $response->assertRedirect();
 });
 
+// B5 (uji manual #22 Fase B): komponen RAB tak dikenal TIDAK LAGI
+// ditolak validasi — ia masuk bucket fallback (Penelitian untuk
+// track penelitian) dan ditolak lewat batas bucket saat submit
+// (flash error, bukan validation error). Draft dibebaskan dari cek
+// bucket, jadi test ini memakai submit agar penolakannya teruji.
 test('d1: validasi RAB menolak komponen di luar daftar', function () {
+    Storage::fake('public');
     $pengaju = d1User('pengaju', ['name' => 'Dosen Pengusul']);
     d1PeriodeAktif();
+    $skema = Skema::create([
+        'kategori' => 'Pembinaan',
+        'plafon' => 25000000,
+        'kuota' => 2,
+        'deskripsi' => 'Skema pembinaan.',
+        'syarat' => 'Dosen aktif.',
+    ]);
+    $fakultas = d1Fakultas();
 
+    // 'Honor' bukan komponen terdaftar: masuk bucket fallback
+    // Penelitian = 100% dari total RAB > maks 55% → ditolak.
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), [
-        'aksi' => 'draft',
+        'aksi' => 'submit',
         'judul' => 'Draft RAB tidak valid D1',
+        'nama_ketua' => 'Dosen Pengusul',
+        'fakultas_prodi' => $fakultas->id,
+        'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
+        'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => [
             ['nama_komponen' => 'Honor', 'jumlah' => 5000000, 'keterangan' => ''],
         ],
+        'anggota' => [],
     ]);
 
-    $response->assertSessionHasErrors('rab.0.nama_komponen');
+    $response->assertSessionHas('error');
+    $response->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('proposals', ['judul' => 'Draft RAB tidak valid D1']);
 });

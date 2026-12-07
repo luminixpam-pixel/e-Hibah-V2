@@ -72,7 +72,7 @@ test('rg29: halaman 404 sebagai tamu menautkan ke dashboard, bukan ke login', fu
 
     $response->assertNotFound();
     $response->assertSee('Halaman Tidak Ditemukan');
-    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-hijau">', false);
+    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-merah">', false);
     $response->assertDontSee('<a href="'.route('login').'"', false);
 });
 
@@ -82,7 +82,7 @@ test('rg29: halaman 404 sebagai pengguna login menautkan ke dashboard', function
     $response = $this->actingAs($admin)->get('/rute-yang-jelas-tidak-ada-12345');
 
     $response->assertNotFound();
-    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-hijau">', false);
+    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-merah">', false);
     $response->assertDontSee('<a href="'.route('login').'"', false);
 });
 
@@ -94,7 +94,7 @@ test('rg29: halaman 405 menautkan ke dashboard, bukan ke login', function () {
 
     $response->assertStatus(405);
     $response->assertSee('Metode Tidak Diizinkan');
-    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-hijau">', false);
+    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-merah">', false);
     $response->assertDontSee('<a href="'.route('login').'"', false);
 });
 
@@ -108,7 +108,7 @@ test('rg29: halaman 403 sebagai pengguna login tetap menautkan ke dashboard', fu
 
     $response->assertForbidden();
     $response->assertSee('Akses Ditolak');
-    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-hijau">', false);
+    $response->assertSee('<a href="'.route('dashboard').'" class="btn btn-merah">', false);
 });
 
 // --- Catatan 1: sel email tidak memakai .text-break ---
@@ -138,17 +138,18 @@ test('rg29: timeline kalender tidak menampilkan bulan ganda atau rentang lintas 
     $response = $this->actingAs($admin)->get(route('monitoring.kalender'));
 
     $response->assertOk();
-    // Rentang dalam satu bulan: satu nama bulan saja.
-    $response->assertSee('<td>May</td>', false);
-    $response->assertDontSee('May – May');
-    $response->assertDontSee('July – July');
-    $response->assertDontSee('March – March');
-    $response->assertDontSee('August – August');
+    // Rentang dalam satu bulan: satu nama bulan saja (L15, uji
+    // manual #20: nama bulan Indonesia).
+    $response->assertSee('<td>Mei</td>', false);
+    $response->assertDontSee('Mei – Mei');
+    $response->assertDontSee('Juli – Juli');
+    $response->assertDontSee('Maret – Maret');
+    $response->assertDontSee('Agustus – Agustus');
     // Rentang lintas tahun: beserta tahunnya, tidak ambigu.
-    $response->assertSee('August 2026 – July 2027');
-    $response->assertDontSee('August – July');
-    // Rentang beda bulan dalam satu tahun tetap "February – April".
-    $response->assertSee('February – April');
+    $response->assertSee('Agustus 2026 – Juli 2027');
+    $response->assertDontSee('Agustus – Juli');
+    // Rentang beda bulan dalam satu tahun tetap "Februari – April".
+    $response->assertSee('Februari – April');
 });
 
 // --- Catatan 3: tanggal "Diperbarui" tabel laporan akhir ---
