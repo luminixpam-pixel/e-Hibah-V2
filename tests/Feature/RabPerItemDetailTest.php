@@ -89,6 +89,7 @@ test('rab per item: submit menghitung jumlah dari volume x harga satuan', functi
     $skema = rpdSkema();
 
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), rpdPayloadSubmit($skema));
+    $response->dumpSession(); // SEMENTARA (diagnostik 8 Des 2026): ungkap alasan penolakan submit; hapus setelah penyebab ketemu.
 
     $response->assertSessionHas('success');
     $proposal = Proposal::firstOrFail();
