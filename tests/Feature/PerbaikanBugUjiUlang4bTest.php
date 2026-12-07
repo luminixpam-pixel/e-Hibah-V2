@@ -119,6 +119,7 @@ test('pu4b: dropdown laporan kemajuan memakai status_pendanaan, bukan status alu
 
 test('pu4b: laporan kemajuan menampilkan nama reviewer yang sudah di-plotting', function () {
     $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
     $skema = pu4bSkema();
     pu4bPlottedProposal($pengaju, $skema, [
         'judul' => 'Proposal ter-plotting uji',
@@ -126,13 +127,22 @@ test('pu4b: laporan kemajuan menampilkan nama reviewer yang sudah di-plotting', 
         'status_pendanaan' => 'Disetujui',
     ]);
 
+    // Batch 1b (G1): pengaju hanya melihat label netral 'Reviewer',
+    // bukan nama — tetapi kolom TIDAK boleh kembali ke 'Belum
+    // Ditentukan' (bug #10: reviewer sudah di-plotting).
     $response = $this->actingAs($pengaju)->get(route('laporan.kemajuan.index'));
 
     $response->assertOk();
-    $response->assertSee('Reviewer Proposal, Reviewer Proposal 2');
+    $response->assertDontSee('Reviewer Proposal');
     $response->assertDontSee('Belum Ditentukan');
     $response->assertSee('Status Pendanaan');
     $response->assertSee('>Disetujui<', false);
+
+    // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
+    $response = $this->actingAs($admin)->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $response->assertSee('Reviewer Proposal, Reviewer Proposal 2');
 });
 
 // --- Bug #10: guard store sepakat dengan dropdown ---
@@ -179,6 +189,7 @@ test('pu4b: unggah laporan kemajuan diterima bila pendanaan sudah disetujui', fu
 
 test('pu4b: laporan akhir memisah nama reviewer dengan koma', function () {
     $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
     $skema = pu4bSkema();
     pu4bPlottedProposal($pengaju, $skema, [
         'judul' => 'Proposal akhir ter-plotting uji',
@@ -186,7 +197,16 @@ test('pu4b: laporan akhir memisah nama reviewer dengan koma', function () {
         'status_pendanaan' => 'Disetujui',
     ]);
 
+    // Batch 1b (G1): pengaju hanya melihat label netral 'Reviewer',
+    // bukan nama reviewer.
     $response = $this->actingAs($pengaju)->get(route('laporan.akhir.index'));
+
+    $response->assertOk();
+    $response->assertDontSee('Reviewer Proposal');
+    $response->assertDontSee('Reviewer Proposal Reviewer Proposal 2');
+
+    // Admin/LPPM tetap melihat nama reviewer dipisah koma (bug #11).
+    $response = $this->actingAs($admin)->get(route('laporan.akhir.index'));
 
     $response->assertOk();
     $response->assertSee('Reviewer Proposal, Reviewer Proposal 2');

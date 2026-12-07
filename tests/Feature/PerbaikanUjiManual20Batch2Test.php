@@ -232,9 +232,12 @@ test('b2: halaman tinjau menyembunyikan blok rekomendasi biaya bila tidak ada re
         ->assertDontSee('tidak ada rekomendasi');
 });
 
-// --- Nama Ketua: form buat tidak lagi terisi nama akun ---
+// --- Nama Ketua: form buat terisi otomatis dari akun (E1, Batch 1) ---
+// Dulu (uji manual #20) form buat TIDAK boleh terisi nama akun;
+// revisi pasca-demo LPPM 7 Des 2026 (E1) membaliknya: nama ketua
+// diisi otomatis dari akun login dan readonly.
 
-test('b2: form buat proposal menampilkan kolom nama ketua kosong meski nama akun Dosen Pengaju', function () {
+test('b2: form buat proposal menampilkan nama ketua terisi otomatis dari akun login (readonly)', function () {
     HibahPeriod::create([
         'nama' => 'Periode 2026',
         'start_date' => now()->subMonth(),
@@ -245,5 +248,7 @@ test('b2: form buat proposal menampilkan kolom nama ketua kosong meski nama akun
     $this->actingAs($pengaju)->get(route('proposal.create'))
         ->assertOk()
         ->assertSee('id="nama_ketua"', false)
-        ->assertDontSee('value="Dosen Pengaju"', false);
+        ->assertSee('value="Dosen Pengaju"', false)
+        ->assertSee('readonly', false)
+        ->assertSee('Diisi otomatis dari akun Anda');
 });

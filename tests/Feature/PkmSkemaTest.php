@@ -589,6 +589,8 @@ test('pkm: review memakai rubrik 7 aspek skala 100 + rekomendasi wajib', functio
         'rekomendasi' => 'Layak',
         'rekomendasi_biaya' => 12000000,
         'catatan' => 'Proposal PkM sangat baik.',
+        // G3 (Batch 1): komentar reviewer wajib, minimal 20 karakter.
+        'komentar' => 'Proposal PkM sangat baik dan layak didanai.',
     ]);
 
     $response->assertSessionHas('success');

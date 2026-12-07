@@ -101,7 +101,8 @@ function hrPayloadReview(array $skor, array $attrs = []): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    // G3 (Batch 1): komentar reviewer wajib, minimal 20 karakter.
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 /**
