@@ -88,7 +88,7 @@ test('keputusan yang dicatat admin tampil di halaman tinjau proposal', function 
     $response = $this->actingAs($admin)->get(route('proposal.tinjau', $proposal->id));
 
     $response->assertOk();
-    $response->assertSee('Riwayat Keputusan');
+    $response->assertSee('Riwayat Rangkuman Pendanaan');
     $response->assertSee('Admin mengubah status proposal ID '.$proposal->id.' menjadi: Disetujui');
     $response->assertSee('Admin Utama');
 });
@@ -121,8 +121,8 @@ test('proposal tanpa keputusan menampilkan state kosong di halaman tinjau', func
     $response = $this->actingAs($admin)->get(route('proposal.tinjau', $proposal->id));
 
     $response->assertOk();
-    $response->assertSee('Riwayat Keputusan');
-    $response->assertSee('Belum ada keputusan pendanaan untuk proposal ini.');
+    $response->assertSee('Riwayat Rangkuman Pendanaan');
+    $response->assertSee('Belum ada rangkuman pendanaan untuk proposal ini.');
 });
 
 test('t6: halaman tinjau menampilkan tautan ke Proposal Selesai hanya untuk admin', function () {
@@ -136,10 +136,10 @@ test('t6: halaman tinjau menampilkan tautan ke Proposal Selesai hanya untuk admi
     // duplikat di halaman ini (T6 disengaja).
     $this->actingAs($admin)->get(route('proposal.tinjau', $proposal->id))
         ->assertOk()
-        ->assertSee('Keputusan pendanaan dicatat di halaman Proposal Selesai')
+        ->assertSee('Rangkuman pendanaan dicatat di halaman Proposal Selesai')
         ->assertSee(route('monitoring.reviewSelesai'));
 
     $this->actingAs($pengaju)->get(route('proposal.tinjau', $proposal->id))
         ->assertOk()
-        ->assertDontSee('Keputusan pendanaan dicatat di halaman Proposal Selesai');
+        ->assertDontSee('Rangkuman pendanaan dicatat di halaman Proposal Selesai');
 });

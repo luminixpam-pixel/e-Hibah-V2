@@ -178,7 +178,7 @@ test('rb: submit review via form baru menyimpan total, rubrik_id, dan snapshot',
         ->and($review->nilai_2)->toBe(5)
         ->and($review->nilai_3)->toBe(4)
         ->and($review->nilai_4)->toBe(4)
-        ->and($review->catatan)->toBe('Bagus.')
+        ->and($review->catatan)->toBe('Komentar review uji, minimal dua puluh karakter.')
         ->and($review->status)->toBeNull();
 
     $snapshot = $review->rubrik_snapshot;
