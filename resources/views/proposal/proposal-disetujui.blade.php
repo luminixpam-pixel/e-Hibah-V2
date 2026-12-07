@@ -153,7 +153,17 @@
                         $pengusul = $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? '-');
                         $judul    = $proposal->judul ?? '-';
                         $tanggal  = $proposal->created_at?->format('d M Y') ?? '-';
-                        $reviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ') ?: '-';
+                        // G1 (Batch 1, susulan 8 Des 2026): nama
+                        // reviewer disembunyikan dari pengusul — hanya
+                        // admin/lppm/kepala_lppm yang boleh melihat nama
+                        // reviewer; yang lain hanya label netral
+                        // "Reviewer" (atau '-' bila belum ada reviewer
+                        // yang di-plotting).
+                        $bolehLihatNamaReviewer = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
+                        $namaReviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ');
+                        $reviewer = $bolehLihatNamaReviewer
+                            ? ($namaReviewer ?: '-')
+                            : ($namaReviewer ? 'Reviewer' : '-');
 
                         // ✅ tampilkan status yang benar:
                         // kalau ada status_pendanaan (atau kolom variasi), pakai itu; kalau tidak, fallback ke status

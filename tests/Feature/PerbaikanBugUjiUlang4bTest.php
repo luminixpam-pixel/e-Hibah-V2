@@ -14,6 +14,7 @@
 
 use App\Models\Fakultas;
 use App\Models\Proposal;
+use App\Models\Review;
 use App\Models\Skema;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -231,4 +232,101 @@ test('pu4b: unggah laporan akhir ditolak bila pendanaan belum disetujui', functi
 
     $response->assertSessionHas('error', 'Laporan akhir hanya dapat diunggah untuk proposal yang sudah disetujui pendanaannya.');
     expect($proposal->fresh()->file_laporan_akhir)->toBeNull();
+});
+
+// --- G1 (Batch 1, susulan 8 Des 2026): nama reviewer di halaman
+// monitoring Direvisi/Disetujui + PDF hasil review disembunyikan
+// dari pengusul (dan sesama reviewer) ---
+
+test('pu4b: halaman proposal-direvisi menyembunyikan nama reviewer dari pengusul', function () {
+    $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
+    $skema = pu4bSkema();
+    pu4bPlottedProposal($pengaju, $skema, [
+        'judul' => 'Proposal direvisi uji',
+        'status' => 'Direvisi',
+        'status_pendanaan' => 'Direvisi',
+    ]);
+
+    // Pengusul hanya melihat label netral 'Reviewer', bukan nama.
+    $response = $this->actingAs($pengaju)->get(route('monitoring.proposalDirevisi'));
+
+    $response->assertOk();
+    $response->assertDontSee('Reviewer Proposal');
+    $response->assertDontSee('Reviewer Proposal 2');
+    $response->assertSee('<td>Reviewer</td>', false);
+
+    // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
+    $response = $this->actingAs($admin)->get(route('monitoring.proposalDirevisi'));
+
+    $response->assertOk();
+    $response->assertSee('Reviewer Proposal, Reviewer Proposal 2');
+});
+
+test('pu4b: halaman proposal-disetujui menyembunyikan nama reviewer dari pengusul', function () {
+    $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
+    $skema = pu4bSkema();
+    pu4bPlottedProposal($pengaju, $skema, [
+        'judul' => 'Proposal disetujui uji',
+        'status' => 'Disetujui',
+        'status_pendanaan' => 'Disetujui',
+    ]);
+
+    // Pengusul hanya melihat label netral 'Reviewer', bukan nama.
+    $response = $this->actingAs($pengaju)->get(route('monitoring.proposalDisetujui'));
+
+    $response->assertOk();
+    $response->assertDontSee('Reviewer Proposal');
+    $response->assertDontSee('Reviewer Proposal 2');
+    $response->assertSee('<td>Reviewer</td>', false);
+
+    // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
+    $response = $this->actingAs($admin)->get(route('monitoring.proposalDisetujui'));
+
+    $response->assertOk();
+    $response->assertSee('Reviewer Proposal, Reviewer Proposal 2');
+});
+
+test('pu4b: pdf hasil review menyembunyikan nama reviewer dari sesama reviewer', function () {
+    $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
+    $skema = pu4bSkema();
+    $proposal = pu4bProposal($pengaju, $skema, [
+        'judul' => 'Proposal direview uji',
+        'status' => 'Sedang Direview',
+    ]);
+    $reviewer1 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal']);
+    $reviewer2 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal 2']);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+    $review = Review::create([
+        'proposal_id' => $proposal->id,
+        'reviewer_id' => $reviewer1->id,
+        'nilai_1' => 4,
+        'nilai_2' => 4,
+        'nilai_3' => 4,
+        'nilai_4' => 4,
+        'nilai_5' => 4,
+        'nilai_6' => 4,
+        'nilai_7' => 4,
+        'total_score' => 400,
+        'catatan' => 'Komentar review uji, minimal dua puluh karakter.',
+    ]);
+
+    // Sesama reviewer (reviewer2) boleh mengunduh PDF review reviewer1
+    // (route mengizinkan, 200), tapi nama reviewer1 disembunyikan.
+    // Byte PDF DomPDF terkompresi, jadi isi diasersi lewat render
+    // Blade yang sama (pola DokumenGabunganTest).
+    $this->actingAs($reviewer2)->get(route('review.pdf', $review->id))->assertOk();
+    $html = view('proposal.admin.hasil-review', ['reviews' => collect([$review->fresh(['reviewer', 'proposal'])]), 'is_pdf' => true])->render();
+
+    expect($html)->not->toContain('Reviewer Proposal');
+    expect($html)->toContain('Reviewer:</strong> Reviewer');
+    expect($html)->toContain('<strong>(Reviewer)</strong>');
+
+    // Admin tetap melihat nama reviewer di PDF.
+    $this->actingAs($admin);
+    $html = view('proposal.admin.hasil-review', ['reviews' => collect([$review->fresh(['reviewer', 'proposal'])]), 'is_pdf' => true])->render();
+
+    expect($html)->toContain('Reviewer Proposal');
 });

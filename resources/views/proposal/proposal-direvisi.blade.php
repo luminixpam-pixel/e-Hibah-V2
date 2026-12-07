@@ -63,8 +63,17 @@
                         // reviewer hanya melihat label netral "Pengusul".
                         $pengusul = $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? '-');
 
-                        // tampilkan 2 reviewer dari pivot
-                        $reviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ') ?: '-';
+                        // G1 (Batch 1, susulan 8 Des 2026): nama
+                        // reviewer disembunyikan dari pengusul — hanya
+                        // admin/lppm/kepala_lppm yang boleh melihat nama
+                        // reviewer; yang lain hanya label netral
+                        // "Reviewer" (atau '-' bila belum ada reviewer
+                        // yang di-plotting).
+                        $bolehLihatNamaReviewer = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
+                        $namaReviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ');
+                        $reviewer = $bolehLihatNamaReviewer
+                            ? ($namaReviewer ?: '-')
+                            : ($namaReviewer ? 'Reviewer' : '-');
 
                         // status review (kalau sudah lewat review selesai, kita tampilkan "Selesai")
                         $statusReview = 'Selesai';

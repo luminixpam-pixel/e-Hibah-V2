@@ -55,10 +55,13 @@
                  downloadReviewPdf) — reviewer hanya melihat label
                  netral "Pengusul", tanpa nama ketua. --}}
             <strong>Nama Pengusul:</strong> {{ $r->proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $r->proposal->nama_ketua }} <br>
-            {{-- G1 (Batch 1): nama reviewer disembunyikan dari pengusul
+            {{-- G1 (Batch 1; diperketat 8 Des 2026): nama reviewer
+                 disembunyikan dari pengusul DAN dari sesama reviewer
                  — PDF hasil review ini bisa diunduh pengusul sendiri
-                 (ProposalController::downloadReviewPdf). --}}
-            <strong>Reviewer:</strong> {{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($r->reviewer->name ?? 'Reviewer') }} <br>
+                 (ProposalController::downloadReviewPdf) maupun
+                 reviewer yang ditugaskan; hanya admin/lppm/
+                 kepala_lppm yang boleh melihat nama reviewer. --}}
+            <strong>Reviewer:</strong> {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }} <br>
             <strong>Putaran Penilaian:</strong> {{ $r->putaran ?? 1 }}
         </div>
 
@@ -131,7 +134,7 @@
             <div style="margin-top: 30px; text-align: right; font-size: 12px;">
                 Jakarta, {{ date('d F Y') }} <br>
                 Reviewer, <br><br><br><br>
-                <strong>({{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($r->reviewer->name ?? 'Reviewer') }})</strong>
+                <strong>({{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }})</strong>
             </div>
         @endif
     @endforeach
