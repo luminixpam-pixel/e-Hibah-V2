@@ -1874,9 +1874,7 @@
             <div class="info-note">
                 <i class="bi bi-info-circle-fill"></i>
                 <span>
-                    Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI. Kuota tiap
-                    skema ditentukan Yayasan; jadwal mengikuti pengumuman
-                    resmi.
+                    Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI. Kuota tiap skema ditentukan Yayasan; jadwal mengikuti pengumuman resmi.
                 </span>
             </div>
 
