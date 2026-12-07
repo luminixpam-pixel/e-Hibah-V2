@@ -212,7 +212,7 @@ test('b1b: landing memakai tab Penelitian/Pengmas dan tidak lagi menampilkan kuo
     $response->assertSee('scheme-tab-penelitian');
     $response->assertSee('scheme-tab-pengmas');
     $response->assertSee('aria-selected="true"', false);
-    $response->assertSee('id="scheme-panel-penelitian"');
+    $response->assertSee('id="scheme-panel-penelitian"', false);
     // Panel Pengmas tersembunyi sampai tab dipilih.
     $response->assertSee('id="scheme-panel-pengmas" role="tabpanel" aria-labelledby="scheme-tab-pengmas" hidden', false);
     $response->assertSee('5 skema');
