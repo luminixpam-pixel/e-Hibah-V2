@@ -225,7 +225,12 @@ class RoleDashboardController extends Controller
         $stats = [
             'lolosAdmin' => Proposal::where('status', 'Lolos Administrasi')->count(),
             'sedangDireview' => Proposal::where('status', 'Sedang Direview')->count(),
-            'reviewSelesai' => Proposal::where('status', 'Review Selesai')->count(),
+            // H4 (Batch 2): kartu "Review Selesai" menaut ke
+            // /proposal-selesai, yang kini juga memuat proposal
+            // 'Menunggu Keputusan' (sudah diranking, menunggu
+            // Yayasan) — hitung keduanya supaya angka kartu sama
+            // dengan isi halaman tujuannya.
+            'reviewSelesai' => Proposal::whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])->count(),
             'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
         ];
 
@@ -236,7 +241,10 @@ class RoleDashboardController extends Controller
             ->get();
 
         // Pemantauan progres review (story 17): review masuk / reviewer ditugaskan.
-        $pantauReview = Proposal::whereIn('status', ['Sedang Direview', 'Review Selesai'])
+        // H4 (Batch 2): proposal 'Menunggu Keputusan' tetap dipantau
+        // di sini (review-nya sudah lengkap, 100%) supaya tidak
+        // hilang dari dashboard LPPM sebelum Yayasan memutuskan.
+        $pantauReview = Proposal::whereIn('status', ['Sedang Direview', 'Review Selesai', 'Menunggu Keputusan'])
             ->with(['user', 'reviewers'])
             ->withCount(['reviewers', 'reviews'])
             ->latest()
@@ -297,19 +305,31 @@ class RoleDashboardController extends Controller
     {
         $user = Auth::user();
 
+        // H4 (Batch 2): kartu "Menunggu Rangkuman" menaut ke
+        // /proposal-selesai — hitung 'Review Selesai' (belum
+        // diranking) DAN 'Menunggu Keputusan' (sudah diranking,
+        // menunggu Yayasan) supaya angka kartu sama dengan isi
+        // halaman tujuannya.
         $stats = [
-            'menungguKeputusan' => Proposal::where('status', 'Review Selesai')->count(),
+            'menungguKeputusan' => Proposal::whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])->count(),
             'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
             'ditolak' => Proposal::where('status_pendanaan', 'Ditolak')->count(),
             'direvisi' => Proposal::where('status_pendanaan', 'Direvisi')->count(),
         ];
 
-        $siapDiputuskan = Proposal::where('status', 'Review Selesai')
+        // H4 (Batch 2): proposal yang sudah diranking ('Menunggu
+        // Keputusan') tetap tercantum di sini — review-nya sudah
+        // selesai dan keputusan Yayasan masih ditunggu.
+        $siapDiputuskan = Proposal::whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])
             ->with('user')
             ->latest()
             ->take(10)
             ->get();
 
+        // H4 (Batch 2): riwayat ini HANYA memuat keputusan akhir
+        // (status_pendanaan Disetujui/Ditolak/Direvisi) — proposal
+        // 'Menunggu Keputusan' status_pendanaan-nya masih 'Proses',
+        // jadi sengaja tidak tampil di sini (bukan keputusan akhir).
         $riwayatKeputusan = Proposal::whereIn('status_pendanaan', ['Disetujui', 'Ditolak', 'Direvisi'])
             ->with('user')
             ->latest()
@@ -320,7 +340,7 @@ class RoleDashboardController extends Controller
         // status untuk tiap periode hibah. Total per periode dihitung
         // terpisah (COUNT(*)) supaya tetap benar bila ada status di luar
         // daftar kanonis di bawah.
-        $analitikStatus = ['Draft', 'Dikirim', 'Revisi Administrasi', 'Lolos Administrasi', 'Sedang Direview', 'Review Selesai', 'Hasil Revisi', 'Disetujui', 'Ditolak', 'Direvisi'];
+        $analitikStatus = ['Draft', 'Dikirim', 'Revisi Administrasi', 'Lolos Administrasi', 'Sedang Direview', 'Review Selesai', 'Menunggu Keputusan', 'Hasil Revisi', 'Disetujui', 'Ditolak', 'Direvisi'];
 
         $counts = Proposal::selectRaw('periode_id, status, COUNT(*) as jumlah')
             ->groupBy('periode_id', 'status')

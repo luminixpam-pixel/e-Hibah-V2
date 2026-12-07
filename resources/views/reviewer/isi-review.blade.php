@@ -7,7 +7,10 @@
     <h4 class="fw-bold mb-1">Isi Review dan Penilaian</h4>
     <p class="text-muted" style="margin-top:-6px;">
         Reviewer: {{ auth()->user()->name }} <br>
-        Pengusul: <strong>{{ $proposal->nama_ketua }}</strong> <br>
+        {{-- G2 (Batch 2, anonimitas pengusul dari reviewer — WAJIB
+             per konfirmasi LPPM 8 Des 2026): reviewer hanya melihat
+             label netral "Pengusul", tanpa nama ketua. --}}
+        Pengusul: <strong>{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</strong> <br>
         Judul Proposal: <strong>{{ $proposal->judul }}</strong>
     </p>
 

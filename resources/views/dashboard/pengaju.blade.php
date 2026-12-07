@@ -248,6 +248,10 @@
                             'Perlu Direview'      => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                             'Sedang Direview'     => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
                             'Review Selesai'      => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
+                            // H4 (Batch 2): sudah diranking LPPM, menunggu
+                            // keputusan pendanaan Yayasan — kuning seperti
+                            // status menunggu lainnya, bukan fallback gelap.
+                            'Menunggu Keputusan'  => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                             'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
                             'Revisi Administrasi' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
                             'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],

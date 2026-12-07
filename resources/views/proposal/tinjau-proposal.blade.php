@@ -8,13 +8,53 @@
     <div class="card mb-3">
         <div class="card-body">
             <p><strong>Judul:</strong> {{ $proposal->judul }}</p>
-            <p><strong>Nama Ketua:</strong> {{ $proposal->nama_ketua }}</p>
+            {{-- G2 (Batch 2, anonimitas pengusul dari reviewer — WAJIB
+                 per konfirmasi LPPM 8 Des 2026): halaman ini dipakai
+                 bersama verifikator/admin/LPPM/reviewer/pengaju —
+                 reviewer hanya melihat label netral "Pengusul",
+                 tanpa nama ketua. Peran lain tetap melihat nama. --}}
+            <p><strong>Nama Ketua:</strong> {{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</p>
             {{-- F1 (Batch 1): target luaran yang dituju pengusul. --}}
             <p><strong>Target Luaran:</strong> {{ $proposal->target_luaran ?? '-' }}</p>
             {{-- B4: label tegas "Total RAB" agar tidak tertukar dengan rekomendasi
                  biaya reviewer (angka berbeda, sumber berbeda). $proposal->biaya
                  adalah total komponen RAB yang diajukan pengusul. --}}
             <p><strong>Total RAB (Biaya Diajukan):</strong> {{ $proposal->biaya !== null ? 'Rp '.number_format($proposal->biaya, 0, ',', '.') : '-' }}</p>
+
+            {{-- Rincian per item RAB (Batch 2 C1): verifikator (dan
+                 peran lain yang membuka halaman ini) melihat rincian
+                 satuan / volume / harga satuan tiap komponen, bukan
+                 hanya totalnya. Baris lama tanpa rincian menampilkan
+                 '-' di kolom tersebut dan jumlah tersimpannya. --}}
+            @if($proposal->rabItems->isNotEmpty())
+                <p class="mb-1"><strong>Rincian RAB:</strong></p>
+                <div class="table-responsive mb-2">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>Komponen</th>
+                                <th>Satuan</th>
+                                <th>Volume</th>
+                                <th>Harga Satuan</th>
+                                <th>Total</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($proposal->rabItems as $itemRab)
+                                <tr>
+                                    <td>{{ $itemRab->nama_komponen }}</td>
+                                    <td>{{ $itemRab->satuan ?? '-' }}</td>
+                                    <td>{{ $itemRab->volume !== null ? rtrim(rtrim(number_format((float) $itemRab->volume, 2, ',', '.'), '0'), ',') : '-' }}</td>
+                                    <td>{{ $itemRab->harga_satuan !== null ? 'Rp '.number_format((float) $itemRab->harga_satuan, 0, ',', '.') : '-' }}</td>
+                                    <td>Rp {{ number_format((float) $itemRab->jumlah, 0, ',', '.') }}</td>
+                                    <td>{{ $itemRab->keterangan ?? '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
             <p><strong>Status:</strong> {{ $proposal->status ?? '-' }}</p>
 
             {{-- Rekomendasi biaya dari reviewer ditampilkan terpisah dengan label
@@ -54,8 +94,12 @@
                    Karena di Model Proposal.php sudah ada protected $casts = ['anggota' => 'array'],
                    kita tidak perlu lagi menggunakan json_decode().
                    Variabel $proposal->anggota sudah otomatis menjadi Array PHP.
+                   G2 (Batch 2): nama anggota disembunyikan dari reviewer
+                   — hanya label netral "Pengusul".
                 --}}
-                @if(!empty($proposal->anggota) && is_array($proposal->anggota))
+                @if($proposal->sembunyikanPengusulDari(auth()->user()))
+                    Pengusul
+                @elseif(!empty($proposal->anggota) && is_array($proposal->anggota))
                     {{ implode(', ', $proposal->anggota) }}
                 @else
                     -
@@ -78,6 +122,17 @@
                     </button>
                 @else
                     <span class="text-muted">File belum diupload</span>
+                @endif
+
+                {{-- D2 (Batch 2): dokumen gabungan gaya YARSI — hanya
+                     ketua pengusul, admin, dan lppm. Reviewer tidak
+                     melihat tombol ini karena dokumen memuat identitas
+                     pengusul (butir 27 / Item 6). --}}
+                @if(in_array(auth()->user()->role, ['admin', 'lppm'], true) || (int) $proposal->user_id === (int) auth()->user()->id)
+                    <a href="{{ route('proposal.dokumenGabungan', $proposal->id) }}"
+                       class="btn btn-success btn-sm" target="_blank">
+                        <i class="bi bi-file-earmark-pdf"></i> Unduh Dokumen Gabungan
+                    </a>
                 @endif
 
                 <a href="{{ route('proposal.index') }}" class="btn btn-outline-secondary btn-sm">

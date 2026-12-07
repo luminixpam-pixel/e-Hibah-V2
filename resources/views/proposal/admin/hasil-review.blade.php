@@ -49,7 +49,12 @@
         @endphp
         <div style="margin-bottom: 10px; font-size: 12px;">
             <strong>Judul Proposal:</strong> {{ $r->proposal->judul }} <br>
-            <strong>Nama Pengusul:</strong> {{ $r->proposal->nama_ketua }} <br>
+            {{-- G2 (Batch 2, anonimitas pengusul dari reviewer — WAJIB
+                 per konfirmasi LPPM 8 Des 2026): PDF hasil review ini
+                 bisa diunduh reviewer sendiri (ProposalController::
+                 downloadReviewPdf) — reviewer hanya melihat label
+                 netral "Pengusul", tanpa nama ketua. --}}
+            <strong>Nama Pengusul:</strong> {{ $r->proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $r->proposal->nama_ketua }} <br>
             {{-- G1 (Batch 1): nama reviewer disembunyikan dari pengusul
                  — PDF hasil review ini bisa diunduh pengusul sendiri
                  (ProposalController::downloadReviewPdf). --}}

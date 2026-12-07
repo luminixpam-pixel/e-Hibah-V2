@@ -63,6 +63,15 @@
 </div>
 
 <div class="mb-3">
+    <label>Maks Tim (orang, ketua + anggota)</label>
+    <input type="number" name="maks_tim" class="form-control @error('maks_tim') is-invalid @enderror" value="{{ old('maks_tim') }}" min="1">
+    <small class="form-text text-muted">Kosongkan untuk memakai aturan baku kategori — Kompetisi 3, Khusus 1, lainnya tanpa batas.</small>
+    @error('maks_tim')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="mb-3">
     <label>Komposisi Tim (tampil di popup detail skema)</label>
     <textarea name="komposisi_tim" class="form-control @error('komposisi_tim') is-invalid @enderror" rows="2">{{ old('komposisi_tim') }}</textarea>
     <small class="form-text text-muted">Kosongkan untuk memakai teks bawaan sesuai kategori (mis. Kompetisi: total 3 orang per proposal).</small>

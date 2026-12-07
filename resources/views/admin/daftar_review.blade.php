@@ -28,7 +28,11 @@
                             <tr>
                                 <td>{{ $index + 1 }}</td>
                                 <td><strong>{{ $p->judul }}</strong></td>
-                                <td>{{ $p->nama_ketua }}</td>
+                                {{-- G2 (Batch 2, anonimitas pengusul dari
+                                     reviewer — WAJIB per konfirmasi LPPM
+                                     8 Des 2026): reviewer hanya melihat
+                                     label netral "Pengusul". --}}
+                                <td>{{ $p->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $p->nama_ketua }}</td>
                                 <td><span class="badge bg-info">{{ $p->status }}</span></td>
                                 <td>
                                     @forelse ($p->reviewers as $rv)

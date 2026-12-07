@@ -164,9 +164,13 @@
                         <h6 class="fw-bold mb-2">{{ $p->judul }}</h6>
 
                         <div class="task-meta">
+                            {{-- G2 (Batch 2, anonimitas pengusul dari
+                                 reviewer — WAJIB per konfirmasi LPPM
+                                 8 Des 2026): reviewer hanya melihat
+                                 label netral "Pengusul". --}}
                             <span>
                                 <i class="bi bi-person me-1"></i>
-                                {{ $p->user->name ?? '-' }}
+                                {{ $p->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($p->user->name ?? '-') }}
                             </span>
 
                             <span>

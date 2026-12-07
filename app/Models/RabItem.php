@@ -14,11 +14,16 @@ class RabItem extends Model
     protected $fillable = [
         'proposal_id',
         'nama_komponen',
+        'satuan',
+        'volume',
+        'harga_satuan',
         'jumlah',
         'keterangan',
     ];
 
     protected $casts = [
+        'volume' => 'decimal:2',
+        'harga_satuan' => 'decimal:2',
         'jumlah' => 'decimal:2',
     ];
 

@@ -151,7 +151,11 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                 <small class="text-muted d-block">{{ $proposal->skema->label() }}</small>
                             @endif
                         </td>
-                        <td class="text-center">{{ $proposal->nama_ketua }}</td>
+                        {{-- G2 (Batch 2, anonimitas pengusul dari
+                             reviewer — WAJIB per konfirmasi LPPM
+                             8 Des 2026): reviewer hanya melihat label
+                             netral "Pengusul". --}}
+                        <td class="text-center">{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</td>
 
                        <td class="text-center">
                             @php
@@ -161,6 +165,11 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                     'Perlu Direview'      => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                                     'Sedang Direview'     => ['class' => 'bg-info text-white', 'icon' => 'bi-search'],
                                     'Review Selesai'      => ['class' => 'bg-primary', 'icon' => 'bi-check-all'],
+                                    // H4 (Batch 2): sudah diranking LPPM,
+                                    // menunggu keputusan pendanaan Yayasan
+                                    // — kuning seperti status menunggu
+                                    // lainnya, bukan fallback gelap.
+                                    'Menunggu Keputusan'  => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                                     // Hasil Revisi (L6 uji manual #20): ungu
                                     // eksplisit (#6f42c1, ungu Bootstrap) —
                                     // belum dipakai status lain; sebelumnya
@@ -324,14 +333,21 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                 <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Ketua Pengaju</label>
                                 <div class="d-flex align-items-center p-2 rounded-3 bg-light">
                                     <i class="bi bi-person-circle fs-4 text-primary me-2"></i>
-                                    <span class="fw-semibold text-secondary">{{ $proposal->nama_ketua }}</span>
+                                    {{-- G2 (Batch 2, anonimitas pengusul dari
+                                         reviewer): reviewer hanya melihat
+                                         label netral "Pengusul". --}}
+                                    <span class="fw-semibold text-secondary">{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</span>
                                 </div>
                             </div>
 
                             <div class="mb-4">
                                 <label class="text-muted small fw-bold text-uppercase d-block mb-2" style="letter-spacing: 1px;">Anggota Tim</label>
                                 <div class="p-3 border-0 rounded-4 shadow-sm bg-light small">
-                                    @if(!empty($proposal->anggota) && is_array($proposal->anggota))
+                                    @if($proposal->sembunyikanPengusulDari(auth()->user()))
+                                        <div class="text-center py-2 text-muted fst-italic">
+                                            <i class="bi bi-person me-1"></i> Pengusul
+                                        </div>
+                                    @elseif(!empty($proposal->anggota) && is_array($proposal->anggota))
                                         <ul class="list-unstyled mb-0">
                                             @foreach($proposal->anggota as $nama)
                                                 <li class="mb-2 d-flex align-items-start">

@@ -408,12 +408,20 @@
                                 @endif
                             </td>
 
-                            {{-- COLUMN 2: PENGUSUL --}}
+                            {{-- COLUMN 2: PENGUSUL
+                                 G2 (Batch 2, anonimitas pengusul dari
+                                 reviewer — WAJIB per konfirmasi LPPM
+                                 8 Des 2026): reviewer hanya melihat
+                                 label netral "Pengusul". Fakultas
+                                 pengusul (atribut pengguna, bukan
+                                 atribut proposal) ikut disembunyikan. --}}
                             <td>
-                                <div class="fw-bold text-dark" style="font-size: 14px;">{{ $proposal->nama_ketua }}</div>
-                                <div class="text-muted" style="font-size: 12px;">
-                                    <i class="bi bi-building me-1"></i>{{ $proposal->user->fakultas ?? 'Fakultas' }}
-                                </div>
+                                <div class="fw-bold text-dark" style="font-size: 14px;">{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</div>
+                                @if(! $proposal->sembunyikanPengusulDari(auth()->user()))
+                                    <div class="text-muted" style="font-size: 12px;">
+                                        <i class="bi bi-building me-1"></i>{{ $proposal->user->fakultas ?? 'Fakultas' }}
+                                    </div>
+                                @endif
                             </td>
 
                             {{-- COLUMN 3: JUDUL & FILE --}}

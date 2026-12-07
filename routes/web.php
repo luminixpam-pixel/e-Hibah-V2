@@ -160,6 +160,10 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/hasil-review', 'hasilRevisi')->name('monitoring.hasilRevisi');
         Route::get('/review/{id}/pdf', 'downloadReviewPdf')->name('review.pdf');
         Route::get('/review/{id}/preview', 'previewReviewPdf')->name('review.preview');
+        // D2 (Batch 2): dokumen gabungan gaya YARSI (sistem +
+        // penanda substansi + persetujuan). Otorisasi di dalam
+        // controller: ketua pengusul, admin, lppm; reviewer 403.
+        Route::get('/proposal/{id}/dokumen-gabungan', 'downloadDokumenGabungan')->name('proposal.dokumenGabungan');
     });
 
     // Laporan (Kemajuan & Akhir)
@@ -414,6 +418,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Setelan Admin (Fase 6, story 31) — admin only.
     Route::get('/admin/setelan', [SettingController::class, 'index'])->name('admin.settings.index');
     Route::post('/admin/setelan', [SettingController::class, 'store'])->name('admin.settings.store');
+    Route::post('/admin/setelan/batas-rab', [SettingController::class, 'updateBatasRab'])->name('admin.settings.batas-rab');
     Route::put('/admin/setelan/{id}', [SettingController::class, 'update'])->name('admin.settings.update');
     Route::delete('/admin/setelan/{id}', [SettingController::class, 'destroy'])->name('admin.settings.destroy');
 

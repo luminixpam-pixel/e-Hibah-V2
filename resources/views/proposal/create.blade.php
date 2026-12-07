@@ -495,7 +495,8 @@
                         <span>
                             Tambahkan tiap komponen biaya. Nama komponen harus dipilih dari daftar yang tersedia
                             (komponen kustom ditambahkan admin di menu Setelan). Total RAB dihitung
-                            otomatis dan tidak boleh melebihi plafon skema.
+                            otomatis dan tidak boleh melebihi plafon skema. Isi Satuan, Volume, dan Harga Satuan
+                            bila ada — Jumlah (Rp) terisi otomatis dari Volume × Harga Satuan.
                         </span>
                     </div>
 
@@ -576,6 +577,38 @@
                                     >
                                         <i class="bi bi-trash"></i>
                                     </button>
+                                </div>
+                                {{-- Rincian per item (Batch 2 C1): satuan, volume,
+                                     harga satuan. Jumlah di atas terisi otomatis
+                                     dari volume x harga satuan (lihat
+                                     hitungTotalRab); server menghitung ulang
+                                     nilai yang sama sebelum validasi. --}}
+                                <div class="rab-detail-wrap">
+                                    <input
+                                        type="text"
+                                        name="rab[{{ $index }}][satuan]"
+                                        class="proposal-input rab-satuan"
+                                        value="{{ $rab['satuan'] ?? '' }}"
+                                        placeholder="Satuan (mis. paket)"
+                                    >
+                                    <input
+                                        type="number"
+                                        name="rab[{{ $index }}][volume]"
+                                        class="proposal-input rab-volume"
+                                        value="{{ $rab['volume'] ?? '' }}"
+                                        placeholder="Volume"
+                                        min="0"
+                                        step="any"
+                                    >
+                                    <input
+                                        type="number"
+                                        name="rab[{{ $index }}][harga_satuan]"
+                                        class="proposal-input rab-harga-satuan"
+                                        value="{{ $rab['harga_satuan'] ?? '' }}"
+                                        placeholder="Harga satuan (Rp)"
+                                        min="0"
+                                        step="1"
+                                    >
                                 </div>
                             </div>
                         @endforeach
@@ -1152,8 +1185,25 @@ function updateSkemaInfo() {
 function hitungTotalRab() {
     var total = 0;
 
-    document.querySelectorAll('.rab-jumlah').forEach(function(input) {
-        total += parseFloat(input.value) || 0;
+    /* Rincian per item (Batch 2 C1): bila volume dan harga satuan
+       keduanya terisi angka >= 0, jumlah baris diisi otomatis dari
+       volume x harga satuan — server menghitung ulang nilai yang
+       sama sebelum validasi, jadi ini hanya cerminan di layar. */
+    document.querySelectorAll('.proposal-rab-row').forEach(function(row) {
+        var volumeInput = row.querySelector('.rab-volume');
+        var hargaInput = row.querySelector('.rab-harga-satuan');
+        var jumlahInput = row.querySelector('.rab-jumlah');
+
+        if (volumeInput && hargaInput && jumlahInput) {
+            var volume = parseFloat(volumeInput.value);
+            var harga = parseFloat(hargaInput.value);
+
+            if (! isNaN(volume) && ! isNaN(harga) && volume >= 0 && harga >= 0) {
+                jumlahInput.value = Math.round(volume * harga);
+            }
+        }
+
+        total += parseFloat(jumlahInput.value) || 0;
     });
 
     document.getElementById('rabTotalDisplay').textContent = formatRupiah(total);
@@ -1221,6 +1271,11 @@ function tambahRab() {
             <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
                 <i class="bi bi-trash"></i>
             </button>
+        </div>
+        <div class="rab-detail-wrap">
+            <input type="text" name="rab[${rabIndex}][satuan]" class="proposal-input rab-satuan" placeholder="Satuan (mis. paket)">
+            <input type="number" name="rab[${rabIndex}][volume]" class="proposal-input rab-volume" placeholder="Volume" min="0" step="any">
+            <input type="number" name="rab[${rabIndex}][harga_satuan]" class="proposal-input rab-harga-satuan" placeholder="Harga satuan (Rp)" min="0" step="1">
         </div>
     `;
 
@@ -1963,6 +2018,31 @@ updateRabButtons();
 
 .proposal-rab-row .rab-sisa-wrap .proposal-remove-member {
     flex: 0 0 auto;
+}
+
+/* Rincian per item RAB (Batch 2 C1): satuan, volume, harga satuan.
+   Satu unit lipatan di bawah baris utama; jumlah terisi otomatis
+   dari volume x harga satuan (lihat hitungTotalRab). */
+.proposal-rab-row .rab-detail-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 100%;
+}
+
+.proposal-rab-row .rab-detail-wrap .rab-satuan {
+    flex: 1 1 120px;
+    min-width: 0;
+}
+
+.proposal-rab-row .rab-detail-wrap .rab-volume {
+    flex: 1 1 100px;
+    min-width: 0;
+}
+
+.proposal-rab-row .rab-detail-wrap .rab-harga-satuan {
+    flex: 1 1 140px;
+    min-width: 0;
 }
 
 .proposal-rab-total {

@@ -20,6 +20,30 @@ class Setting extends Model
     public const RAB_KOMPONEN_KUSTOM_KEY = 'rab_komponen_kustom';
 
     /**
+     * Key settings untuk batas persentase RAB per track (JSON object
+     * bucket => persen, mis. {"honor":20,"penelitian":55,...}).
+     * Bila key belum ada atau isinya tidak valid, dipakai nilai
+     * bawaan di batasRabDefault() — jadi tidak perlu migrasi data.
+     */
+    public const RAB_BATAS_PENELITIAN_KEY = 'rab_batas_penelitian';
+
+    public const RAB_BATAS_PKM_KEY = 'rab_batas_pkm';
+
+    /**
+     * Bucket yang bisa diatur per track (kunci JSON di settings).
+     * Track pkm punya satu kunci tambahan 'honor_sub' untuk
+     * sub-batas Honorarium saja (20% bawaan).
+     *
+     * @return array<int, string>
+     */
+    public static function batasRabKunci(string $track): array
+    {
+        return $track === 'pkm'
+            ? ['honor', 'honor_sub', 'teknologi', 'pelatihan', 'perjalanan', 'lainnya']
+            : ['honor', 'penelitian', 'perjalanan', 'luaran'];
+    }
+
+    /**
      * Daftar nama komponen RAB bawaan (dipakai form pengajuan proposal).
      * Nama 'Honorarium' dan 'ATK' wajib ada di sini karena dipakai
      * test Fase 2 (PengajuanProposalTest) dan TanggunganTest.
@@ -114,9 +138,9 @@ class Setting extends Model
     }
 
     /**
-     * Satu sumber kebenaran pemetaan komponen RAB ke bucket dan
-     * batas persentase per track. Denominator persentase adalah
-     * total RAB proposal itu sendiri, bukan plafon skema.
+     * Nilai bawaan batas persentase RAB per track (satu sumber
+     * kebenaran pemetaan komponen ke bucket; hanya ANGKA yang bisa
+     * diubah admin lewat settings — pemetaannya tetap di sini).
      *
      * Track 'penelitian' (Panduan Pelaksanaan Penelitian Edisi II):
      * honor 20%, penelitian 55%, perjalanan 15%, luaran 10%.
@@ -125,28 +149,9 @@ class Setting extends Model
      * 20%), teknologi minimal 35%, pelatihan 20%, perjalanan 15%,
      * lainnya 5%.
      *
-     * Alasan pemetaan (sesuai keputusan koordinator Tier 2):
-     * (b) "penelitian" di panduan tidak punya padanan komponen
-     * tunggal — dipecah ke Bahan Habis Pakai + Peralatan, ditambah
-     * ATK dkk. sebagai biaya kegiatan penelitian;
-     * (d) "luaran" panduan = Publikasi + Seminar Hasil (komponen baru);
-     * (e) "upah dan jasa" = komponen baru 'Upah dan Jasa', dan
-     * panduan sendiri membedakan honorarium tim vs jasa pendukung
-     * (Lampiran 5) — itulah dasar sub-batas 20% untuk Honorarium saja;
-     * (f) "teknologi" = komponen baru 'Teknologi dan Intervensi' +
-     * Peralatan + Bahan Habis Pakai (pengadaan bahan/peralatan
-     * penunjang mitra menurut 6.2);
-     * (g) 'Pelatihan dan Pemberdayaan' adalah komponen baru;
-     * (h) perjalanan = 'Perjalanan Dinas';
-     * (i) 'Biaya Lainnya' adalah komponen baru.
-     *
-     * Setiap komponen bawaan masuk tepat satu bucket per track.
-     * Komponen kustom/tidak dikenal masuk bucket fallback:
-     * 'penelitian' untuk track penelitian, 'lainnya' untuk track pkm.
-     *
      * @return array{aturan: array<int, array{bucket: string, label: string, maks?: int, min?: int, komponen: array<int, string>, subBatas?: array{label: string, maks: int, komponen: array<int, string>}}>, bucketFallback: string}
      */
-    public static function batasRab(string $track): array
+    public static function batasRabDefault(string $track): array
     {
         if ($track === 'pkm') {
             return [
@@ -220,6 +225,139 @@ class Setting extends Model
             ],
             'bucketFallback' => 'penelitian',
         ];
+    }
+
+    /**
+     * Batas persentase RAB tersimpan (JSON di settings) untuk satu
+     * track, atau null bila key belum ada / JSON tidak valid / ada
+     * kunci yang hilang / ada nilai bukan bilangan bulat 0–100.
+     * Null berarti pemanggil memakai nilai bawaan seutuhnya.
+     *
+     * @return array<string, int>|null
+     */
+    public static function batasRabTersimpan(string $track): ?array
+    {
+        $key = $track === 'pkm' ? self::RAB_BATAS_PKM_KEY : self::RAB_BATAS_PENELITIAN_KEY;
+        $raw = static::nilai($key);
+
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded)) {
+            return null;
+        }
+
+        $hasil = [];
+
+        foreach (static::batasRabKunci($track) as $bucket) {
+            if (! array_key_exists($bucket, $decoded)) {
+                return null;
+            }
+
+            $nilai = $decoded[$bucket];
+
+            if (! is_int($nilai) && ! (is_string($nilai) && ctype_digit($nilai))) {
+                return null;
+            }
+
+            $nilai = (int) $nilai;
+
+            if ($nilai < 0 || $nilai > 100) {
+                return null;
+            }
+
+            $hasil[$bucket] = $nilai;
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Nilai batas persentase yang berlaku per bucket (bawaan yang
+     * ditimpa settings tersimpan bila ada dan valid). Dipakai form
+     * admin untuk mengisi nilai awal.
+     *
+     * @return array<string, int>
+     */
+    public static function batasRabNilai(string $track): array
+    {
+        $nilai = [];
+
+        foreach (static::batasRabDefault($track)['aturan'] as $aturan) {
+            $nilai[$aturan['bucket']] = $aturan['maks'] ?? $aturan['min'];
+        }
+
+        if ($track === 'pkm') {
+            $nilai['honor_sub'] = static::batasRabDefault($track)['aturan'][0]['subBatas']['maks'];
+        }
+
+        return array_merge($nilai, static::batasRabTersimpan($track) ?? []);
+    }
+
+    /**
+     * Satu sumber kebenaran pemetaan komponen RAB ke bucket dan
+     * batas persentase per track. Denominator persentase adalah
+     * total RAB proposal itu sendiri, bukan plafon skema.
+     *
+     * Angka batas dibaca dari settings (key rab_batas_penelitian /
+     * rab_batas_pkm, JSON bucket => persen); bila key belum ada
+     * atau isinya tidak valid, dipakai nilai bawaan di
+     * batasRabDefault(). Pemetaan komponen ke bucket tidak berubah.
+     *
+     * Alasan pemetaan (sesuai keputusan koordinator Tier 2):
+     * (b) "penelitian" di panduan tidak punya padanan komponen
+     * tunggal — dipecah ke Bahan Habis Pakai + Peralatan, ditambah
+     * ATK dkk. sebagai biaya kegiatan penelitian;
+     * (d) "luaran" panduan = Publikasi + Seminar Hasil (komponen baru);
+     * (e) "upah dan jasa" = komponen baru 'Upah dan Jasa', dan
+     * panduan sendiri membedakan honorarium tim vs jasa pendukung
+     * (Lampiran 5) — itulah dasar sub-batas 20% untuk Honorarium saja;
+     * (f) "teknologi" = komponen baru 'Teknologi dan Intervensi' +
+     * Peralatan + Bahan Habis Pakai (pengadaan bahan/peralatan
+     * penunjang mitra menurut 6.2);
+     * (g) 'Pelatihan dan Pemberdayaan' adalah komponen baru;
+     * (h) perjalanan = 'Perjalanan Dinas';
+     * (i) 'Biaya Lainnya' adalah komponen baru.
+     *
+     * Setiap komponen bawaan masuk tepat satu bucket per track.
+     * Komponen kustom/tidak dikenal masuk bucket fallback:
+     * 'penelitian' untuk track penelitian, 'lainnya' untuk track pkm.
+     *
+     * @return array{aturan: array<int, array{bucket: string, label: string, maks?: int, min?: int, komponen: array<int, string>, subBatas?: array{label: string, maks: int, komponen: array<int, string>}}>, bucketFallback: string}
+     */
+    public static function batasRab(string $track): array
+    {
+        $batas = static::batasRabDefault($track);
+        $tersimpan = static::batasRabTersimpan($track);
+
+        if ($tersimpan === null) {
+            return $batas;
+        }
+
+        foreach ($batas['aturan'] as &$aturan) {
+            $bucket = $aturan['bucket'];
+
+            if (isset($tersimpan[$bucket])) {
+                if (isset($aturan['maks'])) {
+                    $aturan['maks'] = $tersimpan[$bucket];
+                }
+
+                if (isset($aturan['min'])) {
+                    $aturan['min'] = $tersimpan[$bucket];
+                }
+            }
+
+            if (isset($aturan['subBatas']) && isset($tersimpan[$bucket.'_sub'])) {
+                $aturan['subBatas']['maks'] = $tersimpan[$bucket.'_sub'];
+            }
+        }
+
+        unset($aturan);
+
+        return $batas;
     }
 
     /**

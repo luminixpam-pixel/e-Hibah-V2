@@ -59,7 +59,9 @@
                 @forelse($proposals as $index => $proposal)
                     @php
                         $judul = $proposal->judul ?? '-';
-                        $pengusul = $proposal->user->name ?? '-';
+                        // G2 (Batch 2, anonimitas pengusul dari reviewer):
+                        // reviewer hanya melihat label netral "Pengusul".
+                        $pengusul = $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? '-');
 
                         // tampilkan 2 reviewer dari pivot
                         $reviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ') ?: '-';

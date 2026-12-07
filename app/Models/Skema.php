@@ -17,6 +17,7 @@ class Skema extends Model
         'jalur',
         'plafon',
         'kuota',
+        'maks_tim',
         'komposisi_tim',
         'deskripsi',
         'syarat',
@@ -39,6 +40,7 @@ class Skema extends Model
     protected $casts = [
         'plafon' => 'decimal:2',
         'kuota' => 'integer',
+        'maks_tim' => 'integer',
     ];
 
     /**
@@ -62,14 +64,21 @@ class Skema extends Model
 
     /**
      * Batas ukuran tim (ketua + anggota) menurut angka resmi LPPM
-     * (27 Nov 2026). Null berarti LPPM belum menetapkan batas untuk
-     * kategori ini (saat ini: Pembinaan) sehingga tidak dibatasi.
+     * (27 Nov 2026). Bila admin sudah mengisi kolom maks_tim (Batch 2,
+     * C3), nilai tersimpan itu yang dipakai; bila kosong (NULL, data
+     * lama atau belum diatur admin), pakai aturan baku kategori.
+     * Null berarti LPPM belum menetapkan batas untuk kategori ini
+     * (saat ini: Pembinaan) sehingga tidak dibatasi.
      * PkM juga null: panduan hanya mengatur maks 2 usulan per dosen
      * (bukan ukuran tim) — batas itu ditegakkan terpisah di
      * ProposalController::cekBatasUsulanPkm().
      */
     public function maksUkuranTim(): ?int
     {
+        if ($this->maks_tim !== null) {
+            return $this->maks_tim;
+        }
+
         return match ($this->kategori) {
             'Kompetisi' => 3,
             'Khusus' => 1,

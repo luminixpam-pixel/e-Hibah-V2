@@ -75,6 +75,10 @@ class SkemaController extends Controller
             'jalur' => ['nullable', 'string', Rule::in(Skema::JALURS), Rule::requiredIf($isPkm), Rule::prohibitedIf(! $isPkm)],
             'plafon' => 'required|numeric|min:0',
             'kuota' => 'required|integer|min:0',
+            // Maks ukuran tim (Batch 2, C3): boleh dikosongkan (= null)
+            // supaya pakai aturan baku kategori (Kompetisi 3, Khusus 1,
+            // lainnya tanpa batas) via Skema::maksUkuranTim().
+            'maks_tim' => 'nullable|integer|min:1',
             'komposisi_tim' => 'nullable|string|max:1000',
             'deskripsi' => 'nullable|string',
             // Persyaratan diedit per point di form admin (3 Des 2026):
@@ -119,6 +123,7 @@ class SkemaController extends Controller
             'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
+            'maks_tim' => 'Maks Tim',
             'komposisi_tim' => 'Komposisi Tim',
             'deskripsi' => 'Deskripsi',
             'syarat' => 'Syarat',
@@ -152,6 +157,7 @@ class SkemaController extends Controller
             'jalur' => 'Jalur',
             'plafon' => 'Plafon',
             'kuota' => 'Kuota',
+            'maks_tim' => 'Maks Tim',
             'komposisi_tim' => 'Komposisi Tim',
             'deskripsi' => 'Deskripsi',
             'syarat' => 'Syarat',

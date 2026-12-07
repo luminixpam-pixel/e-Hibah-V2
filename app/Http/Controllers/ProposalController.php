@@ -215,6 +215,12 @@ class ProposalController extends Controller
             'rab.*.jumlah.required' => 'Jumlah RAB wajib diisi.',
             'rab.*.jumlah.numeric' => 'Jumlah RAB harus berupa angka.',
             'rab.*.jumlah.min' => 'Jumlah RAB tidak boleh kurang dari 0.',
+            'rab.*.satuan.string' => 'Satuan RAB harus berupa teks.',
+            'rab.*.satuan.max' => 'Satuan RAB maksimal 50 karakter.',
+            'rab.*.volume.numeric' => 'Volume RAB harus berupa angka.',
+            'rab.*.volume.min' => 'Volume RAB tidak boleh kurang dari 0.',
+            'rab.*.harga_satuan.numeric' => 'Harga satuan RAB harus berupa angka.',
+            'rab.*.harga_satuan.min' => 'Harga satuan RAB tidak boleh kurang dari 0.',
             'rab.*.keterangan.string' => 'Keterangan RAB harus berupa teks.',
             'rab.*.keterangan.max' => 'Keterangan RAB maksimal 500 karakter.',
             // Field pengajuan PkM (Tier 2, Tugas C): wajib saat submit
@@ -247,13 +253,13 @@ class ProposalController extends Controller
     }
 
     /**
-     * Buang baris RAB yang sepenuhnya kosong (nama, jumlah, dan
-     * keterangan semuanya kosong) sebelum validasi (bug #7). Baris
-     * seperti itu muncul dari klik "Tambah Komponen" yang belum diisi;
-     * sebelumnya baris itu ikut divalidasi sehingga submit gagal
-     * dengan "Nama komponen RAB wajib diisi." / "Jumlah RAB wajib
-     * diisi.". Baris yang terisi sebagian tetap dipertahankan agar
-     * divalidasi normal.
+     * Buang baris RAB yang sepenuhnya kosong (nama, jumlah, satuan,
+     * volume, harga satuan, dan keterangan semuanya kosong) sebelum
+     * validasi (bug #7). Baris seperti itu muncul dari klik "Tambah
+     * Komponen" yang belum diisi; sebelumnya baris itu ikut
+     * divalidasi sehingga submit gagal dengan "Nama komponen RAB
+     * wajib diisi." / "Jumlah RAB wajib diisi.". Baris yang terisi
+     * sebagian tetap dipertahankan agar divalidasi normal.
      */
     private function saringBarisRabKosong(Request $request): void
     {
@@ -264,6 +270,9 @@ class ProposalController extends Controller
 
             return trim((string) ($item['nama_komponen'] ?? '')) !== ''
                 || trim((string) ($item['jumlah'] ?? '')) !== ''
+                || trim((string) ($item['satuan'] ?? '')) !== ''
+                || trim((string) ($item['volume'] ?? '')) !== ''
+                || trim((string) ($item['harga_satuan'] ?? '')) !== ''
                 || trim((string) ($item['keterangan'] ?? '')) !== '';
         }));
 
@@ -276,22 +285,80 @@ class ProposalController extends Controller
      * Indonesia '1.000.000', awalan 'Rp') diubah menjadi angka biasa
      * agar lolos aturan numeric|min:0; nilai yang tidak bisa dipahami
      * ('1,5 juta', 'satu juta') dibiarkan apa adanya supaya validasi
-     * menolaknya dengan 'Jumlah RAB harus berupa angka.'. Dipanggil
-     * di store()/update() tepat setelah saringBarisRabKosong() dan
-     * sebelum validate(), sehingga total RAB, plafon, dan item yang
-     * disimpan semuanya memakai nilai yang sama.
+     * menolaknya dengan 'Jumlah RAB harus berupa angka.'. Volume dan
+     * harga satuan dinormalisasi dengan cara yang sama (Batch 2 C1).
+     * Dipanggil di store()/update() tepat setelah
+     * saringBarisRabKosong() dan sebelum validate(), sehingga total
+     * RAB, plafon, dan item yang disimpan semuanya memakai nilai
+     * yang sama.
      */
     private function normalisasiJumlahRab(Request $request): void
     {
         $rab = (array) $request->input('rab', []);
 
         foreach ($rab as $i => $item) {
-            if (! is_array($item) || ! array_key_exists('jumlah', $item)) {
+            if (! is_array($item)) {
                 continue;
             }
-            $parsed = ParseJumlah::parse($item['jumlah']);
-            if ($parsed !== null) {
-                $rab[$i]['jumlah'] = $parsed;
+            foreach (['jumlah', 'volume', 'harga_satuan'] as $field) {
+                if (! array_key_exists($field, $item)) {
+                    continue;
+                }
+                $parsed = ParseJumlah::parse($item[$field]);
+                if ($parsed !== null) {
+                    $rab[$i][$field] = $parsed;
+                }
+            }
+        }
+
+        $request->merge(['rab' => $rab]);
+    }
+
+    /**
+     * Jumlah rupiah bulat satu baris RAB (Batch 2 C1). Bila volume
+     * DAN harga satuan keduanya terisi angka >= 0, jumlah dihitung
+     * sebagai volume x harga satuan (dibulatkan ke rupiah); bila
+     * salah satunya tidak ada atau tidak valid, pakai nilai
+     * `jumlah` apa adanya (kompatibel dengan baris RAB lama dan
+     * tes yang sudah ada).
+     *
+     * @param  array{nama_komponen?: string, jumlah?: mixed, volume?: mixed, harga_satuan?: mixed}  $item
+     */
+    private function jumlahRabItemTerhitung(array $item): float
+    {
+        $volume = ParseJumlah::parse($item['volume'] ?? null);
+        $hargaSatuan = ParseJumlah::parse($item['harga_satuan'] ?? null);
+
+        if ($volume !== null && $hargaSatuan !== null && $volume >= 0 && $hargaSatuan >= 0) {
+            return (float) round($volume * $hargaSatuan);
+        }
+
+        return ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0;
+    }
+
+    /**
+     * Isi `jumlah` dari volume x harga satuan sebelum validasi
+     * (Batch 2 C1). Baris yang volume dan harga satuannya keduanya
+     * terisi angka >= 0 mendapat jumlah terhitung, sehingga aturan
+     * `rab.*.jumlah` required di submit tetap terpenuhi tanpa
+     * pengguna mengetik jumlah manual — dan total RAB, plafon, dan
+     * cek batas per bucket semuanya memakai nilai terhitung yang
+     * sama dengan yang disimpan saveRabItems(). Baris tanpa rincian
+     * per item tidak disentuh (jumlah input dipertahankan).
+     */
+    private function isiJumlahRabDariPerItem(Request $request): void
+    {
+        $rab = (array) $request->input('rab', []);
+
+        foreach ($rab as $i => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $volume = ParseJumlah::parse($item['volume'] ?? null);
+            $hargaSatuan = ParseJumlah::parse($item['harga_satuan'] ?? null);
+
+            if ($volume !== null && $hargaSatuan !== null && $volume >= 0 && $hargaSatuan >= 0) {
+                $rab[$i]['jumlah'] = (float) round($volume * $hargaSatuan);
             }
         }
 
@@ -904,9 +971,12 @@ class ProposalController extends Controller
      * Normalisasi baris RAB menjadi daftar nama + jumlah rupiah bulat
      * untuk cek batas per bucket (Setting::cekBatasRab). Dipakai
      * store()/update() dari input form (jumlah masih bisa berbentuk
-     * '1e5' / '1.000.000' — sudah dinormalisasi ParseJumlah).
+     * '1e5' / '1.000.000' — sudah dinormalisasi ParseJumlah). Jumlah
+     * yang dipakai adalah jumlah TERHITUNG (volume x harga satuan
+     * bila keduanya terisi — Batch 2 C1), supaya cek batas berjalan
+     * di atas nilai yang sama dengan yang disimpan.
      *
-     * @param  array<int, array{nama_komponen?: string, jumlah?: mixed}>  $rabInput
+     * @param  array<int, array{nama_komponen?: string, jumlah?: mixed, volume?: mixed, harga_satuan?: mixed}>  $rabInput
      * @return array<int, array{nama_komponen: string, jumlah: int}>
      */
     private function itemsRabUntukCekBatas(array $rabInput): array
@@ -915,7 +985,7 @@ class ProposalController extends Controller
         foreach ($rabInput as $item) {
             $items[] = [
                 'nama_komponen' => trim((string) ($item['nama_komponen'] ?? '')),
-                'jumlah' => (int) round(ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0),
+                'jumlah' => (int) round($this->jumlahRabItemTerhitung(is_array($item) ? $item : [])),
             ];
         }
 
@@ -924,6 +994,9 @@ class ProposalController extends Controller
 
     /**
      * Simpan ulang item RAB dari input form. Mengembalikan total RAB.
+     * Bila volume dan harga satuan keduanya terisi, jumlah yang
+     * disimpan adalah hasil volume x harga satuan (Batch 2 C1);
+     * bila tidak, jumlah input dipakai apa adanya.
      */
     private function saveRabItems(Proposal $proposal, array $rabInput): float
     {
@@ -931,14 +1004,21 @@ class ProposalController extends Controller
 
         $total = 0;
         foreach ($rabInput as $item) {
+            $item = is_array($item) ? $item : [];
             $nama = trim((string) ($item['nama_komponen'] ?? ''));
-            $jumlah = ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0;
+            $jumlah = $this->jumlahRabItemTerhitung($item);
             if ($nama === '' && $jumlah <= 0) {
                 continue;
             }
 
+            $volume = ParseJumlah::parse($item['volume'] ?? null);
+            $hargaSatuan = ParseJumlah::parse($item['harga_satuan'] ?? null);
+
             $proposal->rabItems()->create([
                 'nama_komponen' => $nama !== '' ? $nama : 'Komponen RAB',
+                'satuan' => trim((string) ($item['satuan'] ?? '')) !== '' ? trim((string) $item['satuan']) : null,
+                'volume' => $volume,
+                'harga_satuan' => $hargaSatuan,
                 'jumlah' => $jumlah,
                 'keterangan' => $item['keterangan'] ?? null,
             ]);
@@ -1205,6 +1285,12 @@ class ProposalController extends Controller
         // #15): '1e5' / '1.000.000' / 'Rp 1.500.000' menjadi angka.
         $this->normalisasiJumlahRab($request);
 
+        // Jumlah per baris diisi dari volume x harga satuan sebelum
+        // validasi (Batch 2 C1): baris yang rincian per item-nya
+        // lengkap tidak perlu mengetik jumlah manual, dan total /
+        // plafon / cek batas memakai nilai terhitung yang sama.
+        $this->isiJumlahRabDariPerItem($request);
+
         // 3. Validasi form (draft boleh dilengkapi bertahap, submit harus lengkap).
         // Nama komponen RAB bebas diketik: yang tidak ada di daftar
         // bawaan + kustom masuk bucket fallback (Penelitian untuk track
@@ -1250,6 +1336,7 @@ class ProposalController extends Controller
                     'rab' => 'nullable|array',
                     'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
                     'rab.*.jumlah' => 'nullable|numeric|min:0',
+                    'rab.*.satuan' => 'nullable|string|max:50',
                     'rab.*.keterangan' => 'nullable|string|max:500',
                 ], $aturanPkmDraft), $this->pesanValidasiPengajuan());
             } else {
@@ -1268,6 +1355,12 @@ class ProposalController extends Controller
                     'rab' => 'required|array|min:1',
                     'rab.*.nama_komponen' => ['required', 'string', 'max:255'],
                     'rab.*.jumlah' => 'required|numeric|min:0',
+                    // Batch 2 C1: volume & harga satuan hanya
+                    // divalidasi saat submit (draft dibebaskan,
+                    // selaras dengan cek plafon/batas per bucket).
+                    'rab.*.satuan' => 'nullable|string|max:50',
+                    'rab.*.volume' => 'nullable|numeric|min:0',
+                    'rab.*.harga_satuan' => 'nullable|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
                 ], $aturanPkmSubmit), $this->pesanValidasiPengajuan());
             }
@@ -1322,9 +1415,11 @@ class ProposalController extends Controller
         }
 
         // 6. Hitung total RAB dan validasi terhadap plafon skema (hanya saat submit).
+        // Total memakai jumlah TERHITUNG per baris (volume x harga
+        // satuan bila keduanya terisi — Batch 2 C1).
         $rabTotal = 0;
         foreach ((array) $request->input('rab', []) as $item) {
-            $rabTotal += ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0;
+            $rabTotal += $this->jumlahRabItemTerhitung(is_array($item) ? $item : []);
         }
         if (! $isDraft && $skema && $skema->plafon > 0 && $rabTotal > (float) $skema->plafon) {
             return $this->sertakanFileTersimpan(
@@ -1560,6 +1655,10 @@ class ProposalController extends Controller
         // #15): '1e5' / '1.000.000' / 'Rp 1.500.000' menjadi angka.
         $this->normalisasiJumlahRab($request);
 
+        // Jumlah per baris diisi dari volume x harga satuan sebelum
+        // validasi (Batch 2 C1) — lihat store().
+        $this->isiJumlahRabDariPerItem($request);
+
         // Skema sudah diketahui sebelum validasi agar aturan field PkM
         // bisa digabung: wajib saat kirim PkM, nullable saat simpan
         // draft. Surat mitra tidak diwajibkan di aturan (berkas lama
@@ -1595,6 +1694,12 @@ class ProposalController extends Controller
                 'rab' => 'nullable|array',
                 'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
                 'rab.*.jumlah' => 'nullable|numeric|min:0',
+                // Batch 2 C1: volume & harga satuan hanya divalidasi
+                // saat kirim ($kirim); simpan draft dibebaskan,
+                // selaras dengan cek plafon/batas per bucket.
+                'rab.*.satuan' => 'nullable|string|max:50',
+                'rab.*.volume' => $kirim ? 'nullable|numeric|min:0' : 'nullable',
+                'rab.*.harga_satuan' => $kirim ? 'nullable|numeric|min:0' : 'nullable',
                 'rab.*.keterangan' => 'nullable|string|max:500',
             ], $aturanPkm), $this->pesanValidasiPengajuan());
         } catch (ValidationException $e) {
@@ -1672,12 +1777,15 @@ class ProposalController extends Controller
         }
 
         // Total RAB dari input form (bila ada); bila tidak ada, biaya lama dipertahankan.
+        // Total memakai jumlah TERHITUNG per baris (volume x harga
+        // satuan bila keduanya terisi — Batch 2 C1).
         $rabInput = (array) $request->input('rab', []);
         $rabTotal = 0;
         $hasRab = false;
         foreach ($rabInput as $item) {
+            $item = is_array($item) ? $item : [];
             $namaItem = trim((string) ($item['nama_komponen'] ?? ''));
-            $jumlahItem = ParseJumlah::parse($item['jumlah'] ?? 0) ?? 0;
+            $jumlahItem = $this->jumlahRabItemTerhitung($item);
             if ($namaItem !== '' || $jumlahItem > 0) {
                 $hasRab = true;
             }
@@ -2398,6 +2506,111 @@ class ProposalController extends Controller
         return $this->downloadReviewPdf($id);
     }
 
+    /**
+     * Unduh dokumen gabungan proposal (Batch 2, butir D2, revisi
+     * pasca-demo LPPM 7 Des 2026): satu PDF gaya YARSI berisi
+     * halaman sistem (cover/identitas, judul, RAB per item, target
+     * luaran, anggota), penanda berkas substansi yang diunggah, dan
+     * halaman persetujuan LPPM/prodi-unit.
+     *
+     * BATASAN: DomPDF TIDAK bisa menggabungkan halaman PDF berkas
+     * substansi yang sudah diunggah ke dalam dokumen ini — bagian
+     * substansi hanya mencantumkan nama berkas + tautan unduhnya
+     * (dan catatan itu juga tertulis di dalam dokumen). Menggabung
+     * halaman PDF butuh pustaka merge (mis. FPDI/setasign/fpdi)
+     * yang tidak ada di composer.lock.
+     *
+     * Akses: ketua pengusul, admin, lppm. Reviewer DITOLAK 403 —
+     * dokumen ini memuat identitas pengusul (butir 27 / Item 6).
+     * Pengaju lain 403; tamu dialihkan ke login (middleware auth).
+     */
+    public function downloadDokumenGabungan($id)
+    {
+        $proposal = Proposal::with(['user', 'fakultas', 'skema', 'periode', 'rabItems', 'members.user'])
+            ->findOrFail($id);
+
+        $user = auth()->user();
+
+        $bolehUnduh = in_array($user->role, ['admin', 'lppm'], true)
+            || (int) $proposal->user_id === (int) $user->id;
+
+        if (! $bolehUnduh) {
+            abort(403, 'Anda tidak memiliki izin untuk mengunduh dokumen gabungan proposal ini.');
+        }
+
+        $track = Setting::trackSkema($proposal->skema);
+        $batasRab = Setting::batasRab($track);
+
+        // Kelompokkan item RAB per bucket panduan (satu sumber
+        // kebenaran yang sama dengan cekBatasRab), lengkap dengan
+        // subtotal per bucket. Item tanpa rincian satuan/volume/
+        // harga satuan tetap tampil memakai jumlah tersimpannya.
+        $rabPerBucket = [];
+        foreach ($batasRab['aturan'] as $aturan) {
+            $rabPerBucket[$aturan['bucket']] = ['label' => $aturan['label'], 'items' => [], 'subtotal' => 0.0];
+        }
+
+        $grandTotal = 0.0;
+
+        foreach ($proposal->rabItems as $item) {
+            $jumlah = $item->jumlah !== null
+                ? (float) $item->jumlah
+                : ((float) ($item->volume ?? 0) * (float) ($item->harga_satuan ?? 0));
+            $bucket = Setting::kategoriKomponenRab((string) $item->nama_komponen, $track);
+
+            if (! isset($rabPerBucket[$bucket])) {
+                $rabPerBucket[$bucket] = ['label' => $bucket, 'items' => [], 'subtotal' => 0.0];
+            }
+
+            $rabPerBucket[$bucket]['items'][] = ['item' => $item, 'jumlah' => $jumlah];
+            $rabPerBucket[$bucket]['subtotal'] += $jumlah;
+            $grandTotal += $jumlah;
+        }
+
+        // Bila belum ada item RAB tersimpan, total memakai kolom biaya.
+        if ($proposal->rabItems->isEmpty()) {
+            $grandTotal = (float) ($proposal->biaya ?? 0);
+        }
+
+        // Riwayat keputusan pendanaan dari log aktivitas admin
+        // (pola yang sama dengan tinjau()): tidak ada kolom
+        // keputusan_at di proposals, jadi tanggal + pencatat
+        // keputusan diambil dari entri log terbaru "Admin mengubah
+        // status proposal ID ... menjadi: ...".
+        $logKeputusan = ActivityLog::where('activity', 'like', '%proposal ID '.$proposal->id.' menjadi:%')
+            ->with('user')
+            ->latest()
+            ->first();
+
+        $keputusanTercatat = null;
+        if ($logKeputusan !== null && preg_match('/menjadi:\s*(.+?)\s*$/', (string) $logKeputusan->activity, $cocok)) {
+            $keputusanTercatat = trim($cocok[1]);
+        }
+
+        // Kolom string proposals.periode menutupi relasi periode()
+        // di akses $proposal->periode, jadi nama periode diambil
+        // dari relasi yang sudah di-eager-load (getRelation), lalu
+        // jatuh ke kolom string bila relasi tidak ada.
+        $periodeLabel = $proposal->getRelation('periode')?->nama
+            ?? $proposal->getAttribute('periode')
+            ?? '-';
+
+        $pdf = Pdf::loadView('proposal.dokumen-gabungan', [
+            'proposal' => $proposal,
+            'is_pdf' => true,
+            'track' => $track,
+            'periodeLabel' => $periodeLabel,
+            'rabPerBucket' => $rabPerBucket,
+            'rabGrandTotal' => $grandTotal,
+            'logKeputusan' => $logKeputusan,
+            'keputusanTercatat' => $keputusanTercatat,
+        ]);
+
+        $nomor = preg_replace('/[^A-Za-z0-9\-_]/', '-', (string) ($proposal->no_pengajuan ?: 'EH-'.$proposal->id));
+
+        return $pdf->setPaper('a4', 'portrait')->stream('Dokumen-Gabungan-'.$nomor.'.pdf');
+    }
+
     // --- View Monitoring Methods ---
 
     // Sesuaikan nama function dengan Route (perluDireview)
@@ -2501,9 +2714,14 @@ class ProposalController extends Controller
         // agar pembatasan role (AND) berlaku untuk kedua cabangnya —
         // tanpa bungkus ini, 'Review Selesai' milik siapa pun lolos
         // karena AND mengikat lebih kuat daripada OR.
+        // H4 (Batch 2): 'Menunggu Keputusan' ikut tampil di sini —
+        // proposal yang sudah diranking LPPM tapi belum diputuskan
+        // Yayasan tetap dipantau/diputuskan dari halaman ini (dan
+        // status_pendanaan-nya masih 'Proses', jadi cabang orWhereIn
+        // di bawah tidak menangkapnya).
         $proposals = $this->batasiDaftarMonitoring(
             Proposal::where(function ($q) {
-                $q->where('status', 'Review Selesai')
+                $q->whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])
                     ->orWhereIn('status_pendanaan', ['Disetujui', 'Ditolak', 'Direvisi']);
             })
         )
@@ -2576,6 +2794,9 @@ class ProposalController extends Controller
         $proposals = $this->batasiDaftarMonitoring(
             Proposal::whereIn('status', [
                 'Review Selesai',
+                // H4 (Batch 2): proposal yang sudah diranking tapi
+                // belum diputuskan Yayasan tetap tampil di sini.
+                'Menunggu Keputusan',
                 'Disetujui',
                 'Ditolak',
                 'Selesai',
@@ -2606,8 +2827,11 @@ class ProposalController extends Controller
         // Nilai 'Review Selesai' dikeluarkan dari pilihan yang sah:
         // itu status alur, bukan keputusan pendanaan, dan sebelumnya
         // bisa dipakai untuk menandai review selesai tanpa ada review.
+        // 'Menunggu Keputusan' (H4, Batch 2) adalah langkah ranking:
+        // LPPM meranking proposal yang sudah selesai direview, lalu
+        // admin mencatatnya di sini sebelum Yayasan memutuskan.
         $validated = $request->validate([
-            'status_pendanaan' => 'required|string|in:Disetujui,Ditolak,Direvisi',
+            'status_pendanaan' => 'required|string|in:Disetujui,Ditolak,Direvisi,Menunggu Keputusan',
             // Catatan revisi (temuan uji manual #18, 3 Des 2026):
             // wajib bila keputusan Direvisi — tanpa catatan, pengaju
             // tidak tahu apa yang harus diperbaiki. Untuk keputusan
@@ -2619,16 +2843,23 @@ class ProposalController extends Controller
             'catatan_revisi.max' => 'Catatan revisi maksimal 2000 karakter.',
         ]);
 
-        // H2 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
-        // keputusan pendanaan adalah kewenangan Yayasan — yang
-        // dicatat admin di sini adalah rangkuman/ranking, bukan
-        // keputusan LPPM. Label diubah; nama kolom/field
-        // (status_pendanaan) tidak berubah.
-        // Rangkuman pendanaan hanya boleh dicatat setelah review
-        // selesai. Sebelumnya admin bisa memutuskan proposal Draft /
-        // Dikirim / Sedang Direview, termasuk sebelum reviewer mana
-        // pun mengirim review.
-        if ($proposal->status !== 'Review Selesai') {
+        // H4 (Batch 2, revisi pasca-demo LPPM 7 Des 2026):
+        // keputusan pendanaan adalah kewenangan Yayasan — LPPM
+        // hanya meranking. Alurnya:
+        //   Review Selesai -> Menunggu Keputusan -> Disetujui /
+        //   Ditolak / Direvisi.
+        // Ranking hanya dari 'Review Selesai'; keputusan akhir
+        // boleh dicatat dari 'Review Selesai' (perilaku lama) maupun
+        // dari 'Menunggu Keputusan'. Pesan penolakan untuk keputusan
+        // akhir dipertahankan verbatim (ada tes yang mengandalkannya).
+        $keputusan = $request->status_pendanaan;
+        $isRanking = $keputusan === 'Menunggu Keputusan';
+
+        if ($isRanking) {
+            if ($proposal->status !== 'Review Selesai') {
+                return redirect()->back()->with('error', 'Proposal hanya bisa diranking setelah review selesai (status saat ini: '.$proposal->status.').');
+            }
+        } elseif (! in_array($proposal->status, ['Review Selesai', 'Menunggu Keputusan'], true)) {
             return redirect()->back()->with('error', 'Rangkuman pendanaan hanya bisa dicatat setelah review selesai (status saat ini: '.$proposal->status.').');
         }
 
@@ -2641,13 +2872,25 @@ class ProposalController extends Controller
             return redirect()->back()->with('error', 'Rangkuman pendanaan menunggu semua reviewer mengirim review ('.$jumlahReview.' dari '.$jumlahReviewer.' review masuk).');
         }
 
-        // 2. Update status utama agar tidak hilang dari query 'whereIn' halaman Selesai
-        $proposal->status = $request->status_pendanaan;
+        // 2. Update status utama agar tidak hilang dari query 'whereIn' halaman Selesai.
+        // Ranking (H4): status alur maju ke 'Menunggu Keputusan'
+        // sementara status_pendanaan tetap 'Proses' — pendanaan
+        // BELUM diputuskan (yang memutuskan adalah Yayasan).
+        // 'Proses' ditulis eksplisit: setelah putaran revisi,
+        // status_pendanaan bisa masih 'Direvisi' dari putaran lama
+        // (ReviewerController::updateProposalStatus hanya mengubah
+        // status, bukan status_pendanaan).
+        // Keputusan akhir (perilaku lama): status dan
+        // status_pendanaan sama-sama menjadi keputusan itu.
+        if ($isRanking) {
+            $proposal->status = 'Menunggu Keputusan';
+            $proposal->status_pendanaan = 'Proses';
+        } else {
+            $proposal->status = $keputusan;
+            $proposal->status_pendanaan = $keputusan;
+        }
 
-        // 3. Simpan juga ke kolom khusus pendanaan jika Anda menggunakannya
-        $proposal->status_pendanaan = $request->status_pendanaan;
-
-        // 4. Catatan revisi hanya berlaku untuk keputusan Direvisi;
+        // 3. Catatan revisi hanya berlaku untuk keputusan Direvisi;
         // keputusan lain mengosongkannya supaya catatan lama tidak
         // tampil sebagai revisi yang masih diminta. Key bisa tidak
         // ada bila field tidak dikirim (nullable) — pakai ?? null
@@ -2662,11 +2905,13 @@ class ProposalController extends Controller
         // mengirim notifikasi sama sekali, sehingga pengaju tidak
         // tahu proposalnya sudah diputuskan. Kirim satu notifikasi
         // ke pemilik proposal (satu keputusan per putaran review,
-        // jadi satu pengiriman sudah cukup).
-        $keputusan = $request->status_pendanaan;
+        // jadi satu pengiriman sudah cukup). Ranking (H4) juga
+        // diberitahukan — pengaju perlu tahu proposalnya kini
+        // menunggu keputusan Yayasan.
         [$judulNotif, $pesanNotif, $tipeNotif] = match ($keputusan) {
             'Disetujui' => ['Proposal Disetujui', 'Selamat! Proposal "'.$proposal->judul.'" telah disetujui.', 'success'],
             'Ditolak' => ['Proposal Ditolak', 'Proposal "'.$proposal->judul.'" ditolak.', 'warning'],
+            'Menunggu Keputusan' => ['Proposal Menunggu Keputusan Yayasan', 'Proposal "'.$proposal->judul.'" telah selesai direview dan diranking; kini menunggu keputusan pendanaan dari Yayasan.', 'info'],
             default => ['Proposal Perlu Direvisi', 'Proposal "'.$proposal->judul.'" perlu direvisi. Catatan revisi: '.($proposal->catatan_revisi ?? '-'), 'warning'],
         };
         NotificationHelper::send((int) $proposal->user_id, $judulNotif, $pesanNotif, $tipeNotif, $proposal->id);
@@ -2675,7 +2920,9 @@ class ProposalController extends Controller
             $this->logActivity("Admin mengubah status proposal ID {$id} menjadi: ".$request->status_pendanaan);
         }
 
-        return redirect()->back()->with('success', 'Rangkuman pendanaan berhasil disimpan!');
+        return redirect()->back()->with('success', $isRanking
+            ? 'Proposal telah diranking dan menunggu keputusan pendanaan dari Yayasan.'
+            : 'Rangkuman pendanaan berhasil disimpan!');
     }
 
     public function setReview($id)
@@ -2709,7 +2956,7 @@ class ProposalController extends Controller
 
     public function tinjau($id)
     {
-        $proposal = Proposal::with(['user', 'reviewers', 'reviews.reviewer', 'verifications.verifikator'])->findOrFail($id);
+        $proposal = Proposal::with(['user', 'reviewers', 'reviews.reviewer', 'verifications.verifikator', 'rabItems'])->findOrFail($id);
 
         // Halaman detail proposal sebelumnya terbuka untuk user login
         // mana pun tanpa cek kepemilikan — pakai aturan akses yang

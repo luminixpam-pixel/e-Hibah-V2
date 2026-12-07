@@ -63,7 +63,11 @@
                         <td>
                             <span class="badge bg-info">{{ $doneReviewer }}/{{ $totalReviewer }}</span>
                         </td>
-                        <td>{{ $proposal->nama_ketua }}</td>
+                        {{-- G2 (Batch 2, anonimitas pengusul dari
+                             reviewer — WAJIB per konfirmasi LPPM
+                             8 Des 2026): reviewer hanya melihat label
+                             netral "Pengusul". --}}
+                        <td>{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</td>
                         <td>{{ $proposal->judul }}</td>
                         <td>
                             @if($deadline)

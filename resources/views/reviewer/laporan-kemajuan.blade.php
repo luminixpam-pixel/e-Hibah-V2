@@ -278,7 +278,12 @@
                             <td>
                                 <div class="fw-bold text-dark mb-1">{{ Str::limit($proposal->judul, 70) }}</div>
                                 <div class="text-primary small">
-                                    <i class="bi bi-person-circle me-1"></i> {{ $proposal->user->name ?? '-' }}
+                                    {{-- G2 (Batch 2, anonimitas pengusul dari
+                                         reviewer — WAJIB per konfirmasi LPPM
+                                         8 Des 2026): reviewer hanya melihat
+                                         label netral "Pengusul", kecuali
+                                         untuk proposal miliknya sendiri. --}}
+                                    <i class="bi bi-person-circle me-1"></i> {{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? '-') }}
                                 </div>
                             </td>
                             <td class="text-center small">

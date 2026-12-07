@@ -273,6 +273,19 @@
                                                         <i class="bi bi-trash3-fill"></i>
                                                     </button>
                                                 </div>
+                                                {{-- Rincian per item (Batch 2 C1): satuan, volume,
+                                                     harga satuan. Jumlah di atas terisi otomatis
+                                                     dari volume x harga satuan (lihat
+                                                     hitungTotalRab); server menghitung ulang
+                                                     nilai yang sama sebelum validasi. --}}
+                                                <div class="d-flex flex-wrap gap-2 w-100 rab-detail-wrap">
+                                                    <input type="text" name="rab[{{ $i }}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
+                                                           value="{{ $item['satuan'] ?? '' }}" placeholder="Satuan (mis. paket)" style="border-radius: 10px; max-width: 140px;">
+                                                    <input type="number" name="rab[{{ $i }}][volume]" class="form-control border-0 shadow-sm rab-volume"
+                                                           value="{{ $item['volume'] ?? '' }}" placeholder="Volume" min="0" step="any" style="border-radius: 10px; max-width: 120px;">
+                                                    <input type="number" name="rab[{{ $i }}][harga_satuan]" class="form-control border-0 shadow-sm rab-harga-satuan"
+                                                           value="{{ $item['harga_satuan'] ?? '' }}" placeholder="Harga satuan (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
+                                                </div>
                                             </div>
                                         @endforeach
                                     </div>
@@ -714,7 +727,25 @@ document.addEventListener('DOMContentLoaded', function() {
         var adaIsi = false;
         document.querySelectorAll('#rab-container .rab-row').forEach(function(row) {
             var nama = row.querySelector('input[name*="[nama_komponen]"]').value.trim();
-            var jumlah = parseFloat(row.querySelector('.rab-jumlah').value) || 0;
+            var volumeInput = row.querySelector('.rab-volume');
+            var hargaInput = row.querySelector('.rab-harga-satuan');
+            var jumlahInput = row.querySelector('.rab-jumlah');
+
+            /* Rincian per item (Batch 2 C1): bila volume dan harga
+               satuan keduanya terisi angka >= 0, jumlah baris diisi
+               otomatis dari volume x harga satuan — server
+               menghitung ulang nilai yang sama sebelum validasi,
+               jadi ini hanya cerminan di layar. */
+            if (volumeInput && hargaInput && jumlahInput) {
+                var volume = parseFloat(volumeInput.value);
+                var harga = parseFloat(hargaInput.value);
+
+                if (! isNaN(volume) && ! isNaN(harga) && volume >= 0 && harga >= 0) {
+                    jumlahInput.value = Math.round(volume * harga);
+                }
+            }
+
+            var jumlah = parseFloat(jumlahInput.value) || 0;
             if (nama !== '' || jumlah > 0) adaIsi = true;
             total += jumlah;
         });
@@ -792,6 +823,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 <button type="button" class="btn btn-danger-soft remove-rab" style="border-radius: 10px; width: 45px;">
                     <i class="bi bi-trash3-fill"></i>
                 </button>
+            </div>
+            <div class="d-flex flex-wrap gap-2 w-100 rab-detail-wrap">
+                <input type="text" name="rab[${rabIndex}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
+                       placeholder="Satuan (mis. paket)" style="border-radius: 10px; max-width: 140px;">
+                <input type="number" name="rab[${rabIndex}][volume]" class="form-control border-0 shadow-sm rab-volume"
+                       placeholder="Volume" min="0" step="any" style="border-radius: 10px; max-width: 120px;">
+                <input type="number" name="rab[${rabIndex}][harga_satuan]" class="form-control border-0 shadow-sm rab-harga-satuan"
+                       placeholder="Harga satuan (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 170px;">
             </div>
         `;
         rabIndex++;

@@ -244,6 +244,29 @@ class Proposal extends Model
     }
 
     /**
+     * Apakah identitas pengusul proposal ini wajib disembunyikan dari
+     * $user? (G2, Batch 2, anonimitas pengusul dari reviewer — WAJIB
+     * per konfirmasi LPPM 8 Des 2026; sebelumnya "dicoba dulu".)
+     *
+     * Reviewer hanya melihat label netral "Pengusul" — tanpa nama
+     * ketua, nama anggota, NIDN/NIDK/NIP, maupun identitas pengguna
+     * lain — kecuali untuk proposal miliknya sendiri (ketua =
+     * dirinya), yang tetap menampilkan namanya. Peran lain (admin,
+     * LPPM, verifikator, dekan, kepala_lppm, pengaju) melihat
+     * identitas seperti biasa: verifikator membutuhkannya untuk
+     * verifikasi administrasi, dan pengaju hanya melihat proposalnya
+     * sendiri / yang diikutinya sebagai anggota.
+     */
+    public function sembunyikanPengusulDari(?User $user): bool
+    {
+        if ($user === null || $user->role !== 'reviewer') {
+            return false;
+        }
+
+        return (int) $this->user_id !== (int) $user->id;
+    }
+
+    /**
      * Riwayat versi berkas laporan kemajuan/akhir (One to Many,
      * butir 3: berkas lama disimpan, bukan dihapus).
      */

@@ -209,11 +209,15 @@
                     <tr>
                         <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
 
-                        {{-- JUDUL & PENGUSUL --}}
+                        {{-- JUDUL & PENGUSUL
+                             G2 (Batch 2, anonimitas pengusul dari
+                             reviewer — WAJIB per konfirmasi LPPM
+                             8 Des 2026): reviewer hanya melihat label
+                             netral "Pengusul". --}}
                         <td>
                             <div class="fw-bold text-dark" style="font-size: 14px; line-height: 1.4;">{{ $proposal->judul }}</div>
                             <div class="text-primary small mt-1" style="font-size: 12px;">
-                                <i class="bi bi-person me-1"></i>{{ $proposal->user->name ?? $proposal->nama_ketua }}
+                                <i class="bi bi-person me-1"></i>{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? $proposal->nama_ketua) }}
                             </div>
                             <span class="badge badge-status-selesai mt-2">Selesai</span>
                         </td>
@@ -246,6 +250,12 @@
                             {{-- 1. Definisikan variabel di paling atas baris <td> --}}
                             @php
                                 $isDone = in_array($proposal->status, ['Disetujui', 'Ditolak', 'Direvisi']);
+                                // H4 (Batch 2): proposal yang sudah diranking
+                                // LPPM menunggu keputusan Yayasan — bukan
+                                // keputusan akhir, tapi juga bukan "belum
+                                // dipilih" (placeholder tidak boleh terpilih
+                                // bersamanya).
+                                $isMenungguKeputusan = $proposal->status === 'Menunggu Keputusan';
                             @endphp
 
                             @if(Auth::user()->role === 'admin')
@@ -255,7 +265,8 @@
                                     <select name="status_pendanaan" aria-label="Rangkuman Pendanaan (Yayasan)"
                                             class="form-select keputusan-select shadow-sm border-{{ $proposal->status == 'Disetujui' ? 'success' : ($proposal->status == 'Ditolak' ? 'danger' : 'primary') }}">
 
-                                        <option value="" disabled {{ !$isDone ? 'selected' : '' }}>-- Pilih --</option>
+                                        <option value="" disabled {{ ! $isDone && ! $isMenungguKeputusan ? 'selected' : '' }}>-- Pilih --</option>
+                                        <option value="Menunggu Keputusan" {{ $isMenungguKeputusan ? 'selected' : '' }}>Menunggu Keputusan</option>
                                         <option value="Disetujui" {{ $proposal->status == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
                                         <option value="Ditolak" {{ $proposal->status == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
                                         <option value="Direvisi" {{ $proposal->status == 'Direvisi' ? 'selected' : '' }}>Direvisi</option>

@@ -148,7 +148,9 @@
             <tbody>
                 @forelse($proposals as $index => $proposal)
                     @php
-                        $pengusul = $proposal->user->name ?? '-';
+                        // G2 (Batch 2, anonimitas pengusul dari reviewer):
+                        // reviewer hanya melihat label netral "Pengusul".
+                        $pengusul = $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : ($proposal->user->name ?? '-');
                         $judul    = $proposal->judul ?? '-';
                         $tanggal  = $proposal->created_at?->format('d M Y') ?? '-';
                         $reviewer = optional($proposal->reviewers ?? collect())->pluck('name')->implode(', ') ?: '-';
