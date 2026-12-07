@@ -63,10 +63,15 @@
                                 <label class="form-label fw-bold text-secondary">Nama Ketua</label>
                                 <div class="input-group">
                                     <span class="input-group-text border-0 bg-light"><i class="bi bi-person-fill"></i></span>
+                                    {{-- Batch 1b: tampilkan nama PEMILIK proposal,
+                                         bukan nama akun login — bila admin mengedit
+                                         proposal orang lain, field ini sebelumnya
+                                         menampilkan nama admin (dan update() ikut
+                                         menyimpannya sebagai nama ketua). --}}
                                     <input type="text" name="nama_ketua" class="form-control border-0 bg-light"
-                                           value="{{ auth()->user()->name }}" readonly style="border-radius: 0 10px 10px 0;">
+                                           value="{{ $proposal->nama_ketua }}" readonly style="border-radius: 0 10px 10px 0;">
                                 </div>
-                                <small class="text-muted ms-1">Otomatis sesuai akun</small>
+                                <small class="text-muted ms-1">Otomatis sesuai pemilik proposal</small>
                             </div>
 
                             {{-- BIAYA (total RAB — dihitung otomatis dari rincian di bawah) --}}

@@ -31,8 +31,11 @@
                 // G1 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
                 // identitas reviewer WAJIB disembunyikan dari pengusul
                 // — pengusul hanya melihat label netral "Reviewer".
-                // Staf (admin/LPPM/dll.) tetap melihat nama.
-                $sembunyikanNamaReviewer = auth()->user()?->role === 'pengaju';
+                // Batch 1b: diperluas — hanya LPPM/admin yang boleh
+                // melihat identitas reviewer (rapat 7 Des); sesama
+                // reviewer, dekan, dan verifikator juga hanya melihat
+                // label netral.
+                $sembunyikanNamaReviewer = ! in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
             @endphp
             @if($reviewsDenganBiaya->isNotEmpty())
                 <p class="mb-1"><strong>Rekomendasi Biaya Reviewer:</strong></p>

@@ -5,8 +5,9 @@
     // bisa diubah admin per skema (kolom
     // komposisi_tim); bila kosong, pakai teks bawaan
     // sesuai kategori (Skema::teksKomposisiTim()).
+    // Batch 1b: kuota TIDAK ditampilkan di kartu (rapat LPPM
+    // 7 Des 2026: kuota per skema tidak ada, tergantung Yayasan).
     $timRinci = $skema->teksKomposisiTim();
-    $kuotaTeks = $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan';
 @endphp
 <div class="scheme-card scheme-card--{{ strtolower($skema->kategori) }}"
     role="button" tabindex="0"
@@ -14,8 +15,7 @@
     data-scheme-label="{{ $skema->label() }}"
     data-scheme-kategori="{{ $skema->kategori }}"
     data-scheme-plafon="Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}"
-    data-scheme-tim="{{ $timRinci }}"
-    data-scheme-kuota="{{ $kuotaTeks }}">
+    data-scheme-tim="{{ $timRinci }}">
     <div class="scheme-card-head">
         <div class="scheme-number">{{ $nomor }}</div>
         <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
@@ -30,7 +30,6 @@
         @else
             Jumlah anggota tidak dibatasi.
         @endif
-        Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
     </p>
     <p class="scheme-detail-hint">Lihat Detail <i class="bi bi-arrow-right-circle"></i></p>
     {{-- Syarat terstruktur (Skema::syaratHtml()): dirender

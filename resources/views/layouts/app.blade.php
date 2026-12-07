@@ -1814,19 +1814,14 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('dosen.cek-kuota') }}">
                     <i class="bi bi-speedometer2"></i> Cek Kuota Pengajuan
                 </a>
-                <a href="{{ route('laporan.kemajuan.index') }}">
-                    <i class="bi bi-file-earmark-arrow-up"></i> Laporan Kemajuan
-                </a>
-                <a href="{{ route('laporan.akhir.index') }}">
-                    <i class="bi bi-file-earmark-check"></i> Laporan Akhir
-                </a>
+                {{-- Batch 1b (perbaikan tertunda pasca-demo, disetujui
+                     7 Des 11:38 WIB): Laporan Kemajuan, Laporan Akhir,
+                     Logbook, dan Luaran DIHAPUS dari grup Pengajuan —
+                     keempatnya sudah ada di grup Pelaporan (duplikat
+                     sejak perbaikan L8 uji #20). Grup Pengajuan kini
+                     hanya Ajukan Proposal, Proposal Saya, Cek Kuota
+                     Pengajuan, dan Monev. --}}
                 @if(Auth::user()->role === 'pengaju')
-                <a href="{{ route('logbook.index') }}">
-                    <i class="bi bi-journal-text"></i> Logbook
-                </a>
-                <a href="{{ route('luaran.index') }}">
-                    <i class="bi bi-award"></i> Luaran
-                </a>
                 <a href="{{ route('monev.index') }}">
                     <i class="bi bi-clipboard-check"></i> Monev
                 </a>

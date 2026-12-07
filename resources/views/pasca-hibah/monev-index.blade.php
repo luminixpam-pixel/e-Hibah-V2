@@ -234,6 +234,48 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Batch 1b: proposal yang sudah didanai tapi BELUM punya
+             temuan monev — sebelumnya tidak ada jalan masuk ke form
+             "Catat Temuan Monev Baru" selain mengetik URL manual.
+             Tombol membuka monev.show (form buat temuan ada di sana
+             untuk LPPM); peran lain hanya melihat ("Lihat"). --}}
+        @if ($proposalTanpaTemuan->isNotEmpty())
+            <div class="mt-5">
+                <h5 class="fw-extrabold text-dark mb-1">Proposal Didanai Tanpa Temuan</h5>
+                <p class="text-muted small mb-3">Proposal yang sudah Disetujui pendanaannya dan belum memiliki temuan monev.</p>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle table-compact table-padat">
+                        <thead>
+                            <tr>
+                                <th style="width: 32px; border-top-left-radius: 15px;">No</th>
+                                <th class="text-start" style="min-width: 120px;">Judul Proposal &amp; Pengusul</th>
+                                <th style="min-width: 112px; border-top-right-radius: 15px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($proposalTanpaTemuan as $index => $proposal)
+                                <tr>
+                                    <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
+                                    <td>
+                                        <div class="fw-bold text-dark mb-1">{{ Str::limit($proposal->judul ?? '-', 70) }}</div>
+                                        <div class="text-primary small">
+                                            <i class="bi bi-person-circle me-1"></i> {{ $proposal->user->name ?? '-' }}
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="{{ route('monev.show', $proposal->id) }}" class="btn-lihat shadow-sm">
+                                            <i class="bi bi-clipboard-plus-fill"></i>
+                                            <span>{{ $user->role === 'lppm' ? 'Catat Temuan' : 'Lihat' }}</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @endsection

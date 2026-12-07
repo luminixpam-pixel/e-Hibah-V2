@@ -221,12 +221,14 @@
                         {{-- REVIEWER LIST
                              G1 (Batch 1): nama reviewer disembunyikan dari
                              pengusul — hanya label netral "Reviewer".
-                             Admin/LPPM tetap melihat nama. --}}
+                             Batch 1b: diperluas — identitas reviewer hanya
+                             untuk LPPM/admin; sesama reviewer juga hanya
+                             melihat label netral. --}}
                         <td>
                             @forelse($proposalReviews as $rev)
                                 <div class="small text-dark mb-2 d-flex align-items-center">
                                     <i class="bi bi-person-circle me-2 text-primary"></i>
-                                    {{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($rev->reviewer->name ?? 'Reviewer') }}
+                                    {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($rev->reviewer->name ?? 'Reviewer') : 'Reviewer' }}
                                 </div>
                             @empty
                                 <span class="text-muted small">-</span>

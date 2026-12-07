@@ -694,15 +694,21 @@
             color: #3730A3;
         }
 
-        /* Kelompok skema di landing (revisi pasca-demo 7 Des 2026):
-           Penelitian dan Pengmas sebagai grup yang bisa diklik
-           (kepala grup membuka/menutup daftar kartu skemanya). */
-        .scheme-group {
-            margin-bottom: 28px;
+        /* Tab kelompok skema di landing (Batch 1b, revisi pasca-demo
+           7 Des 2026): dua tombol "Penelitian" dan "Pengmas" — tombol
+           yang dipilih menampilkan kelompok skemanya saja (tanpa
+           reload); default Penelitian. Menggantikan dua grup
+           collapsible Batch 1 yang menampilkan kedua kelompok
+           sekaligus. */
+        .scheme-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
         }
 
-        .scheme-group-toggle {
-            width: 100%;
+        .scheme-tab {
+            flex: 1 1 220px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -713,6 +719,21 @@
             padding: 16px 20px;
             cursor: pointer;
             text-align: left;
+        }
+
+        .scheme-tab[aria-selected="true"] {
+            background: var(--green);
+            border-color: var(--green);
+        }
+
+        .scheme-tab[aria-selected="true"] .scheme-group-title,
+        .scheme-tab[aria-selected="true"] .scheme-group-desc {
+            color: white;
+        }
+
+        .scheme-tab:focus-visible {
+            outline: 3px solid var(--green);
+            outline-offset: 2px;
         }
 
         .scheme-group-title {
@@ -729,22 +750,26 @@
             color: #405B49;
         }
 
-        .scheme-group-toggle .bi-chevron-down {
-            transition: transform .2s ease;
-            color: var(--green);
-            font-size: 15px;
+        .scheme-tab .scheme-tab-count {
             flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--green);
+            background: #E8F5E9;
+            border-radius: 999px;
+            padding: 4px 10px;
         }
 
-        .scheme-group-toggle.collapsed .bi-chevron-down {
-            transform: rotate(-90deg);
+        .scheme-tab[aria-selected="true"] .scheme-tab-count {
+            color: var(--green);
+            background: white;
         }
 
-        .scheme-group .feature-grid {
-            margin-top: 18px;
+        .scheme-panel {
+            margin-bottom: 28px;
         }
 
-        .scheme-group .feature-grid[hidden] {
+        .scheme-panel[hidden] {
             display: none;
         }
 
@@ -1776,8 +1801,9 @@
                 // Penelitian = semua kategori selain 'PkM' (Kompetisi, Pembinaan,
                 // Khusus — 5 skema); Pengmas = kategori 'PkM' (2 jalur). Urutan
                 // dalam Penelitian: Kompetisi, Pembinaan, Khusus; di dalam
-                // kategori, plafon terbesar dulu. Kuota 0 berarti
-                // "Belum ditetapkan" (LPPM belum memberikan angka kuota).
+                // kategori, plafon terbesar dulu. Kuota per skema TIDAK
+                // ditampilkan (Batch 1b, rapat LPPM 7 Des 2026: kuota
+                // tidak ada, tergantung Yayasan).
                 $skemaPenelitian = \App\Models\Skema::where('kategori', '!=', 'PkM')
                     ->orderByRaw("CASE kategori WHEN 'Kompetisi' THEN 1 WHEN 'Pembinaan' THEN 2 WHEN 'Khusus' THEN 3 ELSE 4 END")
                     ->orderByDesc('plafon')
@@ -1787,16 +1813,31 @@
                     ->get();
             @endphp
 
-            {{-- Kelompok Penelitian (bisa diklik untuk membuka/menutup) --}}
-            <div class="scheme-group">
-                <button type="button" class="scheme-group-toggle" aria-expanded="true" aria-controls="scheme-group-penelitian">
+            {{-- Tab kelompok skema (Batch 1b): tombol Penelitian /
+                 Pengmas — klik tombol menampilkan kelompok skemanya
+                 saja; default Penelitian terpilih. --}}
+            <div class="scheme-tabs" role="tablist" aria-label="Kelompok skema hibah">
+                <button type="button" class="scheme-tab" id="scheme-tab-penelitian" role="tab"
+                        aria-selected="true" aria-controls="scheme-panel-penelitian">
                     <span>
                         <span class="scheme-group-title">Penelitian</span>
                         <span class="scheme-group-desc">{{ $skemaPenelitian->count() }} skema — Kompetisi, Pembinaan, dan Khusus.</span>
                     </span>
-                    <i class="bi bi-chevron-down"></i>
+                    <span class="scheme-tab-count">{{ $skemaPenelitian->count() }} skema</span>
                 </button>
-                <div class="feature-grid" id="scheme-group-penelitian">
+                <button type="button" class="scheme-tab" id="scheme-tab-pengmas" role="tab"
+                        aria-selected="false" aria-controls="scheme-panel-pengmas">
+                    <span>
+                        <span class="scheme-group-title">Pengabdian kepada Masyarakat (Pengmas)</span>
+                        <span class="scheme-group-desc">{{ $skemaPengmas->count() }} skema — PkM jalur Fakultas/Sekolah Pascasarjana dan jalur Pusat.</span>
+                    </span>
+                    <span class="scheme-tab-count">{{ $skemaPengmas->count() }} skema</span>
+                </button>
+            </div>
+
+            {{-- Panel Penelitian (default tampil) --}}
+            <div class="scheme-panel" id="scheme-panel-penelitian" role="tabpanel" aria-labelledby="scheme-tab-penelitian">
+                <div class="feature-grid">
                     @forelse ($skemaPenelitian as $skema)
                         @include('landing._scheme-card', ['skema' => $skema, 'nomor' => $loop->iteration])
                     @empty
@@ -1812,16 +1853,9 @@
                 </div>
             </div>
 
-            {{-- Kelompok Pengabdian kepada Masyarakat / Pengmas (bisa diklik) --}}
-            <div class="scheme-group">
-                <button type="button" class="scheme-group-toggle" aria-expanded="true" aria-controls="scheme-group-pengmas">
-                    <span>
-                        <span class="scheme-group-title">Pengabdian kepada Masyarakat (Pengmas)</span>
-                        <span class="scheme-group-desc">{{ $skemaPengmas->count() }} skema — PkM jalur Fakultas/Sekolah Pascasarjana dan jalur Pusat.</span>
-                    </span>
-                    <i class="bi bi-chevron-down"></i>
-                </button>
-                <div class="feature-grid" id="scheme-group-pengmas">
+            {{-- Panel Pengabdian kepada Masyarakat / Pengmas (tersembunyi sampai tab dipilih) --}}
+            <div class="scheme-panel" id="scheme-panel-pengmas" role="tabpanel" aria-labelledby="scheme-tab-pengmas" hidden>
+                <div class="feature-grid">
                     @forelse ($skemaPengmas as $skema)
                         @include('landing._scheme-card', ['skema' => $skema, 'nomor' => $loop->iteration])
                     @empty
@@ -1841,7 +1875,7 @@
                 <i class="bi bi-info-circle-fill"></i>
                 <span>
                     Pagu pendanaan di atas adalah angka resmi LPPM Universitas YARSI. Kuota tiap
-                    skema belum ditetapkan; jadwal mengikuti pengumuman
+                    skema ditentukan Yayasan; jadwal mengikuti pengumuman
                     resmi.
                 </span>
             </div>
@@ -2189,10 +2223,6 @@
                     <dd id="scheme-modal-tim"></dd>
                 </div>
                 <div class="scheme-modal-row">
-                    <dt>Kuota</dt>
-                    <dd id="scheme-modal-kuota"></dd>
-                </div>
-                <div class="scheme-modal-row">
                     <dt>Persyaratan</dt>
                     <dd id="scheme-modal-syarat">Persyaratan tiap skema belum ditetapkan.</dd>
                 </div>
@@ -2292,19 +2322,17 @@
                 });
             });
 
-            // Grup skema bisa diklik (revisi pasca-demo 7 Des 2026):
-            // tiap kepala grup membuka/menutup daftar kartu skemanya.
-            document.querySelectorAll('.scheme-group-toggle').forEach(toggle => {
-                toggle.addEventListener('click', function () {
-                    const target = document.getElementById(toggle.getAttribute('aria-controls'));
-
-                    if (!target) return;
-
-                    const expanded = toggle.getAttribute('aria-expanded') === 'true';
-
-                    toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-                    toggle.classList.toggle('collapsed', expanded);
-                    target.hidden = expanded;
+            // Tab kelompok skema (Batch 1b): klik tab menampilkan
+            // panel kelompoknya saja dan menyembunyikan panel lain
+            // (tanpa reload); aria-selected menandai tab aktif.
+            document.querySelectorAll('.scheme-tab').forEach(tab => {
+                tab.addEventListener('click', function () {
+                    document.querySelectorAll('.scheme-tab').forEach(other => {
+                        other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
+                    });
+                    document.querySelectorAll('.scheme-panel').forEach(panel => {
+                        panel.hidden = panel.id !== tab.getAttribute('aria-controls');
+                    });
                 });
             });
 
@@ -2317,7 +2345,6 @@
                 const modalTitle = document.getElementById('scheme-modal-title');
                 const modalPlafon = document.getElementById('scheme-modal-plafon');
                 const modalTim = document.getElementById('scheme-modal-tim');
-                const modalKuota = document.getElementById('scheme-modal-kuota');
                 const modalSyarat = document.getElementById('scheme-modal-syarat');
                 const modalClose = document.getElementById('scheme-modal-close');
                 const modalDismiss = document.getElementById('scheme-modal-dismiss');
@@ -2331,7 +2358,6 @@
                     modalTitle.textContent = card.dataset.schemeLabel || '';
                     modalPlafon.textContent = 'Pagu maks. ' + (card.dataset.schemePlafon || '');
                     modalTim.textContent = card.dataset.schemeTim || '';
-                    modalKuota.textContent = 'Kuota: ' + (card.dataset.schemeKuota || '');
                     // Syarat terstruktur disalin dari div tersembunyi di
                     // kartu yang diklik (dirender server via
                     // Skema::syaratHtml()); fallback bila skema belum

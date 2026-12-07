@@ -115,8 +115,30 @@ class MonevController extends Controller
 
         $findings = $query->latest()->get();
 
+        // Batch 1b: proposal yang sudah didanai tapi BELUM punya
+        // temuan monev — sebelumnya tidak bisa dibuka sama sekali
+        // tanpa mengetik URL /monev/{id} manual (daftar di atas
+        // hanya memuat proposal yang sudah punya temuan). Daftar
+        // ini memberi jalan masuk ke form "Catat Temuan Monev Baru"
+        // di monev.show. Cakupan peran sama dengan temuan di atas
+        // (pengaju: miliknya; dekan: fakultasnya; lppm/admin/
+        // kepala_lppm: semua).
+        $tanpaTemuanQuery = Proposal::where('status', 'Disetujui')
+            ->where('status_pendanaan', 'Disetujui')
+            ->whereDoesntHave('monevFindings')
+            ->with('user');
+
+        if ($user->role === 'pengaju') {
+            $tanpaTemuanQuery->where('user_id', $user->id);
+        } elseif ($user->role === 'dekan' && $user->fakultas_id) {
+            $tanpaTemuanQuery->where('fakultas_prodi', $user->fakultas_id);
+        }
+
+        $proposalTanpaTemuan = $tanpaTemuanQuery->latest()->get();
+
         return view('pasca-hibah.monev-index', [
             'findings' => $findings,
+            'proposalTanpaTemuan' => $proposalTanpaTemuan,
             'user' => $user,
         ]);
     }

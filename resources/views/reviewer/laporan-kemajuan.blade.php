@@ -285,8 +285,15 @@
                                 {{-- Relasi di model adalah reviewers() (many-to-many);
                                      $proposal->reviewer (tunggal) tidak ada sehingga
                                      kolom ini selalu "Belum Ditentukan" (bug #10),
-                                     padahal reviewer sudah di-plotting. --}}
-                                {{ $proposal->reviewers->isNotEmpty() ? $proposal->reviewers->pluck('name')->join(', ') : 'Belum Ditentukan' }}
+                                     padahal reviewer sudah di-plotting.
+                                     Batch 1b: identitas reviewer hanya untuk
+                                     LPPM/admin; peran lain — termasuk sesama
+                                     reviewer — hanya label netral. --}}
+                                @if ($proposal->reviewers->isNotEmpty())
+                                    {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? $proposal->reviewers->pluck('name')->join(', ') : 'Reviewer' }}
+                                @else
+                                    Belum Ditentukan
+                                @endif
                             </td>
                             <td class="text-center small">
                                 {{-- Status keputusan pendanaan (bukan status alur):

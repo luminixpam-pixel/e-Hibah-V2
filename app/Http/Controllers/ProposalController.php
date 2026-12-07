@@ -1756,7 +1756,12 @@ class ProposalController extends Controller
 
             $data = array_merge([
                 'judul' => $request->judul,
-                'nama_ketua' => $request->nama_ketua,
+                // Batch 1b: nama ketua selalu nama PEMILIK proposal
+                // ($proposal->user) — nilai kiriman form diabaikan,
+                // termasuk bila admin mengedit proposal orang lain
+                // (field readonly di form edit menampilkan nama akun
+                // login; tanpa ini nama ketua tertimpa nama admin).
+                'nama_ketua' => $proposal->user->name ?? $proposal->nama_ketua,
                 'target_luaran' => $request->target_luaran,
                 'fakultas_prodi' => $request->fakultas_prodi,
                 'anggota' => array_column($anggotaResolved, 'nama'),

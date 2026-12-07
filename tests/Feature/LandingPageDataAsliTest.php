@@ -21,7 +21,7 @@ beforeEach(function () {
     }
 });
 
-test('landing menampilkan tujuh skema resmi dari database dengan plafon dan kuota yang benar', function () {
+test('landing menampilkan tujuh skema resmi dari database dengan plafon yang benar dan tanpa kuota', function () {
     (new SkemaSeeder)->run();
 
     $response = $this->get(route('landing'));
@@ -39,8 +39,11 @@ test('landing menampilkan tujuh skema resmi dari database dengan plafon dan kuot
     $response->assertSee('Pagu maks. Rp15.000.000');
     $response->assertSee('Pagu maks. Rp10.000.000');
     $response->assertSee('Pagu maks. Rp50.000.000');
-    // Kuota belum ditetapkan LPPM — tampil jujur, bukan angka karangan.
-    $response->assertSee('Kuota: Belum ditetapkan');
+    // Batch 1b: kuota TIDAK ditampilkan di kartu (rapat LPPM
+    // 7 Des 2026: kuota per skema tidak ada, tergantung Yayasan).
+    $response->assertDontSee('Kuota: Belum ditetapkan');
+    $response->assertDontSee('data-scheme-kuota');
+    $response->assertSee('Kuota tiap skema ditentukan Yayasan');
     // Batas tim resmi LPPM.
     $response->assertSee('Maks. 3 orang per proposal (2 ketua + 1 anggota, atau sebaliknya).');
     $response->assertSee('1 orang sebagai ketua (tanpa anggota).');
@@ -55,14 +58,18 @@ test('landing menampilkan delapan langkah alur yang sesuai proses sebenarnya', f
     $response = $this->get(route('landing'));
 
     $response->assertOk();
-    $response->assertSee('Verifikasi Administrasi');
+    // Batch 1: label alur mengikuti keputusan rapat LPPM
+    // 7 Des 2026 — verifikasi oleh fakultas (bukan "Verifikasi
+    // Administrasi"); LPPM hanya merangkum, Yayasan memutuskan
+    // (bukan "Keputusan Pendanaan").
+    $response->assertSee('Verifikasi Fakultas / Pengesahan Fakultas');
     $response->assertSee('Plotting Reviewer');
     $response->assertSee('Penilaian Reviewer');
-    $response->assertSee('Keputusan Pendanaan');
+    $response->assertSee('Rangkuman Pendanaan');
     $response->assertSee('Laporan Akhir');
     $response->assertSee('Monitoring & Evaluasi');
-    // Tidak ada "Verifikasi Fakultas" — verifikasi dilakukan verifikator, bukan fakultas.
-    $response->assertDontSee('Verifikasi Fakultas');
+    $response->assertDontSee('Verifikasi Administrasi');
+    $response->assertDontSee('Keputusan Pendanaan');
 });
 
 test('landing menampilkan skema PkM tanpa penanda DRAF di kartu (keputusan produk 1 Des 2026)', function () {

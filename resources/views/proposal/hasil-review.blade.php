@@ -75,11 +75,14 @@
                         {{-- Reviewer
                              G1 (Batch 1): nama reviewer disembunyikan dari
                              pengusul — hanya label netral "Reviewer".
-                             Admin/LPPM tetap melihat nama. --}}
+                             Batch 1b: diperluas — identitas reviewer hanya
+                             untuk LPPM/admin (rapat 7 Des); sesama reviewer
+                             juga hanya melihat label netral. --}}
                         <td>
                             @php
                                 $reviewerNames = '-';
-                                if (auth()->user()?->role === 'pengaju') {
+                                $bolehLihatNamaReviewer = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
+                                if (! $bolehLihatNamaReviewer) {
                                     $reviewerNames = !empty($proposal->reviewers) && $proposal->reviewers->count() > 0 ? 'Reviewer' : '-';
                                 } elseif (!empty($proposal->reviewers) && $proposal->reviewers->count() > 0) {
                                     $reviewerNames = $proposal->reviewers->pluck('name')->implode(', ');

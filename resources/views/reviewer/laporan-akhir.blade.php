@@ -376,9 +376,14 @@
                         <td class="text-center small">
                             {{-- Nama reviewer dipisah koma (bug #11): badge tanpa
                                  pemisah membuat dua nama menempel
-                                 ("Reviewer Proposal Reviewer Proposal 2"). --}}
+                                 ("Reviewer Proposal Reviewer Proposal 2").
+                                 Batch 1b: identitas reviewer hanya untuk
+                                 LPPM/admin (rapat 7 Des: hanya LPPM yang
+                                 boleh melihat identitas reviewer); peran
+                                 lain — termasuk sesama reviewer — hanya
+                                 melihat label netral. --}}
                             @if($p->reviewers->isNotEmpty())
-                                {{ $p->reviewers->pluck('name')->join(', ') }}
+                                {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? $p->reviewers->pluck('name')->join(', ') : 'Reviewer' }}
                             @else
                                 <span class="text-muted small">-</span>
                             @endif
