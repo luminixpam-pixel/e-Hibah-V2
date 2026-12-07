@@ -58,6 +58,7 @@ function ptProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => ptFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'periode_id' => ptPeriodeAktif()->id,
         'status' => 'Dikirim',
         'biaya' => 1000000,
@@ -98,7 +99,7 @@ function ptPayloadReview(array $override = [], array $skor = [4, 4, 4, 4]): arra
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $override);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $override);
 }
 
 // --- Perpanjang berhasil ---

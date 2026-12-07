@@ -47,6 +47,7 @@ function lgProposalDisetujui(User $user, Skema $skema, array $attrs = []): Propo
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Disetujui',
         'status_pendanaan' => 'Disetujui',
         'biaya' => 1000000,

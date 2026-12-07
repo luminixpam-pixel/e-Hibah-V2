@@ -172,7 +172,7 @@
         <div class="row align-items-center mb-2">
             <div class="col-md-8">
                 <h4 class="page-title">Daftar Review Selesai — Universitas YARSI</h4>
-                <p class="page-subtitle">Keputusan pendanaan dicatat di sini oleh admin berdasarkan keputusan Yayasan, dengan mempertimbangkan hasil penilaian reviewer dan kebijakan pendanaan yang berlaku.</p>
+                <p class="page-subtitle">Rangkuman hasil penilaian dan pendanaan dicatat di sini oleh admin berdasarkan keputusan Yayasan, dengan mempertimbangkan hasil penilaian reviewer dan kebijakan pendanaan yang berlaku.</p>
             </div>
             <div class="col-md-4">
                 <div class="search-wrapper w-100">
@@ -191,7 +191,7 @@
                         <th class="text-start" style="min-width: 150px;">Judul Proposal & Pengusul</th>
                         <th class="text-start" style="min-width: 90px;">Reviewer</th>
                         <th style="min-width: 76px;">Skor Akhir</th>
-                        <th style="min-width: 120px;">Keputusan Pendanaan (Yayasan)</th>
+                        <th style="min-width: 120px;">Rangkuman Pendanaan (Yayasan)</th>
                         <th style="min-width: 120px;">Hasil Review</th>
                     </tr>
                 </thead>
@@ -218,12 +218,15 @@
                             <span class="badge badge-status-selesai mt-2">Selesai</span>
                         </td>
 
-                        {{-- REVIEWER LIST --}}
+                        {{-- REVIEWER LIST
+                             G1 (Batch 1): nama reviewer disembunyikan dari
+                             pengusul — hanya label netral "Reviewer".
+                             Admin/LPPM tetap melihat nama. --}}
                         <td>
                             @forelse($proposalReviews as $rev)
                                 <div class="small text-dark mb-2 d-flex align-items-center">
                                     <i class="bi bi-person-circle me-2 text-primary"></i>
-                                    {{ $rev->reviewer->name ?? 'Reviewer' }}
+                                    {{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($rev->reviewer->name ?? 'Reviewer') }}
                                 </div>
                             @empty
                                 <span class="text-muted small">-</span>
@@ -247,7 +250,7 @@
                                 <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="status_pendanaan" aria-label="Keputusan Pendanaan (Yayasan)"
+                                    <select name="status_pendanaan" aria-label="Rangkuman Pendanaan (Yayasan)"
                                             class="form-select keputusan-select shadow-sm border-{{ $proposal->status == 'Disetujui' ? 'success' : ($proposal->status == 'Ditolak' ? 'danger' : 'primary') }}">
 
                                         <option value="" disabled {{ !$isDone ? 'selected' : '' }}>-- Pilih --</option>
@@ -374,9 +377,9 @@
                 return;
             }
             ehibahConfirm({
-                title: 'Simpan Keputusan',
-                message: 'Simpan keputusan pendanaan "' + label + '" untuk proposal ini?',
-                okLabel: 'Simpan Keputusan',
+                title: 'Simpan Rangkuman Pendanaan',
+                message: 'Simpan rangkuman pendanaan "' + label + '" untuk proposal ini?',
+                okLabel: 'Simpan Rangkuman',
                 okClass: 'btn-success',
                 // L7 (uji manual #20): konfirmasi ini BUKAN destruktif,
                 // jadi fokus ke tombol aksi — sebelumnya modal selalu

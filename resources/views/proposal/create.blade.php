@@ -142,10 +142,15 @@
                             name="nama_ketua"
                             id="nama_ketua"
                             class="proposal-input"
-                            value="{{ old('nama_ketua', '') }}"
+                            value="{{ old('nama_ketua', auth()->user()->name ?? '') }}"
                             placeholder="Nama ketua pengusul"
+                            readonly
                         >
                     </div>
+
+                    <small>
+                        Diisi otomatis dari akun Anda — server selalu memakai nama akun login.
+                    </small>
                 </div>
 
                 {{-- Fakultas --}}
@@ -191,6 +196,46 @@
                             @endif
                         </select>
                     </div>
+                </div>
+
+                {{-- Target Luaran (F1, Batch 1, revisi pasca-demo LPPM
+                     7 Des 2026): wajib dipilih sebelum pengajuan
+                     dikirim, boleh dikosongkan bila masih draft. --}}
+                <div class="proposal-field">
+                    <label for="target_luaran">
+                        Target Luaran
+                        <span class="required-mark">*</span>
+                    </label>
+
+                    <div class="proposal-input-icon">
+                        <i class="bi bi-flag"></i>
+
+                        <select
+                            name="target_luaran"
+                            id="target_luaran"
+                            class="proposal-input"
+                        >
+                            <option value="" disabled
+                                {{ old('target_luaran') ? '' : 'selected' }}>
+                                Pilih target luaran...
+                            </option>
+
+                            @foreach (\App\Models\Proposal::TARGET_LUARAN as $kelompok => $pilihan)
+                                <optgroup label="{{ $kelompok }}">
+                                    @foreach ($pilihan as $nilai)
+                                        <option value="{{ $nilai }}"
+                                            {{ old('target_luaran') == $nilai ? 'selected' : '' }}>
+                                            {{ $nilai }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <small>
+                        Wajib dipilih sebelum pengajuan dikirim; boleh dikosongkan bila masih disimpan sebagai draft.
+                    </small>
                 </div>
 
             </div>
@@ -612,6 +657,10 @@
                                     placeholder="Nama anggota {{ $index + 1 }}"
                                 >
                                 <div class="autocomplete-box d-none"></div>
+                                {{-- E3 (Batch 1): fakultas/unit + status
+                                     personel anggota terpilih (diisi JS
+                                     saat memilih saran). --}}
+                                <div class="anggota-info small text-muted mt-1 d-none"></div>
                             </div>
 
                             <button
@@ -789,6 +838,7 @@ function tambahAnggota() {
                 placeholder="Nama anggota ${n}"
             >
             <div class="autocomplete-box d-none"></div>
+            <div class="anggota-info small text-muted mt-1 d-none"></div>
         </div>
 
         <button
@@ -1275,6 +1325,9 @@ document.getElementById('anggota-wrap').addEventListener('input', function (e) {
     var input = e.target.closest('.anggota-search');
     if (!input) return;
     var box = input.parentElement.querySelector('.autocomplete-box');
+    var infoEl = input.parentElement.querySelector('.anggota-info');
+    // Mengetik ulang menghapus info anggota sebelumnya (E3).
+    if (infoEl) infoEl.classList.add('d-none');
     var query = input.value.trim();
     if (query.length < 2) {
         box.classList.add('d-none');
@@ -1290,10 +1343,26 @@ document.getElementById('anggota-wrap').addEventListener('input', function (e) {
         })
         .then(function (data) {
             isiKotakSaran(box, data.map(function (u) {
-                return { nama: u.name, sub: u.penempatan || null, nilai: u.name };
+                // E2/E3 (Batch 1): saran menampilkan fakultas/unit +
+                // status personel (jabatan) + nomor identitas yang
+                // cocok (NIDN/NIDK/NIP), supaya pengusul yakin
+                // memilih orang yang tepat.
+                var identitas = [u.nidn, u.nidk, u.nip].filter(function (v) { return !!v; }).join(' / ');
+                var sub = [u.penempatan, u.jabatan, identitas].filter(function (v) { return !!v; }).join(' • ') || null;
+                return { nama: u.name, sub: sub, nilai: u.name, info: sub };
             }), function (item) {
                 input.value = item.nilai;
                 box.classList.add('d-none');
+                // E3 (Batch 1): setelah anggota dipilih, tampilkan
+                // fakultas/unit + status personel di bawah input.
+                if (infoEl) {
+                    if (item.info) {
+                        infoEl.textContent = item.info;
+                        infoEl.classList.remove('d-none');
+                    } else {
+                        infoEl.classList.add('d-none');
+                    }
+                }
             });
         })
         .catch(function () { box.classList.add('d-none'); });

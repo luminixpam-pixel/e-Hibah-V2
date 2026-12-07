@@ -39,6 +39,7 @@ function bbProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'status_pendanaan' => 'Proses',
         'biaya' => 1000000,
@@ -209,7 +210,7 @@ test('bb6: keputusan pendanaan menampilkan pesan sukses di halaman proposal sele
     $response->assertOk();
     // Alert sukses inline (menetap), bukan hanya toast yang menutup sendiri.
     $response->assertSee('alert alert-success', false);
-    $response->assertSee('Keputusan berhasil disimpan!');
+    $response->assertSee('Rangkuman pendanaan berhasil disimpan!');
     expect($proposal->fresh()->status)->toBe('Disetujui');
 });
 

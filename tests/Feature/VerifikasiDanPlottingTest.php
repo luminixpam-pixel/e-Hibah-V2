@@ -40,6 +40,7 @@ function f3ProposalDikirim(User $user, Skema $skema, array $attrs = []): Proposa
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));
@@ -162,6 +163,7 @@ test('pengaju bisa kirim ulang proposal Revisi Administrasi tanpa makan kuota ba
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.

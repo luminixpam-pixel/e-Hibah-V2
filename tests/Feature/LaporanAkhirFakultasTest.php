@@ -32,6 +32,7 @@ function f4eProposal(User $user, Skema $skema, Fakultas $fakultas, array $attrs 
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));

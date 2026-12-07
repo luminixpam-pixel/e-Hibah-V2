@@ -114,6 +114,7 @@ function pkmPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => pkmRabPatuh(),
         'anggota' => [],
@@ -130,6 +131,7 @@ function pkmProposal(User $user, Skema $skema, HibahPeriod $periode, array $attr
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'periode_id' => $periode->id,
         'status' => 'Dikirim',
         'biaya' => 10000000,
@@ -203,6 +205,7 @@ test('pkm: draft PkM bisa disimpan tanpa field PkM (dan tanpa gate periode)', fu
         'aksi' => 'draft',
         'judul' => 'Draft PkM saya',
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
     ]);
 
     $response->assertRedirect(route('proposal.index'));
@@ -315,6 +318,7 @@ test('pkm: gating periode — penelitian ditolak di periode pkm', function () {
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
@@ -344,6 +348,7 @@ test('pkm: gating periode — keduanya lolos di periode semua', function () {
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => pkmSkemaPenelitian()->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 1200000, 'keterangan' => ''],
@@ -514,6 +519,7 @@ test('pkm: tombol Kirim menolak draft PkM yang field-nya belum lengkap', functio
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => pkmFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Draft',
         'biaya' => 10000000,
         'file_path' => 'proposal_files/draft.pdf',

@@ -35,6 +35,7 @@ function f4cProposalDikirim(User $user, Skema $skema, array $attrs = []): Propos
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));

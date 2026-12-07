@@ -56,6 +56,7 @@ function kpProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => kpFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
         'file_path' => 'proposal_files/rahasia.pdf',
@@ -76,6 +77,7 @@ function kpPayloadUpdate(Proposal $proposal, Skema $skema, array $override = [])
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $proposal->fakultas_prodi,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
         ],
@@ -91,6 +93,7 @@ function kpPayloadSubmit(Skema $skema, array $override = []): array
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => kpFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
@@ -726,7 +729,7 @@ function kpPayloadReview(array $override = [], array $skor = [4, 4, 4, 4]): arra
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $override);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $override);
 }
 
 function kpProposalDireview(User $pengaju, Skema $skema, array $reviewerIds, array $attrs = []): Proposal

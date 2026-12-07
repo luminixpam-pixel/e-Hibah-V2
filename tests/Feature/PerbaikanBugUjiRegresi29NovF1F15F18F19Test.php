@@ -82,7 +82,7 @@ function f1rPayloadReview(array $attrs = [], array $skor = [4, 5, 4, 4]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 // --- F1: total tersimpan ---

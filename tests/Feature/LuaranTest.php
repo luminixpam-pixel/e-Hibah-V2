@@ -42,6 +42,7 @@ function f5luarBuatProposalDisetujui(User $user, Skema $skema, array $attrs = []
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Disetujui',
         'status_pendanaan' => 'Disetujui',
         'biaya' => 1000000,

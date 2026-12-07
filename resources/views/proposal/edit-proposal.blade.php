@@ -109,6 +109,25 @@
                                 </div>
                             </div>
 
+                            {{-- Target Luaran (F1, Batch 1, revisi
+                                 pasca-demo LPPM 7 Des 2026): wajib
+                                 dipilih sebelum pengajuan dikirim,
+                                 boleh dikosongkan bila masih draft. --}}
+                            <div class="col-12">
+                                <label class="form-label fw-bold text-secondary">Target Luaran <span class="text-danger">*</span></label>
+                                <select name="target_luaran" class="form-control border-0 bg-light p-3" style="border-radius: 12px;">
+                                    <option value="" disabled {{ old('target_luaran', $proposal->target_luaran) ? '' : 'selected' }}>Pilih target luaran...</option>
+                                    @foreach(\App\Models\Proposal::TARGET_LUARAN as $kelompok => $pilihan)
+                                        <optgroup label="{{ $kelompok }}">
+                                            @foreach($pilihan as $nilai)
+                                                <option value="{{ $nilai }}" {{ old('target_luaran', $proposal->target_luaran) == $nilai ? 'selected' : '' }}>{{ $nilai }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endforeach
+                                </select>
+                                <small class="text-muted ms-1">Wajib dipilih sebelum pengajuan dikirim; boleh dikosongkan bila masih disimpan sebagai draft.</small>
+                            </div>
+
                             {{-- Data PkM (Tier 2, Tugas C): hanya tampil bila
                                  skema PkM dipilih (diatur JS updateSkemaInfo).
                                  Wajib saat kirim pengajuan PkM, boleh kosong
@@ -288,6 +307,11 @@
                                                            autocomplete="off"
                                                            value="{{ $a }}" placeholder="Nama anggota..." style="border-radius: 10px;">
                                                     <div class="autocomplete-box d-none"></div>
+                                                    {{-- E3 (Batch 1): fakultas/unit +
+                                                         status personel anggota
+                                                         terpilih (diisi JS saat
+                                                         memilih saran). --}}
+                                                    <div class="anggota-info small text-muted mt-1 d-none"></div>
                                                 </div>
                                                 <button type="button" class="btn btn-danger-soft remove-anggota"
                                                         style="border-radius: 10px; width: 45px;">
@@ -819,6 +843,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="text" name="anggota[]" class="form-control border-0 shadow-sm anggota-search"
                        autocomplete="off" placeholder="Nama anggota..." style="border-radius: 10px;">
                 <div class="autocomplete-box d-none"></div>
+                <div class="anggota-info small text-muted mt-1 d-none"></div>
             </div>
             <button type="button" class="btn btn-danger-soft remove-anggota" style="border-radius: 10px; width: 45px;">
                 <i class="bi bi-trash3-fill"></i>
@@ -887,6 +912,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const input = e.target.closest('.anggota-search');
         if (!input) return;
         const box = input.parentElement.querySelector('.autocomplete-box');
+        const infoEl = input.parentElement.querySelector('.anggota-info');
+        // Mengetik ulang menghapus info anggota sebelumnya (E3).
+        if (infoEl) infoEl.classList.add('d-none');
         const query = input.value.trim();
         if (query.length < 2) {
             box.classList.add('d-none');
@@ -902,10 +930,26 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(function (data) {
                 isiKotakSaran(box, data.map(function (u) {
-                    return { nama: u.name, sub: u.penempatan || null, nilai: u.name };
+                    // E2/E3 (Batch 1): saran menampilkan fakultas/unit
+                    // + status personel (jabatan) + nomor identitas yang
+                    // cocok (NIDN/NIDK/NIP), supaya pengusul yakin
+                    // memilih orang yang tepat.
+                    const identitas = [u.nidn, u.nidk, u.nip].filter(function (v) { return !!v; }).join(' / ');
+                    const sub = [u.penempatan, u.jabatan, identitas].filter(function (v) { return !!v; }).join(' • ') || null;
+                    return { nama: u.name, sub: sub, nilai: u.name, info: sub };
                 }), function (item) {
                     input.value = item.nilai;
                     box.classList.add('d-none');
+                    // E3 (Batch 1): setelah anggota dipilih, tampilkan
+                    // fakultas/unit + status personel di bawah input.
+                    if (infoEl) {
+                        if (item.info) {
+                            infoEl.textContent = item.info;
+                            infoEl.classList.remove('d-none');
+                        } else {
+                            infoEl.classList.add('d-none');
+                        }
+                    }
                 });
             })
             .catch(function () { box.classList.add('d-none'); });

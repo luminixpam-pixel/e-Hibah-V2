@@ -129,6 +129,13 @@ class ProposalReviewerController extends Controller
         // tidak pernah bocor lewat endpoint ini. Tanpa param, perilaku
         // lama dipertahankan: hanya reviewer (dipakai pencarian
         // reviewer di /proposal-perlu-direview).
+        // Revisi pasca-demo LPPM 7 Des 2026, Batch 1 butir E2/E3:
+        // kata kunci juga dicocokkan ke NIDN, NIDK, dan NIP (kolom
+        // nidk/nip ditambah migrasi 2026_12_07_170000), dan respons
+        // membawa jabatan + ketiga nomor identitas agar form bisa
+        // menampilkan fakultas/unit dan status personel anggota yang
+        // dipilih (jabatan dipakai sebagai status personel — tidak ada
+        // kolom status khusus di tabel users).
         $roles = array_values(array_intersect(
             array_map(fn ($r) => trim((string) $r), explode(',', (string) $request->input('roles', ''))),
             ['pengaju', 'reviewer']
@@ -136,8 +143,13 @@ class ProposalReviewerController extends Controller
         $roles = $roles !== [] ? $roles : ['reviewer'];
 
         return User::whereIn('role', $roles)
-            ->where('name', 'like', '%'.$q.'%')
+            ->where(function ($query) use ($q) {
+                $query->where('name', 'like', '%'.$q.'%')
+                    ->orWhere('nidn', 'like', '%'.$q.'%')
+                    ->orWhere('nidk', 'like', '%'.$q.'%')
+                    ->orWhere('nip', 'like', '%'.$q.'%');
+            })
             ->limit(10)
-            ->get(['id', 'name', 'fakultas as penempatan']);
+            ->get(['id', 'name', 'fakultas as penempatan', 'jabatan', 'nidn', 'nidk', 'nip']);
     }
 }

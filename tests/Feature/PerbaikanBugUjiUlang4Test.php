@@ -56,6 +56,7 @@ function pu4Proposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => pu4Fakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Draft',
         'biaya' => 1000000,
     ], $attrs));
@@ -69,6 +70,7 @@ function pu4PayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
@@ -90,6 +92,7 @@ function pu4ProposalDisetujui(User $user, Skema $skema, array $attrs = []): Prop
         'nama_ketua' => $user->name,
         'fakultas_prodi' => pu4Fakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Disetujui',
         'biaya' => 1000000,
     ], $attrs));
@@ -169,6 +172,7 @@ test('pu4: kirim edit draft tanpa file menampilkan pesan File proposal wajib diu
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
             ],
@@ -231,6 +235,7 @@ test('pu4: file tersimpan saat Simpan Draft dari form edit', function () {
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'file' => UploadedFile::fake()->create('draft-baru.pdf', 100, 'application/pdf'),
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
@@ -462,6 +467,7 @@ test('pu4: baris RAB kosong diabaikan saat simpan draft dari form edit', functio
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => [
                 ['nama_komponen' => 'Honorarium', 'jumlah' => 2000000, 'keterangan' => ''],
                 ['nama_komponen' => '', 'jumlah' => '', 'keterangan' => ''],

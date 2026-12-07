@@ -45,6 +45,7 @@ function rbProposal(User $pengaju, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'review_deadline' => now()->addDays(5),
         'biaya' => 1000000,
@@ -66,7 +67,7 @@ function rbPayloadReview(string $track, array $skor, array $attrs = []): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 // --- Seeder ---
@@ -163,7 +164,7 @@ test('rb: submit review via form baru menyimpan total, rubrik_id, dan snapshot',
 
     $response = $this->actingAs($reviewer)
         ->post(route('review.simpan', $proposal->id), rbPayloadReview('penelitian', [4, 5, 4, 4], [
-            'komentar' => 'Bagus.',
+            'komentar' => 'Komentar review uji, minimal dua puluh karakter.',
         ]));
 
     $response->assertSessionHas('success', 'Review berhasil dikirim dengan skor: 440');

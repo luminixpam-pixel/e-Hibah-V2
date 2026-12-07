@@ -17,7 +17,7 @@
             <div class="klppm-label">LEMBAGA PENELITIAN DAN PENGABDIAN MASYARAKAT</div>
             <h2>Selamat datang, <span class="text-nowrap">{{ $user->name ?? 'Kepala LPPM' }} 👋</span></h2>
             <p>
-                Kelola dan tetapkan keputusan pendanaan proposal berdasarkan
+                Pantau rangkuman pendanaan proposal berdasarkan
                 hasil penilaian reviewer.
             </p>
         </div>
@@ -34,7 +34,7 @@
                 <div class="klppm-stat-icon waiting">
                     <i class="bi bi-hourglass-split"></i>
                 </div>
-                <span class="klppm-stat-label">Menunggu Keputusan</span>
+                <span class="klppm-stat-label">Menunggu Rangkuman</span>
             </div>
             <h3>{{ $menungguKeputusan ?? 0 }}</h3>
             <small>Proposal perlu ditindaklanjuti</small>
@@ -184,7 +184,7 @@
                             <i class="bi bi-inbox"></i>
                         </div>
                         <h6>Tidak ada proposal</h6>
-                        <p>Belum ada proposal yang menunggu keputusan pendanaan.</p>
+                        <p>Belum ada proposal yang selesai direview.</p>
                     </div>
 
                 @endforelse
@@ -192,12 +192,12 @@
             </div>
         </div>
 
-        {{-- Riwayat Keputusan --}}
+        {{-- Riwayat Rangkuman Pendanaan --}}
         <div class="klppm-panel">
             <div class="klppm-panel-header">
                 <div>
-                    <h4>Riwayat Keputusan</h4>
-                    <p>Keputusan pendanaan yang telah dicatat</p>
+                    <h4>Riwayat Rangkuman Pendanaan</h4>
+                    <p>Rangkuman pendanaan yang telah dicatat</p>
                 </div>
                 <div class="klppm-panel-icon history">
                     <i class="bi bi-clock-history"></i>
@@ -246,7 +246,7 @@
                             <i class="bi bi-clock"></i>
                         </div>
                         <h6>Belum ada riwayat</h6>
-                        <p>Riwayat keputusan akan ditampilkan di sini.</p>
+                        <p>Riwayat rangkuman pendanaan akan ditampilkan di sini.</p>
                     </div>
 
                 @endforelse

@@ -46,6 +46,7 @@ function hrProposal(User $pengaju, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Direvisi',
         'status_pendanaan' => 'Direvisi',
         'file_path' => 'proposal_files/lama.pdf',
@@ -138,6 +139,7 @@ test('hr: pengaju bisa edit dan kirim revisi proposal Direvisi menjadi Hasil Rev
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             // RAB patuh batas per bucket (penelitian): Honor 20%,
             // ATK 55%, Perjalanan 15%, Publikasi 10% dari Rp6jt.
             'rab' => [
@@ -182,6 +184,7 @@ test('hr: proposal Disetujui tetap tidak bisa diedit', function () {
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $proposal->fakultas_prodi,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => [],
             'anggota' => [],
         ]);

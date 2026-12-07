@@ -50,7 +50,10 @@
         <div style="margin-bottom: 10px; font-size: 12px;">
             <strong>Judul Proposal:</strong> {{ $r->proposal->judul }} <br>
             <strong>Nama Pengusul:</strong> {{ $r->proposal->nama_ketua }} <br>
-            <strong>Reviewer:</strong> {{ $r->reviewer->name }} <br>
+            {{-- G1 (Batch 1): nama reviewer disembunyikan dari pengusul
+                 — PDF hasil review ini bisa diunduh pengusul sendiri
+                 (ProposalController::downloadReviewPdf). --}}
+            <strong>Reviewer:</strong> {{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($r->reviewer->name ?? 'Reviewer') }} <br>
             <strong>Putaran Penilaian:</strong> {{ $r->putaran ?? 1 }}
         </div>
 
@@ -123,7 +126,7 @@
             <div style="margin-top: 30px; text-align: right; font-size: 12px;">
                 Jakarta, {{ date('d F Y') }} <br>
                 Reviewer, <br><br><br><br>
-                <strong>({{ $r->reviewer->name }})</strong>
+                <strong>({{ auth()->user()?->role === 'pengaju' ? 'Reviewer' : ($r->reviewer->name ?? 'Reviewer') }})</strong>
             </div>
         @endif
     @endforeach

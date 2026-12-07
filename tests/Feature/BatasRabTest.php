@@ -90,6 +90,7 @@ function brbPayloadSubmit(Skema $skema, array $override = []): array
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => brbFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => brbRabPatuh(),
         'anggota' => [],
@@ -104,6 +105,7 @@ function brbProposalDraft(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => brbFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Draft',
         'biaya' => 10000000,
         'file_path' => 'proposal_files/lama.pdf',
@@ -299,6 +301,7 @@ test('rab: kirim dari form edit ditolak bila Honorarium melebihi 20%, simpan dra
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $proposal->fakultas_prodi,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'rab' => $rabLanggar,
         'anggota' => [],
     ];

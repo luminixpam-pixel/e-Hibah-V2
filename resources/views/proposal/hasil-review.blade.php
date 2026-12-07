@@ -34,8 +34,8 @@
          proposal yang telah selesai direview") salah arah — halaman
          ini HANYA memuat proposal berstatus Hasil Revisi (query
          ProposalController::hasilRevisi, sengaja tidak diubah),
-         sementara keputusan pendanaan dicatat di /proposal-selesai. --}}
-    <p class="page-subtitle mb-4">Halaman ini hanya memuat proposal berstatus Hasil Revisi — proposal yang sudah direvisi pengaju dan dikirim kembali untuk dinilai ulang. @if(auth()->user()?->role === 'admin') Keputusan pendanaan dicatat di <a href="{{ route('monitoring.reviewSelesai') }}">Proposal Selesai</a>. @endif</p>
+         sementara rangkuman pendanaan dicatat di /proposal-selesai. --}}
+    <p class="page-subtitle mb-4">Halaman ini hanya memuat proposal berstatus Hasil Revisi — proposal yang sudah direvisi pengaju dan dikirim kembali untuk dinilai ulang. @if(auth()->user()?->role === 'admin') Rangkuman pendanaan dicatat di <a href="{{ route('monitoring.reviewSelesai') }}">Proposal Selesai</a>. @endif</p>
 
     {{-- 🔍 SEARCH --}}
     <div class="d-flex justify-content-end mb-3">
@@ -72,11 +72,16 @@
                             {{ $proposal->user->name ?? ($proposal->nama_ketua ?? '-') }}
                         </td>
 
-                        {{-- Reviewer --}}
+                        {{-- Reviewer
+                             G1 (Batch 1): nama reviewer disembunyikan dari
+                             pengusul — hanya label netral "Reviewer".
+                             Admin/LPPM tetap melihat nama. --}}
                         <td>
                             @php
                                 $reviewerNames = '-';
-                                if (!empty($proposal->reviewers) && $proposal->reviewers->count() > 0) {
+                                if (auth()->user()?->role === 'pengaju') {
+                                    $reviewerNames = !empty($proposal->reviewers) && $proposal->reviewers->count() > 0 ? 'Reviewer' : '-';
+                                } elseif (!empty($proposal->reviewers) && $proposal->reviewers->count() > 0) {
                                     $reviewerNames = $proposal->reviewers->pluck('name')->implode(', ');
                                 }
                             @endphp

@@ -35,6 +35,7 @@ function atProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'status_pendanaan' => 'Proses',
         'biaya' => 1000000,

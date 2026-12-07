@@ -62,6 +62,7 @@ function bmpProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => bmpFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Draft',
         'biaya' => 1000000,
         'file_path' => 'proposal_files/draft.pdf',
@@ -76,6 +77,7 @@ function bmpPayloadSubmit(Skema $skema, array $override = []): array
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => bmpFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.

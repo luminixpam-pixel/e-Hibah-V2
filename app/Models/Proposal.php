@@ -60,6 +60,7 @@ class Proposal extends Model
         'sdg',
         'sdg_target',
         'tema_unggulan',
+        'target_luaran',
         'mahasiswa_jumlah',
         'mahasiswa_peran',
     ];
@@ -105,6 +106,32 @@ class Proposal extends Model
         'PPKS',
         'YARSI TB Care',
     ];
+
+    /**
+     * Target luaran yang dituju pengusul (revisi pasca-demo LPPM
+     * 7 Des 2026, Batch 1 butir F1; kolom proposals.target_luaran).
+     * Nilai yang tersimpan adalah pilihan daunnya (mis. 'Buku ajar'),
+     * bukan nama kelompoknya. Validasi `in:` memakai daftar
+     * daftarTargetLuaran() persis, jangan diubah ejaannya.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const TARGET_LUARAN = [
+        'Buku' => ['Buku ajar', 'Buku referensi'],
+        'Jurnal Nasional' => ['Jurnal Nasional (ber-Sinta)'],
+        'Jurnal Internasional' => ['Jurnal Internasional (Scopus)'],
+    ];
+
+    /**
+     * Daftar datar semua pilihan target luaran (untuk validasi
+     * `in:` di ProposalController).
+     *
+     * @return array<int, string>
+     */
+    public static function daftarTargetLuaran(): array
+    {
+        return array_merge(...array_values(self::TARGET_LUARAN));
+    }
 
     /**
      * Casting data agar otomatis dikonversi saat diakses

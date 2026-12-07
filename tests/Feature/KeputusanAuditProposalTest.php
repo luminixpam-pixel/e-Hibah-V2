@@ -64,6 +64,7 @@ function kapProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => kapFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Draft',
         'biaya' => 1000000,
         'file_path' => 'proposal_files/lama.pdf',
@@ -78,6 +79,7 @@ function kapPayloadSubmit(Skema $skema, array $override = []): array
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => kapFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
@@ -94,6 +96,7 @@ function kapPayloadUpdate(Proposal $proposal, Skema $skema, array $override = []
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $proposal->fakultas_prodi,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 1000000, 'keterangan' => ''],
         ],

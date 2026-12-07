@@ -41,6 +41,7 @@ function pu2Proposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));
@@ -140,6 +141,7 @@ test('pu2: simpan draft di form EDIT dengan RAB di atas plafon diizinkan', funct
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $proposal->fakultas_prodi,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => pu2RabDiAtasPlafon(),
             'anggota' => [],
         ]);
@@ -163,6 +165,7 @@ test('pu2: simpan draft di form CREATE dengan RAB di atas plafon diizinkan', fun
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => pu2RabDiAtasPlafon(),
             'anggota' => [],
         ]);
@@ -190,6 +193,7 @@ test('pu2: kirim dari form CREATE dengan RAB di atas plafon tetap ditolak', func
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
             'rab' => pu2RabDiAtasPlafon(),
             'anggota' => [],
@@ -216,6 +220,7 @@ test('pu2: kirim dari form EDIT dengan RAB di atas plafon tetap ditolak', functi
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $proposal->fakultas_prodi,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => pu2RabDiAtasPlafon(),
             'anggota' => [],
         ]);
@@ -247,6 +252,7 @@ test('pu2: berkas proposal tidak hilang saat simpan draft edit gagal validasi', 
             'nama_ketua' => 'Dr. Andi',
             'fakultas_prodi' => $proposal->fakultas_prodi,
             'skema_id' => $skema->id,
+            'target_luaran' => 'Buku ajar',
             'rab' => pu2RabDiAtasPlafon(),
             'anggota' => [],
         ]);

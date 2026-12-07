@@ -48,6 +48,7 @@ function n21Proposal(User $pengaju, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'biaya' => 1000000,
         'no_pengajuan' => 'EH-2026-0099',

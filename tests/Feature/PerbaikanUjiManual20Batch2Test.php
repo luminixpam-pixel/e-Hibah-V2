@@ -50,6 +50,7 @@ function b2ProposalReviewSelesai(User $pengaju, Skema $skema, array $catatanPerR
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Review Selesai',
         'status_pendanaan' => 'Proses',
         'putaran_review' => 1,
@@ -209,6 +210,7 @@ test('b2: halaman tinjau menyembunyikan blok rekomendasi biaya bila tidak ada re
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'biaya' => 1000000,
     ]);

@@ -127,10 +127,14 @@
             </table>
         </div>
 
-        {{-- KOMENTAR --}}
+        {{-- KOMENTAR — G3 (Batch 1): wajib, minimal 20 karakter. --}}
         <div class="mt-3">
-            <label for="komentar" class="form-label"><strong>Komentar Reviewer:</strong></label>
-            <textarea name="komentar" id="komentar" rows="4" class="form-control" placeholder="Tulis komentar..."></textarea>
+            <label for="komentar" class="form-label"><strong>Komentar Reviewer:</strong> <span class="text-danger">*</span></label>
+            <textarea name="komentar" id="komentar" rows="4" class="form-control @error('komentar') is-invalid @enderror" placeholder="Tulis komentar..." required minlength="20">{{ old('komentar') }}</textarea>
+            <small class="text-muted">Wajib diisi, minimal 20 karakter — jelaskan alasan penilaian Anda.</small>
+            @error('komentar')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+            @enderror
         </div>
 
         {{-- REKOMENDASI BIAYA --}}

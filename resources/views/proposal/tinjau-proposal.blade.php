@@ -9,6 +9,8 @@
         <div class="card-body">
             <p><strong>Judul:</strong> {{ $proposal->judul }}</p>
             <p><strong>Nama Ketua:</strong> {{ $proposal->nama_ketua }}</p>
+            {{-- F1 (Batch 1): target luaran yang dituju pengusul. --}}
+            <p><strong>Target Luaran:</strong> {{ $proposal->target_luaran ?? '-' }}</p>
             {{-- B4: label tegas "Total RAB" agar tidak tertukar dengan rekomendasi
                  biaya reviewer (angka berbeda, sumber berbeda). $proposal->biaya
                  adalah total komponen RAB yang diajukan pengusul. --}}
@@ -26,13 +28,18 @@
                  opsional. --}}
             @php
                 $reviewsDenganBiaya = $proposal->reviews->filter(fn ($r) => ! empty($r->rekomendasi_biaya));
+                // G1 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
+                // identitas reviewer WAJIB disembunyikan dari pengusul
+                // — pengusul hanya melihat label netral "Reviewer".
+                // Staf (admin/LPPM/dll.) tetap melihat nama.
+                $sembunyikanNamaReviewer = auth()->user()?->role === 'pengaju';
             @endphp
             @if($reviewsDenganBiaya->isNotEmpty())
                 <p class="mb-1"><strong>Rekomendasi Biaya Reviewer:</strong></p>
                 <ul class="mb-0">
                     @foreach($reviewsDenganBiaya as $review)
                         <li>
-                            {{ $review->reviewer->name ?? 'Reviewer' }} (Putaran {{ $review->putaran ?? 1 }}):
+                            {{ $sembunyikanNamaReviewer ? 'Reviewer' : ($review->reviewer->name ?? 'Reviewer') }} (Putaran {{ $review->putaran ?? 1 }}):
                             Rp {{ number_format($review->rekomendasi_biaya, 0, ',', '.') }}
                         </li>
                     @endforeach
@@ -135,25 +142,25 @@
     </div>
     @endif
 
-    {{-- Riwayat keputusan pendanaan (dari log aktivitas admin) --}}
+    {{-- Riwayat rangkuman pendanaan (dari log aktivitas admin) --}}
     <div class="card mb-3">
         <div class="card-body">
-            <h5 class="mb-3">Riwayat Keputusan</h5>
+            <h5 class="mb-3">Riwayat Rangkuman Pendanaan</h5>
             @forelse($riwayatKeputusan ?? [] as $log)
                 <p class="mb-1">
                     {{ $log->activity }}
                     <small class="text-muted">— {{ $log->user->name ?? '-' }}, {{ $log->created_at?->format('d M Y H:i') }}</small>
                 </p>
             @empty
-                <p class="text-muted mb-0">Belum ada keputusan pendanaan untuk proposal ini.</p>
+                <p class="text-muted mb-0">Belum ada rangkuman pendanaan untuk proposal ini.</p>
             @endforelse
-            {{-- T6 uji manual regresi #12: keputusan pendanaan sengaja
-                 TIDAK dibuatkan form di halaman ini — titik keputusan
+            {{-- T6 uji manual regresi #12: rangkuman pendanaan sengaja
+                 TIDAK dibuatkan form di halaman ini — titik pencatatan
                  yang dirancang adalah /proposal-selesai. Tautan ini
                  hanya tampil untuk admin. --}}
             @if (auth()->user()?->role === 'admin')
                 <a href="{{ route('monitoring.reviewSelesai') }}" class="btn btn-sm btn-outline-primary mt-2">
-                    <i class="bi bi-check2-square me-1"></i>Keputusan pendanaan dicatat di halaman Proposal Selesai
+                    <i class="bi bi-check2-square me-1"></i>Rangkuman pendanaan dicatat di halaman Proposal Selesai
                 </a>
             @endif
         </div>

@@ -533,7 +533,12 @@ class ReviewerController extends Controller
 
         $request->validate(array_merge($aturanNilai, [
             'catatan' => 'nullable|string',
-            'komentar' => 'nullable|string',
+            // G3 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
+            // komentar reviewer wajib, minimal 20 karakter —
+            // pengaju berhak tahu alasan penilaian, bukan sekadar
+            // angka. Hanya review baru yang terpengaruh; review
+            // lama yang sudah tersimpan tidak diubah.
+            'komentar' => 'required|string|min:20',
             'rekomendasi' => $rubrik->track === 'pkm'
                 ? 'required|in:Layak,Layak dengan Revisi,Tidak Layak'
                 : 'nullable|in:Layak,Layak dengan Revisi,Tidak Layak',
@@ -549,6 +554,7 @@ class ReviewerController extends Controller
             [
                 'nilai.size' => 'Semua kriteria rubrik wajib dinilai ('.count($kriterias).' kriteria).',
                 'nilai.*.in' => 'Nilai harus salah satu dari skor yang diizinkan rubrik ('.implode(', ', $rubrik->skor_diizinkan).').',
+                'komentar.min' => 'Komentar reviewer minimal 20 karakter.',
             ]
         ));
 

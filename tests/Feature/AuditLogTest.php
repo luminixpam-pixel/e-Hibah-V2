@@ -40,6 +40,7 @@ function f6hProposal(User $user, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Dikirim',
         'biaya' => 1000000,
     ], $attrs));
@@ -58,7 +59,7 @@ function f6hPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 function f6hPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []): array
@@ -69,6 +70,7 @@ function f6hPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = []
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.

@@ -96,7 +96,7 @@ test('t1: keputusan Disetujui tersimpan untuk proposal Review Selesai dengan 2 r
         ]);
 
     $response->assertOk();
-    $response->assertSee('Keputusan berhasil disimpan!');
+    $response->assertSee('Rangkuman pendanaan berhasil disimpan!');
     expect($proposal->fresh()->status)->toBe('Disetujui')
         ->and($proposal->fresh()->status_pendanaan)->toBe('Disetujui');
 });

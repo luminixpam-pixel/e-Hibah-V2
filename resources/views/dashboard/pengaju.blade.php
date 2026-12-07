@@ -340,12 +340,14 @@
                                         ->values();
                                 @endphp
                                 @foreach ($komentarPerReviewer as $reviewBercatatan)
+                                    {{-- G1 (Batch 1, revisi pasca-demo LPPM
+                                         7 Des 2026): identitas reviewer
+                                         disembunyikan dari pengusul — hanya
+                                         isi komentar yang tampil, tanpa nama
+                                         atau ID reviewer. --}}
                                     <small class="proposal-revision-note">
                                         <i class="bi bi-chat-left-text me-1"></i>
                                         Komentar reviewer: {{ $reviewBercatatan->catatan }}
-                                        @if ($reviewBercatatan->reviewer)
-                                            <span class="text-muted">— {{ $reviewBercatatan->reviewer->name }}</span>
-                                        @endif
                                     </small>
                                 @endforeach
 

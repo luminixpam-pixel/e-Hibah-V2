@@ -63,6 +63,7 @@ function kaaBuatProposalUntukReview(User $pengaju, Skema $skema, array $attrs = 
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'biaya' => 1000000,
         'review_deadline' => now()->addDays(7),
@@ -82,7 +83,7 @@ function kaaPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 /* ------------------------------------------------------------------ */

@@ -194,6 +194,10 @@ class ProposalController extends Controller
             'nama_ketua.required' => 'Nama ketua wajib diisi.',
             'nama_ketua.string' => 'Nama ketua harus berupa teks.',
             'nama_ketua.max' => 'Nama ketua maksimal 255 karakter.',
+            'target_luaran.required' => 'Target luaran wajib dipilih sebelum mengirim pengajuan.',
+            'target_luaran.string' => 'Target luaran harus berupa teks.',
+            'target_luaran.max' => 'Target luaran maksimal 255 karakter.',
+            'target_luaran.in' => 'Target luaran yang dipilih tidak valid.',
             'fakultas_prodi.required' => 'Fakultas/program studi wajib dipilih.',
             'fakultas_prodi.exists' => 'Fakultas/program studi yang dipilih tidak valid.',
             'skema_id.required' => 'Skema hibah wajib dipilih.',
@@ -1239,6 +1243,8 @@ class ProposalController extends Controller
                     'nama_ketua' => 'nullable|string|max:255',
                     'fakultas_prodi' => 'nullable|exists:fakultas,id',
                     'skema_id' => 'nullable|exists:skemas,id',
+                    // F1 (Batch 1): target luaran boleh kosong di draft.
+                    'target_luaran' => 'nullable|string|max:255',
                     'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
                     'anggota' => 'nullable|array',
                     'rab' => 'nullable|array',
@@ -1249,9 +1255,14 @@ class ProposalController extends Controller
             } else {
                 $request->validate(array_merge([
                     'judul' => 'required|string|max:255',
-                    'nama_ketua' => 'required|string|max:255',
+                    // E1 (Batch 1): nama ketua diabaikan dari kiriman —
+                    // selalu diambil dari akun login di bawah — jadi
+                    // tidak lagi wajib di sini.
+                    'nama_ketua' => 'nullable|string|max:255',
                     'fakultas_prodi' => 'required|exists:fakultas,id',
                     'skema_id' => 'required|exists:skemas,id',
+                    // F1 (Batch 1): target luaran wajib saat kirim.
+                    'target_luaran' => ['required', 'string', Rule::in(Proposal::daftarTargetLuaran())],
                     'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|max:8192', // Maks 8 MB
                     'anggota' => 'nullable|array',
                     'rab' => 'required|array|min:1',
@@ -1367,7 +1378,12 @@ class ProposalController extends Controller
 
                 $proposal = Proposal::create(array_merge([
                     'judul' => $request->judul,
-                    'nama_ketua' => $request->nama_ketua ?: $user->name,
+                    // E1 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
+                    // nama ketua SELALU dari akun login — nilai
+                    // `nama_ketua` yang dikirim form diabaikan, supaya
+                    // ketua tidak bisa diisi nama orang lain.
+                    'nama_ketua' => $user->name,
+                    'target_luaran' => $request->target_luaran,
                     'fakultas_prodi' => $request->fakultas_prodi,
                     'file_path' => $filePath,
                     'anggota' => array_column($anggotaResolved, 'nama'),
@@ -1569,6 +1585,11 @@ class ProposalController extends Controller
                 'nama_ketua' => 'required|string|max:255',
                 'fakultas_prodi' => 'required|exists:fakultas,id',
                 'skema_id' => 'nullable|exists:skemas,id',
+                // F1 (Batch 1): target luaran wajib saat kirim
+                // pengajuan/revisi, boleh kosong saat simpan draft.
+                'target_luaran' => $kirim
+                    ? ['required', Rule::in(Proposal::daftarTargetLuaran())]
+                    : 'nullable|string|max:255',
                 'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
                 'anggota' => 'nullable|array',
                 'rab' => 'nullable|array',
@@ -1736,6 +1757,7 @@ class ProposalController extends Controller
             $data = array_merge([
                 'judul' => $request->judul,
                 'nama_ketua' => $request->nama_ketua,
+                'target_luaran' => $request->target_luaran,
                 'fakultas_prodi' => $request->fakultas_prodi,
                 'anggota' => array_column($anggotaResolved, 'nama'),
                 'skema_id' => $skema?->id,
@@ -1850,6 +1872,12 @@ class ProposalController extends Controller
             // Disamakan dengan pesan file di pesanValidasiPengajuan() (bug #4):
             // "File proposal wajib diunggah." — tidak dikunci test lama.
             return back()->with('error', 'File proposal wajib diunggah.');
+        }
+
+        // F1 (Batch 1): target luaran wajib sebelum dikirim — draft
+        // lama yang belum mengisinya harus dilengkapi lewat form edit.
+        if (empty($proposal->target_luaran)) {
+            return back()->with('error', 'Pilih target luaran terlebih dahulu sebelum mengirim pengajuan.');
         }
 
         // Data PkM harus lengkap sebelum dikirim (field-fieldnya
@@ -2586,12 +2614,17 @@ class ProposalController extends Controller
             'catatan_revisi.max' => 'Catatan revisi maksimal 2000 karakter.',
         ]);
 
-        // Keputusan pendanaan hanya boleh diberikan setelah review
+        // H2 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
+        // keputusan pendanaan adalah kewenangan Yayasan — yang
+        // dicatat admin di sini adalah rangkuman/ranking, bukan
+        // keputusan LPPM. Label diubah; nama kolom/field
+        // (status_pendanaan) tidak berubah.
+        // Rangkuman pendanaan hanya boleh dicatat setelah review
         // selesai. Sebelumnya admin bisa memutuskan proposal Draft /
         // Dikirim / Sedang Direview, termasuk sebelum reviewer mana
         // pun mengirim review.
         if ($proposal->status !== 'Review Selesai') {
-            return redirect()->back()->with('error', 'Keputusan pendanaan hanya bisa diberikan setelah review selesai (status saat ini: '.$proposal->status.').');
+            return redirect()->back()->with('error', 'Rangkuman pendanaan hanya bisa dicatat setelah review selesai (status saat ini: '.$proposal->status.').');
         }
 
         // Kedua reviewer yang ditugaskan harus sudah mengirim review
@@ -2600,7 +2633,7 @@ class ProposalController extends Controller
         $jumlahReviewer = $proposal->reviewers()->count();
         $jumlahReview = $proposal->reviews()->where('putaran', $proposal->putaran_review)->count();
         if ($jumlahReview < 1 || $jumlahReview < $jumlahReviewer) {
-            return redirect()->back()->with('error', 'Keputusan pendanaan menunggu semua reviewer mengirim review ('.$jumlahReview.' dari '.$jumlahReviewer.' review masuk).');
+            return redirect()->back()->with('error', 'Rangkuman pendanaan menunggu semua reviewer mengirim review ('.$jumlahReview.' dari '.$jumlahReviewer.' review masuk).');
         }
 
         // 2. Update status utama agar tidak hilang dari query 'whereIn' halaman Selesai
@@ -2637,7 +2670,7 @@ class ProposalController extends Controller
             $this->logActivity("Admin mengubah status proposal ID {$id} menjadi: ".$request->status_pendanaan);
         }
 
-        return redirect()->back()->with('success', 'Keputusan berhasil disimpan!');
+        return redirect()->back()->with('success', 'Rangkuman pendanaan berhasil disimpan!');
     }
 
     public function setReview($id)

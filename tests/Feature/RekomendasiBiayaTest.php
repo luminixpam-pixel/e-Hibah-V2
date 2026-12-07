@@ -36,6 +36,7 @@ function f4bProposalDikirim(User $user, Skema $skema, array $attrs = []): Propos
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'biaya' => 1000000,
     ], $attrs));
@@ -54,7 +55,7 @@ function f4bPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai, 'catatan' => 'Bagus.'], $attrs);
+    return array_merge(['nilai' => $nilai, 'catatan' => 'Bagus.', 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 test('reviewer yang ditugaskan submit review dengan rekomendasi biaya: tersimpan dan tampil di hasil review', function () {

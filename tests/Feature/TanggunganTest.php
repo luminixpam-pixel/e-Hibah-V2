@@ -50,6 +50,7 @@ function f5tgPayloadSubmit(Skema $skema, Fakultas $fakultas, array $override = [
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         // RAB patuh batas per bucket (Tier 2, Tugas B): total Rp6jt —
         // Honorarium 20%, ATK 55%, Perjalanan Dinas 15%, Publikasi 10%.
@@ -71,6 +72,7 @@ function f5tgBuatProposalDisetujui(User $user, Skema $skema, array $attrs = []):
         'nama_ketua' => $user->name,
         'fakultas_prodi' => f5tgBuatFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Disetujui',
         'biaya' => 1000000,
     ], $attrs));
@@ -208,6 +210,7 @@ test('kirim ulang draft ditolak bila pengaju bertanggungan', function () {
         'nama_ketua' => $user->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file_path' => 'proposal_files/draft.pdf',
         'status' => 'Draft',
         'biaya' => 1000000,
@@ -219,6 +222,7 @@ test('kirim ulang draft ditolak bila pengaju bertanggungan', function () {
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'rab' => [
             ['nama_komponen' => 'Honorarium', 'jumlah' => 5000000, 'keterangan' => ''],
         ],

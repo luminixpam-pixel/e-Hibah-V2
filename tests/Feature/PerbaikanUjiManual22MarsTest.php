@@ -78,6 +78,7 @@ test('mars: simpan draft dengan fakultas_prodi MARS tersimpan sebagai id Sekolah
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => 'S2 - Administrasi Rumah Sakit',
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => [],
         'anggota' => [],

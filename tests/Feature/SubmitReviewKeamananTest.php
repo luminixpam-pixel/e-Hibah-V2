@@ -36,6 +36,7 @@ function f6dBuatProposal(User $pengaju, Skema $skema, array $attrs = []): Propos
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'biaya' => 1000000,
     ], $attrs));
@@ -54,7 +55,7 @@ function f6dPayloadReview(array $attrs = [], array $skor = [4, 4, 4, 4]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 4;
     }
 
-    return array_merge(['nilai' => $nilai], $attrs);
+    return array_merge(['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'], $attrs);
 }
 
 test('reviewer yang tidak ditugaskan submit review: ditolak 403 dan review tidak tersimpan', function () {

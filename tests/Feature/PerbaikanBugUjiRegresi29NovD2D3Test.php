@@ -86,7 +86,7 @@ function d2d3PayloadReview(array $skor = [5, 5, 5, 5]): array
         $nilai[$kriteria->id] = $skor[$posisi] ?? 5;
     }
 
-    return ['nilai' => $nilai];
+    return ['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.'];
 }
 
 // --- D2: opsi reviewer di halaman plotting ---

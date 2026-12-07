@@ -55,6 +55,7 @@ function u22rProposalReviewSelesai(User $pengaju, Skema $skema, array $attrs = [
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Review Selesai',
         'status_pendanaan' => 'Proses',
         'putaran_review' => 1,

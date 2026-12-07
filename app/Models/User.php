@@ -22,6 +22,8 @@ class User extends Authenticatable implements LdapAuthenticatable
         'email',
         'password',
         'nidn',
+        'nidk',
+        'nip',
         'no_telepon',
         'fakultas',
         'fakultas_id',

@@ -694,6 +694,60 @@
             color: #3730A3;
         }
 
+        /* Kelompok skema di landing (revisi pasca-demo 7 Des 2026):
+           Penelitian dan Pengmas sebagai grup yang bisa diklik
+           (kepala grup membuka/menutup daftar kartu skemanya). */
+        .scheme-group {
+            margin-bottom: 28px;
+        }
+
+        .scheme-group-toggle {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 16px 20px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .scheme-group-title {
+            display: block;
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--dark);
+        }
+
+        .scheme-group-desc {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            color: #405B49;
+        }
+
+        .scheme-group-toggle .bi-chevron-down {
+            transition: transform .2s ease;
+            color: var(--green);
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .scheme-group-toggle.collapsed .bi-chevron-down {
+            transform: rotate(-90deg);
+        }
+
+        .scheme-group .feature-grid {
+            margin-top: 18px;
+        }
+
+        .scheme-group .feature-grid[hidden] {
+            display: none;
+        }
+
         .scheme-card p.scheme-detail-hint {
             display: flex;
             align-items: center;
@@ -1573,9 +1627,9 @@
                 </h1>
 
                 <p class="hero-description">
-                    Sistem informasi terpadu pengelolaan hibah penelitian internal
+                    Sistem informasi terpadu pengelolaan hibah penelitian dan pengabdian internal
                     Universitas YARSI. Akuntabel dari penerimaan usulan,
-                    verifikasi administrasi, review bertingkat, hingga pelaporan luaran.
+                    verifikasi fakultas, review bertingkat, hingga pelaporan luaran.
                 </p>
 
                 <div class="hero-actions">
@@ -1615,15 +1669,15 @@
                                     Sistem Aktif
                                 </span>
                             </div>
-                            <h3>E-Hibah Penelitian Internal</h3>
+                            <h3>E-Hibah Penelitian &amp; Pengabdian Internal</h3>
                             <p>Sistem tata kelola hibah internal berbasis transparansi & akuntabilitas.</p>
                         </div>
 
                         <div class="portal-services-grid">
                             <div class="portal-service-item">
                                 <i class="bi bi-mortarboard"></i>
-                                <strong>Hibah Penelitian</strong>
-                                <span>Peningkatan mutu riset dan publikasi ilmiah dosen.</span>
+                                <strong>Hibah Penelitian &amp; Pengabdian</strong>
+                                <span>Peningkatan mutu riset, publikasi ilmiah, dan pengabdian dosen.</span>
                             </div>
 
                             <div class="portal-service-item">
@@ -1681,7 +1735,7 @@
                     </div>
                     <h3>Verifikasi dan Review</h3>
                     <p>
-                        Mendukung proses verifikasi administrasi,
+                        Mendukung proses verifikasi fakultas,
                         penilaian reviewer, dan pengambilan keputusan
                         secara terstruktur.
                     </p>
@@ -1718,68 +1772,69 @@
 
             @php
                 // Skema diambil dari tabel skemas (angka resmi LPPM 27 Nov 2026,
-                // lihat SkemaSeeder). Urutan: Kompetisi, Pembinaan, Khusus;
-                // di dalam kategori, plafon terbesar dulu. Kuota 0 berarti
+                // lihat SkemaSeeder). Dua kelompok (revisi pasca-demo 7 Des 2026):
+                // Penelitian = semua kategori selain 'PkM' (Kompetisi, Pembinaan,
+                // Khusus — 5 skema); Pengmas = kategori 'PkM' (2 jalur). Urutan
+                // dalam Penelitian: Kompetisi, Pembinaan, Khusus; di dalam
+                // kategori, plafon terbesar dulu. Kuota 0 berarti
                 // "Belum ditetapkan" (LPPM belum memberikan angka kuota).
-                $skemaLanding = \App\Models\Skema::orderByRaw("CASE kategori WHEN 'Kompetisi' THEN 1 WHEN 'Pembinaan' THEN 2 WHEN 'Khusus' THEN 3 ELSE 4 END")
+                $skemaPenelitian = \App\Models\Skema::where('kategori', '!=', 'PkM')
+                    ->orderByRaw("CASE kategori WHEN 'Kompetisi' THEN 1 WHEN 'Pembinaan' THEN 2 WHEN 'Khusus' THEN 3 ELSE 4 END")
                     ->orderByDesc('plafon')
+                    ->get();
+                $skemaPengmas = \App\Models\Skema::where('kategori', 'PkM')
+                    ->orderBy('jalur')
                     ->get();
             @endphp
 
-            <div class="feature-grid">
-
-                @forelse ($skemaLanding as $skema)
-                    @php
-                        // Teks rinci komposisi tim untuk popup detail:
-                        // bisa diubah admin per skema (kolom
-                        // komposisi_tim); bila kosong, pakai teks bawaan
-                        // sesuai kategori (Skema::teksKomposisiTim()).
-                        $timRinci = $skema->teksKomposisiTim();
-                        $kuotaTeks = $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan';
-                    @endphp
-                    <div class="scheme-card scheme-card--{{ strtolower($skema->kategori) }}"
-                        role="button" tabindex="0"
-                        aria-label="Lihat detail skema {{ $skema->label() }}"
-                        data-scheme-label="{{ $skema->label() }}"
-                        data-scheme-kategori="{{ $skema->kategori }}"
-                        data-scheme-plafon="Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}"
-                        data-scheme-tim="{{ $timRinci }}"
-                        data-scheme-kuota="{{ $kuotaTeks }}">
-                        <div class="scheme-card-head">
-                            <div class="scheme-number">{{ $loop->iteration }}</div>
-                            <span class="scheme-badge scheme-badge--{{ strtolower($skema->kategori) }}">{{ $skema->kategori }}</span>
+            {{-- Kelompok Penelitian (bisa diklik untuk membuka/menutup) --}}
+            <div class="scheme-group">
+                <button type="button" class="scheme-group-toggle" aria-expanded="true" aria-controls="scheme-group-penelitian">
+                    <span>
+                        <span class="scheme-group-title">Penelitian</span>
+                        <span class="scheme-group-desc">{{ $skemaPenelitian->count() }} skema — Kompetisi, Pembinaan, dan Khusus.</span>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="feature-grid" id="scheme-group-penelitian">
+                    @forelse ($skemaPenelitian as $skema)
+                        @include('landing._scheme-card', ['skema' => $skema, 'nomor' => $loop->iteration])
+                    @empty
+                        <div class="scheme-card">
+                            <div class="scheme-number">!</div>
+                            <h3>Skema belum tersedia</h3>
+                            <p>
+                                Data skema hibah belum dimuat. Silakan hubungi
+                                LPPM Universitas YARSI untuk informasi lebih lanjut.
+                            </p>
                         </div>
-                        <h3>{{ $skema->label() }}</h3>
-                        <p class="scheme-plafon">Pagu maks. Rp{{ number_format((float) $skema->plafon, 0, ',', '.') }}</p>
-                        <p>
-                            @if ($skema->kategori === 'Kompetisi')
-                                Maks. 3 orang per proposal (2 ketua + 1 anggota, atau sebaliknya).
-                            @elseif ($skema->kategori === 'Khusus')
-                                1 orang sebagai ketua (tanpa anggota).
-                            @else
-                                Jumlah anggota tidak dibatasi.
-                            @endif
-                            Kuota: {{ $skema->kuota > 0 ? $skema->kuota . ' proposal' : 'Belum ditetapkan' }}.
-                        </p>
-                        <p class="scheme-detail-hint">Lihat Detail <i class="bi bi-arrow-right-circle"></i></p>
-                        {{-- Syarat terstruktur (Skema::syaratHtml()): dirender
-                             server ke div tersembunyi agar modal bisa
-                             menyalin HTML-nya. Tidak ditaruh di data-attribute
-                             karena normalisasi atribut HTML menghilangkan
-                             baris baru yang menjadi pemisah bagian. --}}
-                        <div class="scheme-syarat-html" hidden>{!! $skema->syaratHtml() !!}</div>
-                    </div>
-                @empty
-                    <div class="scheme-card">
-                        <div class="scheme-number">!</div>
-                        <h3>Skema belum tersedia</h3>
-                        <p>
-                            Data skema hibah belum dimuat. Silakan hubungi
-                            LPPM Universitas YARSI untuk informasi lebih lanjut.
-                        </p>
-                    </div>
-                @endforelse
+                    @endforelse
+                </div>
+            </div>
 
+            {{-- Kelompok Pengabdian kepada Masyarakat / Pengmas (bisa diklik) --}}
+            <div class="scheme-group">
+                <button type="button" class="scheme-group-toggle" aria-expanded="true" aria-controls="scheme-group-pengmas">
+                    <span>
+                        <span class="scheme-group-title">Pengabdian kepada Masyarakat (Pengmas)</span>
+                        <span class="scheme-group-desc">{{ $skemaPengmas->count() }} skema — PkM jalur Fakultas/Sekolah Pascasarjana dan jalur Pusat.</span>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="feature-grid" id="scheme-group-pengmas">
+                    @forelse ($skemaPengmas as $skema)
+                        @include('landing._scheme-card', ['skema' => $skema, 'nomor' => $loop->iteration])
+                    @empty
+                        <div class="scheme-card">
+                            <div class="scheme-number">!</div>
+                            <h3>Skema belum tersedia</h3>
+                            <p>
+                                Data skema hibah belum dimuat. Silakan hubungi
+                                LPPM Universitas YARSI untuk informasi lebih lanjut.
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
             </div>
 
             <div class="info-note">
@@ -1854,8 +1909,8 @@
 
                 <div class="flow-item">
                     <div class="flow-number">2</div>
-                    <h3>Verifikasi Administrasi</h3>
-                    <p>Verifikator memeriksa kelengkapan berkas proposal.</p>
+                    <h3>Verifikasi Fakultas / Pengesahan Fakultas</h3>
+                    <p>Fakultas memeriksa dan mengesahkan kelengkapan berkas proposal.</p>
                 </div>
 
                 <div class="flow-item">
@@ -1872,14 +1927,14 @@
 
                 <div class="flow-item">
                     <div class="flow-number">5</div>
-                    <h3>Keputusan Pendanaan</h3>
-                    <p>Penetapan proposal yang didanai beserta besarannya.</p>
+                    <h3>Rangkuman Pendanaan</h3>
+                    <p>Ringkasan hasil penilaian dan penetapan proposal yang didanai beserta besarannya.</p>
                 </div>
 
                 <div class="flow-item">
                     <div class="flow-number">6</div>
                     <h3>Pelaksanaan</h3>
-                    <p>Penelitian berjalan; laporan kemajuan, logbook, dan luaran diunggah.</p>
+                    <p>Kegiatan berjalan; laporan kemajuan, logbook, dan luaran diunggah.</p>
                 </div>
 
                 <div class="flow-item">
@@ -2057,7 +2112,7 @@
                     <h3>E-Hibah YARSI</h3>
                     <p>
                         Sistem Informasi Pengelolaan Hibah
-                        Penelitian Internal
+                        Penelitian dan Pengabdian Internal
                     </p>
                 </div>
             </div>
@@ -2146,10 +2201,10 @@
                     <dd>
                         <ol class="scheme-modal-steps">
                             <li>Pengajuan</li>
-                            <li>Verifikasi Administrasi</li>
+                            <li>Verifikasi Fakultas / Pengesahan Fakultas</li>
                             <li>Plotting Reviewer</li>
                             <li>Penilaian Reviewer</li>
-                            <li>Keputusan Pendanaan</li>
+                            <li>Rangkuman Pendanaan</li>
                             <li>Pelaksanaan</li>
                             <li>Laporan Akhir</li>
                             <li>Monitoring &amp; Evaluasi</li>
@@ -2234,6 +2289,22 @@
                             block: 'start'
                         });
                     }
+                });
+            });
+
+            // Grup skema bisa diklik (revisi pasca-demo 7 Des 2026):
+            // tiap kepala grup membuka/menutup daftar kartu skemanya.
+            document.querySelectorAll('.scheme-group-toggle').forEach(toggle => {
+                toggle.addEventListener('click', function () {
+                    const target = document.getElementById(toggle.getAttribute('aria-controls'));
+
+                    if (!target) return;
+
+                    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+
+                    toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                    toggle.classList.toggle('collapsed', expanded);
+                    target.hidden = expanded;
                 });
             });
 

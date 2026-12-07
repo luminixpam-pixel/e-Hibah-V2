@@ -47,6 +47,7 @@ function tkProposal(User $pengaju, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'review_deadline' => now()->addDays(5),
         'biaya' => 1000000,

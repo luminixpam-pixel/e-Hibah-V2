@@ -46,6 +46,7 @@ function rkProposal(User $pengaju, Skema $skema, array $attrs = []): Proposal
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => $fakultas->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'status' => 'Sedang Direview',
         'review_deadline' => now()->addDays(5),
         'biaya' => 1000000,
@@ -83,7 +84,7 @@ function rkSubmitReview(User $reviewer, Proposal $proposal, string $track, array
     $proposal->reviewers()->sync([$reviewer->id]);
 
     $response = test()->actingAs($reviewer)
-        ->post(route('review.simpan', $proposal->id), ['nilai' => $nilai, 'komentar' => 'Bagus.']);
+        ->post(route('review.simpan', $proposal->id), ['nilai' => $nilai, 'komentar' => 'Komentar review uji, minimal dua puluh karakter.']);
 
     $response->assertSessionHas('success');
 }

@@ -71,6 +71,7 @@ function u22dPayloadSubmit(Skema $skema, array $override = []): array
         'nama_ketua' => 'Dr. Andi',
         'fakultas_prodi' => u22dFakultas()->id,
         'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
         'file' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
         'rab' => u22dRabPatuh(),
         'anggota' => [],
