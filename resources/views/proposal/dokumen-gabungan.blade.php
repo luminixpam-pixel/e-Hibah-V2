@@ -9,6 +9,7 @@
     .dg h5 { font-size: 12px; margin: 14px 0 6px 0; }
     .kop { text-align: center; margin-bottom: 16px; border-bottom: 3px double #000; padding-bottom: 10px; }
     .kop img { width: 170px; margin-bottom: 6px; }
+    .kop img.logo-yarsi { width: 230px; }
     .kop p { margin: 3px 0; }
     .info { width: 100%; border-collapse: collapse; margin-top: 6px; }
     .info td { padding: 4px 6px; vertical-align: top; }
@@ -30,10 +31,14 @@
 
 <div class="dg">
     <div class="kop">
-        @if(file_exists(public_path('image/logo-e-hibah.png')))
-            <img src="{{ public_path('image/logo-e-hibah.png') }}" alt="Logo E-Hibah">
+        @if(file_exists(public_path('image/logo-universitas-yarsi.png')))
+            <img class="logo-yarsi" src="{{ public_path('image/logo-universitas-yarsi.png') }}" alt="Logo Universitas YARSI">
+        @else
+            @if(file_exists(public_path('image/logo-e-hibah.png')))
+                <img src="{{ public_path('image/logo-e-hibah.png') }}" alt="Logo E-Hibah">
+            @endif
+            <h2>UNIVERSITAS YARSI</h2>
         @endif
-        <h2>UNIVERSITAS YARSI</h2>
         <p>LEMBAGA PENELITIAN DAN PENGABDIAN KEPADA MASYARAKAT (LPPM)</p>
         <h3>DOKUMEN GABUNGAN PROPOSAL</h3>
         <p>Nomor Pengajuan: <strong>{{ $proposal->no_pengajuan ?? '-' }}</strong></p>

@@ -9,6 +9,7 @@ use App\Models\Skema;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 
 uses(RefreshDatabase::class);
 
@@ -311,3 +312,34 @@ test('tombol dokumen gabungan hanya tampil untuk ketua, admin, dan lppm di halam
         ->assertStatus(200)
         ->assertDontSee('Unduh Dokumen Gabungan');
 });
+
+test('dokumen gabungan memakai logo resmi Universitas YARSI bila berkasnya ada', function () {
+    $pengaju = dgUser('pengaju');
+    $proposal = dgProposal($pengaju, dgSkema());
+    dgRabItem($proposal);
+
+    $logoYarsi = public_path('image/logo-universitas-yarsi.png');
+
+    try {
+        File::copy(public_path('image/logo-e-hibah.png'), $logoYarsi);
+
+        $html = dgRender($proposal);
+
+        // Logo resmi sudah memuat teks "UNIVERSITAS YARSI", jadi kop
+        // tidak lagi mencetak nama universitas sebagai teks.
+        expect($html)
+            ->toContain('logo-universitas-yarsi.png')
+            ->not->toContain('<h2>UNIVERSITAS YARSI</h2>');
+
+        File::delete($logoYarsi);
+
+        // Tanpa berkas logo resmi, kop kembali ke logo E-Hibah + teks.
+        expect(dgRender($proposal))
+            ->toContain('<h2>UNIVERSITAS YARSI</h2>')
+            ->not->toContain('logo-universitas-yarsi.png');
+    } finally {
+        File::delete($logoYarsi);
+    }
+});
+
+
