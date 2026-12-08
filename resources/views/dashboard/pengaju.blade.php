@@ -339,22 +339,43 @@
                                     // kedua hilang. Tampilkan komentar
                                     // terbaru dari TIAP reviewer (satu per
                                     // reviewer_id, diurutkan terbaru dulu).
-                                    $komentarPerReviewer = $p->reviews
-                                        ->filter(fn ($r) => trim((string) $r->catatan) !== '')
+                                    // Butir 20 opsi B (8 Des 2026): satu
+                                    // baris Review = review sudah selesai
+                                    // (dibuat hanya saat reviewer submit),
+                                    // jadi tautan PDF hasil review tampil
+                                    // untuk tiap review selesai — walau
+                                    // catatannya kosong (review lama dari
+                                    // sebelum komentar wajib). Hanya
+                                    // pemilik proposal yang melihatnya;
+                                    // daftar ini memang hanya memuat
+                                    // proposal sendiri.
+                                    $reviewSelesaiPerReviewer = $p->reviews
                                         ->sortByDesc('created_at')
                                         ->unique('reviewer_id')
                                         ->values();
                                 @endphp
-                                @foreach ($komentarPerReviewer as $reviewBercatatan)
-                                    {{-- G1 (Batch 1, revisi pasca-demo LPPM
-                                         7 Des 2026): identitas reviewer
-                                         disembunyikan dari pengusul — hanya
-                                         isi komentar yang tampil, tanpa nama
-                                         atau ID reviewer. --}}
-                                    <small class="proposal-revision-note">
-                                        <i class="bi bi-chat-left-text me-1"></i>
-                                        Komentar reviewer: {{ $reviewBercatatan->catatan }}
-                                    </small>
+                                @foreach ($reviewSelesaiPerReviewer as $reviewSelesai)
+                                    @if (trim((string) $reviewSelesai->catatan) !== '')
+                                        {{-- G1 (Batch 1, revisi pasca-demo LPPM
+                                             7 Des 2026): identitas reviewer
+                                             disembunyikan dari pengusul — hanya
+                                             isi komentar yang tampil, tanpa nama
+                                             atau ID reviewer. --}}
+                                        <small class="proposal-revision-note">
+                                            <i class="bi bi-chat-left-text me-1"></i>
+                                            Komentar reviewer: {{ $reviewSelesai->catatan }}
+                                        </small>
+                                    @endif
+                                    @if ((int) $p->user_id === (int) auth()->user()->id)
+                                        <div class="d-flex flex-wrap gap-2 mt-1 mb-1">
+                                            <a href="{{ route('review.pdf', $reviewSelesai->id) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                <i class="bi bi-file-earmark-pdf me-1"></i>Lihat Hasil Review (PDF)
+                                            </a>
+                                            <a href="{{ route('review.preview', $reviewSelesai->id) }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                                                <i class="bi bi-eye me-1"></i>Preview Hasil Review
+                                            </a>
+                                        </div>
+                                    @endif
                                 @endforeach
 
                                 @php
