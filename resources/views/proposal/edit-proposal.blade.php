@@ -101,7 +101,7 @@
                                     <option value="">Pilih Skema...</option>
                                     @foreach($list_skema as $s)
                                         @php $trackSkemaOpsi = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
-                                        <option value="{{ $s->id }}" {{ old('skema_id', $proposal->skema_id) == $s->id ? 'selected' : '' }}>
+                                        <option value="{{ $s->id }}" data-track="{{ $trackSkemaOpsi }}" {{ old('skema_id', $proposal->skema_id) == $s->id ? 'selected' : '' }}>
                                             {{ $s->label() }} — Plafon Rp {{ number_format($s->plafon, 0, ',', '.') }}@if ($trackSkemaOpsi === 'pkm' && ($periodeAktif ?? null) && $periodeAktif->track !== 'semua' && $periodeAktif->track !== 'pkm'){{ ' (DRAF — belum dibuka)' }}@endif
                                         </option>
                                     @endforeach
@@ -264,8 +264,8 @@
                                                            value="{{ $item['nama_komponen'] ?? '' }}" placeholder="Nama komponen" style="border-radius: 10px;">
                                                     <div class="autocomplete-box d-none"></div>
                                                 </div>
-                                                <input type="number" name="rab[{{ $i }}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
-                                                       value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
+                                                <input type="number" readonly name="rab[{{ $i }}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
+                                                       value="{{ $item['jumlah'] ?? '' }}" placeholder="Jumlah (Rp)" title="Dihitung otomatis: volume × harga satuan" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
                                                 <div class="rab-sisa-wrap">
                                                     <input type="text" name="rab[{{ $i }}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
                                                            value="{{ $item['keterangan'] ?? '' }}" placeholder="Keterangan (opsional)" style="border-radius: 10px;">
@@ -372,6 +372,40 @@
                                             <a href="{{ route('proposal.download', $proposal->id) }}" class="ms-1">Unduh file saat ini</a>
                                         @endif
                                     </p>
+                                    {{-- Tautan template proposal (8 Des 2026): tampil sesuai
+                                         track skema proposal ini — penelitian -> Template
+                                         Proposal Penelitian saja, pkm -> Template Proposal
+                                         PkM saja; bila belum ada skema dipilih, kedua tautan
+                                         tampil. Visibilitas awal dihitung server; JS
+                                         aturTautanTemplateProposal memegangnya saat skema
+                                         berubah. Tautan hanya dirender bila template jenis
+                                         itu sudah diunggah admin. --}}
+                                    @php
+                                        $skemaIdTemplateTerpilih = old('skema_id', $proposal->skema_id);
+                                        $trackTemplateTerpilih = null;
+                                        if ($skemaIdTemplateTerpilih) {
+                                            $skemaTemplateTerpilih = $list_skema->firstWhere('id', (int) $skemaIdTemplateTerpilih);
+                                            $trackTemplateTerpilih = $skemaTemplateTerpilih ? \App\Models\Setting::trackDariKategori($skemaTemplateTerpilih->kategori) : null;
+                                        }
+                                    @endphp
+                                    <div class="proposal-template-links">
+                                        @if (($template_proposal_penelitian ?? null) && $template_proposal_penelitian->file_path)
+                                            <div id="tautanTemplatePenelitian"{!! $trackTemplateTerpilih && $trackTemplateTerpilih !== 'penelitian' ? ' class="d-none"' : '' !!}>
+                                                <a href="{{ route('template.download', $template_proposal_penelitian->id) }}">
+                                                    <i class="bi bi-file-earmark-arrow-down"></i>
+                                                    Template Proposal Penelitian
+                                                </a>
+                                            </div>
+                                        @endif
+                                        @if (($template_proposal_pkm ?? null) && $template_proposal_pkm->file_path)
+                                            <div id="tautanTemplatePkm"{!! $trackTemplateTerpilih && $trackTemplateTerpilih !== 'pkm' ? ' class="d-none"' : '' !!}>
+                                                <a href="{{ route('template.download', $template_proposal_pkm->id) }}">
+                                                    <i class="bi bi-file-earmark-arrow-down"></i>
+                                                    Template Proposal PkM
+                                                </a>
+                                            </div>
+                                        @endif
+                                    </div>
                                     {{-- Berkas baru dari percobaan sebelumnya yang sudah
                                          tersimpan di server (bug #5): ditampilkan dan
                                          dibawa lewat hidden input agar tidak perlu
@@ -461,6 +495,22 @@
     }
     .autocomplete-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
     .autocomplete-item:hover { background: #f8fafc; }
+    /* Tautan template proposal + Jumlah RAB otomatis (8 Des 2026):
+       Jumlah hanya diisi JS dari volume x harga satuan — readonly
+       supaya tidak bisa diketik manual, abu-abu supaya jelas bukan
+       isian. readonly tetap ikut ter-submit, tidak seperti disabled. */
+    .proposal-template-links {
+        margin-top: 8px;
+    }
+    .proposal-template-links a {
+        color: #2e7d32;
+        font-weight: 600;
+    }
+    .rab-jumlah[readonly] {
+        background-color: #e9ecef !important;
+        color: #6c757d;
+        cursor: not-allowed;
+    }
     /* Baris RAB (perbaikan Des 2026): kolom nama diberi porsi paling
        besar + lebar minimum 200px supaya nama panjang ("Teknologi dan
        Intervensi", "Pelatihan dan Pemberdayaan") tampil penuh; jumlah
@@ -704,8 +754,29 @@ document.addEventListener('DOMContentLoaded', function() {
         return sel.value ? SKEMA_INFO[sel.value] : null;
     }
 
+    /* Tautan template proposal mengikuti track skema terpilih (8 Des
+       2026): baca data-track option yang dipilih — dirender server dari
+       Setting::trackDariKategori (penelitian/pkm). Tanpa skema terpilih,
+       kedua tautan tampil supaya pengaju bisa mengunduh template dulu
+       sebelum memilih skema. */
+    function aturTautanTemplateProposal() {
+        var sel = document.getElementById('skema_id');
+        var opt = sel ? sel.options[sel.selectedIndex] : null;
+        var track = opt ? opt.getAttribute('data-track') : null;
+        var linkPenelitian = document.getElementById('tautanTemplatePenelitian');
+        var linkPkm = document.getElementById('tautanTemplatePkm');
+        if (linkPenelitian) {
+            linkPenelitian.classList.toggle('d-none', !!track && track !== 'penelitian');
+        }
+        if (linkPkm) {
+            linkPkm.classList.toggle('d-none', !!track && track !== 'pkm');
+        }
+    }
+
     function updateSkemaInfo() {
         var info = skemaTerpilih();
+        /* Tautan template proposal mengikuti skema terpilih. */
+        aturTautanTemplateProposal();
         var box = document.getElementById('skemaInfo');
         if (!info) {
             box.style.display = 'none';
@@ -714,6 +785,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (seksiPkmKosong) {
                 seksiPkmKosong.style.display = 'none';
             }
+            /* Jumlah baris lama tetap dihitung saat halaman dimuat walau
+               belum ada skema dipilih. */
+            hitungTotalRab();
             return;
         }
         document.getElementById('skemaPlafon').textContent = formatRupiah(info.plafon);
@@ -828,8 +902,8 @@ document.addEventListener('DOMContentLoaded', function() {
                        placeholder="Nama komponen" style="border-radius: 10px;">
                 <div class="autocomplete-box d-none"></div>
             </div>
-            <input type="number" name="rab[${rabIndex}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
-                   placeholder="Jumlah (Rp)" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
+            <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="form-control border-0 shadow-sm rab-jumlah"
+                   placeholder="Jumlah (Rp)" title="Dihitung otomatis: volume × harga satuan" min="0" step="1" style="border-radius: 10px; max-width: 150px;">
             <div class="rab-sisa-wrap">
                 <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan"
                        placeholder="Keterangan (opsional)" style="border-radius: 10px;">

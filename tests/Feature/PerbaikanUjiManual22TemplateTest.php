@@ -10,6 +10,10 @@
 // admin/template/index.blade.php, dan entri sidebar "Template
 // Laporan". Store/destroy/download/preview sudah ada sebelumnya.
 
+use App\Models\Fakultas;
+use App\Models\HibahPeriod;
+use App\Models\Proposal;
+use App\Models\Skema;
 use App\Models\Template;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -141,4 +145,175 @@ test('template admin: non-admin tidak bisa mengunggah template', function () {
 
     $response->assertForbidden();
     $this->assertDatabaseMissing('templates', ['jenis' => 'proposal_pkm']);
+});
+
+// Tautan template proposal di form buat/edit (8 Des 2026): tampil
+// sesuai track skema terpilih — penelitian -> Template Proposal
+// Penelitian saja, pkm -> Template Proposal PkM saja; bila belum ada
+// skema dipilih, kedua tautan tampil (pengaju bisa mengunduh template
+// dulu sebelum memilih skema). Nama tampil pendek, bukan nama file.
+// Jumlah RAB readonly (otomatis volume x harga satuan, abu-abu).
+
+function u22tplPengaju(): User
+{
+    return User::factory()->create(['role' => 'pengaju']);
+}
+
+function u22tplPeriodeAktif(): HibahPeriod
+{
+    return HibahPeriod::create([
+        'nama' => 'Periode 2026',
+        'start_date' => now()->subMonth(),
+        'end_date' => now()->addMonth(),
+        'track' => 'semua',
+    ]);
+}
+
+function u22tplSkemaPenelitian(): Skema
+{
+    return Skema::create([
+        'kategori' => 'Pembinaan',
+        'bidang' => 'Kesehatan',
+        'plafon' => 15000000,
+        'kuota' => 2,
+        'deskripsi' => 'Skema pembinaan.',
+        'syarat' => 'Dosen aktif.',
+    ]);
+}
+
+function u22tplSkemaPkm(): Skema
+{
+    return Skema::create([
+        'kategori' => 'PkM',
+        'bidang' => null,
+        'jalur' => Skema::JALUR_FAKULTAS,
+        'plafon' => 15000000,
+        'kuota' => 0,
+        'deskripsi' => 'Skema PkM Jalur Fakultas.',
+        'syarat' => 'Mitra wajib.',
+    ]);
+}
+
+function u22tplFakultas(): Fakultas
+{
+    return Fakultas::first() ?? Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+}
+
+function u22tplDraft(User $user, Skema $skema): Proposal
+{
+    return Proposal::create([
+        'user_id' => $user->id,
+        'judul' => 'Proposal draft tautan template',
+        'nama_ketua' => $user->name,
+        'fakultas_prodi' => u22tplFakultas()->id,
+        'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
+        'status' => 'Draft',
+        'biaya' => 10000000,
+        'file_path' => 'proposal_files/lama.pdf',
+    ]);
+}
+
+function u22tplTemplate(string $jenis, string $nama): Template
+{
+    return Template::create([
+        'nama_template' => $nama,
+        'file_path' => 'templates/'.$nama,
+        'jenis' => $jenis,
+    ]);
+}
+
+test('template proposal: form buat menampilkan kedua tautan saat belum ada skema dipilih', function () {
+    u22tplPeriodeAktif();
+    $user = u22tplPengaju();
+    u22tplSkemaPenelitian();
+    u22tplSkemaPkm();
+    $tPenelitian = u22tplTemplate('proposal_penelitian', 'template-penelitian.docx');
+    $tPkm = u22tplTemplate('proposal_pkm', 'template-pkm.docx');
+
+    $response = $this->actingAs($user)->get(route('proposal.create'));
+
+    $response->assertOk();
+    // Pemetaan skema -> track ter-render di option skema.
+    $response->assertSee('data-track="penelitian"', false);
+    $response->assertSee('data-track="pkm"', false);
+    // Kedua tautan tampil dengan nama pendek + href download benar.
+    $response->assertSee('Template Proposal Penelitian');
+    $response->assertSee('Template Proposal PkM');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    // Belum ada skema dipilih: tidak ada yang disembunyikan.
+    $response->assertSee('<div id="tautanTemplatePenelitian">', false);
+    $response->assertSee('<div id="tautanTemplatePkm">', false);
+    $response->assertDontSee('<div id="tautanTemplatePenelitian" class="d-none">', false);
+    $response->assertDontSee('<div id="tautanTemplatePkm" class="d-none">', false);
+    // Jumlah RAB readonly: baris server + baris template JS.
+    expect(substr_count($response->getContent(), 'type="number" readonly'))->toBe(2);
+});
+
+test('template proposal: form edit draft penelitian hanya menampilkan tautan penelitian', function () {
+    u22tplPeriodeAktif();
+    $user = u22tplPengaju();
+    $skema = u22tplSkemaPenelitian();
+    u22tplSkemaPkm();
+    $draft = u22tplDraft($user, $skema);
+    $tPenelitian = u22tplTemplate('proposal_penelitian', 'template-penelitian.docx');
+    $tPkm = u22tplTemplate('proposal_pkm', 'template-pkm.docx');
+
+    $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
+
+    $response->assertOk();
+    $response->assertSee('Template Proposal Penelitian');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    // Penelitian tampil, PkM disembunyikan (d-none) — tautan PkM tetap
+    // ada di DOM supaya JS bisa menampilkannya bila skema diganti.
+    $response->assertSee('<div id="tautanTemplatePenelitian">', false);
+    $response->assertSee('<div id="tautanTemplatePkm" class="d-none">', false);
+    $response->assertDontSee('<div id="tautanTemplatePenelitian" class="d-none">', false);
+    $response->assertDontSee('<div id="tautanTemplatePkm">', false);
+    expect(substr_count($response->getContent(), 'type="number" readonly'))->toBe(2);
+});
+
+test('template proposal: form edit draft pkm hanya menampilkan tautan pkm', function () {
+    u22tplPeriodeAktif();
+    $user = u22tplPengaju();
+    u22tplSkemaPenelitian();
+    $skemaPkm = u22tplSkemaPkm();
+    $draft = u22tplDraft($user, $skemaPkm);
+    $tPenelitian = u22tplTemplate('proposal_penelitian', 'template-penelitian.docx');
+    $tPkm = u22tplTemplate('proposal_pkm', 'template-pkm.docx');
+
+    $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
+
+    $response->assertOk();
+    $response->assertSee('Template Proposal PkM');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    $response->assertSee('<div id="tautanTemplatePkm">', false);
+    $response->assertSee('<div id="tautanTemplatePenelitian" class="d-none">', false);
+    $response->assertDontSee('<div id="tautanTemplatePkm" class="d-none">', false);
+    $response->assertDontSee('<div id="tautanTemplatePenelitian">', false);
+    expect(substr_count($response->getContent(), 'type="number" readonly'))->toBe(2);
+});
+
+test('template proposal: tautan tidak tampil bila template belum diunggah', function () {
+    u22tplPeriodeAktif();
+    $user = u22tplPengaju();
+    $skema = u22tplSkemaPenelitian();
+    $draft = u22tplDraft($user, $skema);
+
+    $this->actingAs($user)->get(route('proposal.create'))
+        ->assertOk()
+        ->assertDontSee('Template Proposal Penelitian')
+        ->assertDontSee('Template Proposal PkM')
+        ->assertDontSee('<div id="tautanTemplatePenelitian"', false)
+        ->assertDontSee('<div id="tautanTemplatePkm"', false);
+
+    $this->actingAs($user)->get(route('proposal.edit', $draft->id))
+        ->assertOk()
+        ->assertDontSee('Template Proposal Penelitian')
+        ->assertDontSee('Template Proposal PkM')
+        ->assertDontSee('<div id="tautanTemplatePenelitian"', false)
+        ->assertDontSee('<div id="tautanTemplatePkm"', false);
 });

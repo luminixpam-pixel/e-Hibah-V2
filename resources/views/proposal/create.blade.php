@@ -277,7 +277,7 @@
 
                             @foreach ($list_skema as $s)
                                 @php $trackSkemaOpsi = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
-                                <option value="{{ $s->id }}"
+                                <option value="{{ $s->id }}" data-track="{{ $trackSkemaOpsi }}"
                                     {{ old('skema_id') == $s->id ? 'selected' : '' }}>
                                     {{ $s->label() }} — Plafon Rp {{ number_format($s->plafon, 0, ',', '.') }}@if ($trackSkemaOpsi === 'pkm' && ($periodeAktif ?? null) && $periodeAktif->track !== 'semua' && $periodeAktif->track !== 'pkm'){{ ' (DRAF — belum dibuka)' }}@endif
                                 </option>
@@ -552,11 +552,12 @@
                                     <div class="autocomplete-box d-none"></div>
                                 </div>
                                 <input
-                                    type="number"
+                                    type="number" readonly
                                     name="rab[{{ $index }}][jumlah]"
                                     class="proposal-input rab-jumlah"
                                     value="{{ $rab['jumlah'] ?? '' }}"
                                     placeholder="Jumlah (Rp)"
+                                    title="Dihitung otomatis: volume × harga satuan"
                                     min="0"
                                     step="1"
                                 >
@@ -809,6 +810,43 @@
                             <i class="bi bi-check-circle"></i>
                             Maksimal 8 MB
                         </div>
+                    </div>
+
+                    {{-- Tautan template proposal (8 Des 2026): tampil sesuai
+                         track skema terpilih — penelitian -> Template Proposal
+                         Penelitian saja, pkm -> Template Proposal PkM saja;
+                         bila belum ada skema dipilih, kedua tautan tampil
+                         supaya pengaju bisa mengunduh template dulu sebelum
+                         memilih skema. Visibilitas awal dihitung server
+                         (benar sebelum JS jalan); JS
+                         aturTautanTemplateProposal memegangnya saat skema
+                         berubah. Tautan hanya dirender bila template jenis
+                         itu sudah diunggah admin. --}}
+                    @php
+                        $skemaIdTemplateTerpilih = old('skema_id');
+                        $trackTemplateTerpilih = null;
+                        if ($skemaIdTemplateTerpilih) {
+                            $skemaTemplateTerpilih = $list_skema->firstWhere('id', (int) $skemaIdTemplateTerpilih);
+                            $trackTemplateTerpilih = $skemaTemplateTerpilih ? \App\Models\Setting::trackDariKategori($skemaTemplateTerpilih->kategori) : null;
+                        }
+                    @endphp
+                    <div class="proposal-template-links">
+                        @if (($template_proposal_penelitian ?? null) && $template_proposal_penelitian->file_path)
+                            <div id="tautanTemplatePenelitian"{!! $trackTemplateTerpilih && $trackTemplateTerpilih !== 'penelitian' ? ' class="d-none"' : '' !!}>
+                                <a href="{{ route('template.download', $template_proposal_penelitian->id) }}">
+                                    <i class="bi bi-file-earmark-arrow-down"></i>
+                                    Template Proposal Penelitian
+                                </a>
+                            </div>
+                        @endif
+                        @if (($template_proposal_pkm ?? null) && $template_proposal_pkm->file_path)
+                            <div id="tautanTemplatePkm"{!! $trackTemplateTerpilih && $trackTemplateTerpilih !== 'pkm' ? ' class="d-none"' : '' !!}>
+                                <a href="{{ route('template.download', $template_proposal_pkm->id) }}">
+                                    <i class="bi bi-file-earmark-arrow-down"></i>
+                                    Template Proposal PkM
+                                </a>
+                            </div>
+                        @endif
                     </div>
 
                 </div>
@@ -1159,8 +1197,29 @@ function skemaTerpilih() {
     return sel.value ? SKEMA_INFO[sel.value] : null;
 }
 
+/* Tautan template proposal mengikuti track skema terpilih (8 Des
+   2026): baca data-track option yang dipilih — dirender server dari
+   Setting::trackDariKategori (penelitian/pkm). Tanpa skema terpilih,
+   kedua tautan tampil supaya pengaju bisa mengunduh template dulu
+   sebelum memilih skema. */
+function aturTautanTemplateProposal() {
+    var sel = document.getElementById('skema_id');
+    var opt = sel ? sel.options[sel.selectedIndex] : null;
+    var track = opt ? opt.getAttribute('data-track') : null;
+    var linkPenelitian = document.getElementById('tautanTemplatePenelitian');
+    var linkPkm = document.getElementById('tautanTemplatePkm');
+    if (linkPenelitian) {
+        linkPenelitian.classList.toggle('d-none', !!track && track !== 'penelitian');
+    }
+    if (linkPkm) {
+        linkPkm.classList.toggle('d-none', !!track && track !== 'pkm');
+    }
+}
+
 function updateSkemaInfo() {
     var info = skemaTerpilih();
+    /* Tautan template proposal mengikuti skema terpilih. */
+    aturTautanTemplateProposal();
     var box = document.getElementById('skemaInfo');
 
     if (!info) {
@@ -1170,6 +1229,9 @@ function updateSkemaInfo() {
         if (seksiPkmKosong) {
             seksiPkmKosong.style.display = 'none';
         }
+        /* Jumlah baris lama tetap dihitung saat halaman dimuat walau
+           belum ada skema dipilih. */
+        hitungTotalRab();
         return;
     }
 
@@ -1278,7 +1340,7 @@ function tambahRab() {
             <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Nama komponen">
             <div class="autocomplete-box d-none"></div>
         </div>
-        <input type="number" name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Jumlah (Rp)" min="0" step="1">
+        <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Jumlah (Rp)" title="Dihitung otomatis: volume × harga satuan" min="0" step="1">
         <div class="rab-sisa-wrap">
             <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan (opsional)">
             <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
@@ -1706,6 +1768,26 @@ updateRabButtons();
 
 .proposal-input::placeholder {
     color: #a3aea6;
+}
+
+/* Jumlah RAB otomatis (8 Des 2026): hanya diisi JS dari volume x
+   harga satuan (hitungTotalRab) — readonly supaya tidak bisa diketik
+   manual; abu-abu supaya jelas bukan isian. readonly tetap ikut
+   ter-submit, tidak seperti disabled. */
+.proposal-input.rab-jumlah[readonly] {
+    background-color: #e9ecef;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+
+/* Tautan template proposal (8 Des 2026): di bawah kotak unggah. */
+.proposal-template-links {
+    margin-top: 12px;
+}
+
+.proposal-template-links a {
+    color: #2e7d32;
+    font-weight: 600;
 }
 
 .proposal-field textarea {

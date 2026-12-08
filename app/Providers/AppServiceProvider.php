@@ -39,6 +39,12 @@ class AppServiceProvider extends ServiceProvider
             if (Schema::hasTable('templates')) {
                 $view->with('template_kemajuan', Template::where('jenis', 'laporan_kemajuan')->first());
                 $view->with('template_akhir', Template::where('jenis', 'laporan_akhir')->first());
+                // Template proposal (8 Des 2026): tautan unduh di form
+                // buat/edit proposal — tampil sesuai track skema terpilih
+                // (penelitian -> Template Proposal Penelitian, pkm ->
+                // Template Proposal PkM), diatur JS di kedua form.
+                $view->with('template_proposal_penelitian', Template::where('jenis', 'proposal_penelitian')->first());
+                $view->with('template_proposal_pkm', Template::where('jenis', 'proposal_pkm')->first());
             }
 
             // 3. Notifikasi (badge bell)
