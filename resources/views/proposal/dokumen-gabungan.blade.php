@@ -229,7 +229,7 @@
                 <p>( ........................................ )</p>
             </td>
             <td>
-                <p>Jakarta, {{ now()->format('d M Y') }}<br>Ketua Program Studi / Unit</p>
+                <p>Jakarta, {{ now()->format('d M Y') }}<br>Ketua Fakultas</p>
                 <div class="ruang"></div>
                 <p>( ........................................ )</p>
             </td>
