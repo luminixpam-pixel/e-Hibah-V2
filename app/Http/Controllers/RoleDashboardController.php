@@ -262,7 +262,11 @@ class RoleDashboardController extends Controller
         // fakultasnya. LPPM melihat antrean semua fakultas lewat
         // halaman plotting / daftar proposal (override).
         $antreanVerifikasi = (clone $base)->where('status', 'Dikirim')->with('user')->latest()->get();
-        $stats['antreanVerifikasi'] = $antreanVerifikasi->count();
+        // JANGAN pakai kunci 'antreanVerifikasi' di $stats: array_merge
+        // di bawah menimpa compact() (collection) dengan int ini,
+        // sehingga blade menerima int dan count() melempar TypeError
+        // (bug Batch 3, tes b3 dashboard dekan).
+        $stats['jumlahAntreanVerifikasi'] = $antreanVerifikasi->count();
         $stats['lolosVerifikasi'] = (clone $base)->where('status', 'Lolos Verifikasi Fakultas')->count();
         $stats['revisiVerifikasi'] = (clone $base)->where('status', 'Revisi Verifikasi Fakultas')->count();
 

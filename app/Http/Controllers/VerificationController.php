@@ -58,10 +58,19 @@ class VerificationController extends Controller
         $request->validate([
             'hasil' => 'required|in:Lolos,Revisi',
             'catatan' => 'nullable|string|max:2000|required_if:hasil,Revisi',
-            'pernyataan_tanggung_jawab' => 'required_if:hasil,Lolos|accepted',
+            // Pernyataan tanggung jawab HANYA wajib saat mengesahkan
+            // (hasil Lolos). Jangan pakai 'required_if:hasil,Lolos|
+            // accepted': rule 'accepted' itu implisit di Laravel,
+            // sehingga tetap berjalan (dan gagal) saat field tidak
+            // dikirim — padahal checkbox yang tidak dicentang memang
+            // tidak dikirim browser, jadi Revisi tanpa pernyataan
+            // ikut ditolak (bug Batch 3, tes b3 Revisi).
+            'pernyataan_tanggung_jawab' => $request->input('hasil') === 'Lolos'
+                ? 'required|accepted'
+                : 'nullable',
         ], [
             'catatan.required_if' => 'Alasan pengembalian wajib diisi bila proposal dikembalikan untuk revisi.',
-            'pernyataan_tanggung_jawab.required_if' => 'Pernyataan tanggung jawab wajib dicentang untuk mengesahkan proposal.',
+            'pernyataan_tanggung_jawab.required' => 'Pernyataan tanggung jawab wajib dicentang untuk mengesahkan proposal.',
             'pernyataan_tanggung_jawab.accepted' => 'Pernyataan tanggung jawab wajib dicentang untuk mengesahkan proposal.',
         ]);
 
