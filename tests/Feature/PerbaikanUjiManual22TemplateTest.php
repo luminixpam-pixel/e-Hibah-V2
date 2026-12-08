@@ -544,3 +544,23 @@ test('template proposal: tautan template form buat dan edit berjarak (flex colum
     $edit->assertOk();
     expect($edit->getContent())->toMatch('/\.proposal-template-links\s*\{\s*margin-top: 8px;\s*display: flex;\s*flex-direction: column;\s*gap: 8px;\s*\}/');
 });
+
+// Preview dokumen (8 Des 2026): tombol Preview di /admin/template memakai
+// alur modal pratinjau bersama (data-preview-url) — bukan lagi anchor
+// target=_blank ke route preview yang untuk DOCX hanya membuka tab
+// kosong. Untuk DOCX, data-previewable="0" sehingga handler menampilkan
+// pesan "Pratinjau tidak tersedia" di dalam modal yang sama.
+
+test('template admin: tombol preview memakai alur modal dan menandai docx tidak bisa di-preview', function () {
+    u22tplTemplate('proposal_penelitian', 'template-penelitian.docx');
+
+    $response = $this->actingAs(u22tpAdmin())->get(route('admin.template.index'));
+
+    $response->assertOk();
+    $content = $response->getContent();
+    expect($content)->toContain('data-preview-url');
+    expect($content)->toMatch('/data-previewable="0"/');
+    // Blok pesan modal pratinjau bersama dirender oleh layout.
+    expect($content)->toContain('ehibahPreviewUnavailable');
+    expect($content)->toContain('Pratinjau tidak tersedia untuk tipe file ini.');
+});

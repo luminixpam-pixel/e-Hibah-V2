@@ -2955,17 +2955,16 @@ document.addEventListener('DOMContentLoaded', function () {
                data-preview-title="..." data-download-url="..."
                data-previewable="1">
      data-previewable dihitung di Blade dari ekstensi file (pdf /
-     jpg / jpeg / png / gif / webp -> "1", sisanya "0"): file yang
-     tidak bisa di-preview (doc/docx/xlsx) TIDAK membuka modal —
-     route preview-nya hanya me-redirect ke download sehingga
-     modal akan tampil kosong dan flash-nya tidak terlihat;
-     sebagai gantinya handler menampilkan toast lalu membuka URL
-     download di tab baru. Pakai: ehibahPreview(url, judul,
-     downloadUrl). Route preview mengembalikan file inline bila
-     tipenya bisa ditampilkan (pdf/jpg/png); untuk tipe lain
-     (docx/xlsx) route preview mengarahkan ke route download,
-     jadi tombol Download di footer selalu tersedia sebagai
-     jalan keluar.
+     jpg / jpeg / png / gif / webp -> "1", sisanya "0"). File yang
+     tidak bisa di-preview (doc/docx/xlsx) membuka modal yang sama
+     dengan pesan "Pratinjau tidak tersedia" (8 Des 2026) — bukan
+     tab kosong dan bukan unduhan diam-diam; tombol Download di
+     footer modal menjadi jalan keluar. Pakai:
+     ehibahPreview(url, judul, downloadUrl) untuk berkas yang bisa
+     tampil, ehibahPreviewUnavailable(judul, downloadUrl) untuk
+     yang tidak. Route preview mengembalikan file inline bila
+     tipenya bisa ditampilkan (pdf/jpg/png); route preview template
+     untuk tipe lain mengembalikan halaman pesan yang sama.
      ============================================================ --}}
 <div class="modal fade" id="ehibahPreviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -2976,6 +2975,14 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <div class="modal-body pt-2">
                 <iframe id="ehibahPreviewFrame" style="width: 100%; height: 70vh; border: 0;"></iframe>
+                {{-- Pesan bila berkas tidak bisa di-preview browser
+                     (docx/xlsx, 8 Des 2026): tampil menggantikan iframe
+                     di dalam modal yang sama, bukan tab kosong. --}}
+                <div id="ehibahPreviewUnavailable" class="d-none text-center py-5">
+                    <i class="bi bi-file-earmark-x display-4 text-muted"></i>
+                    <p class="mt-3 mb-1 fw-bold">Pratinjau tidak tersedia untuk tipe file ini.</p>
+                    <p class="text-muted small mb-0">File ini tidak bisa ditampilkan di browser — silakan unduh untuk membukanya.</p>
+                </div>
             </div>
             <div class="modal-footer border-0 pt-0">
                 <a href="#" id="ehibahPreviewDownload" class="btn btn-primary" target="_blank">
@@ -2990,6 +2997,7 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
     var modalEl = document.getElementById('ehibahPreviewModal');
     var frameEl = document.getElementById('ehibahPreviewFrame');
+    var unavailableEl = document.getElementById('ehibahPreviewUnavailable');
     var titleEl = document.getElementById('ehibahPreviewTitle');
     var downloadEl = document.getElementById('ehibahPreviewDownload');
     // Sama seperti IIFE ehibahConfirm di atas (Temuan 1, uji manual
@@ -3008,7 +3016,27 @@ document.addEventListener('DOMContentLoaded', function () {
         // textContent (bukan innerHTML): judul berisi nama dari database.
         titleEl.textContent = title || 'Pratinjau Dokumen';
         downloadEl.href = downloadUrl || url;
+        if (unavailableEl) unavailableEl.classList.add('d-none');
+        frameEl.classList.remove('d-none');
         frameEl.src = url;
+        modal.show();
+    };
+
+    // Pratinjau tidak tersedia (8 Des 2026): berkas yang tidak bisa
+    // ditampilkan browser (docx/xlsx) menampilkan pesan ini DI DALAM
+    // modal yang sama — bukan tab kosong dan bukan unduhan diam-diam.
+    // Tombol Download di footer modal tetap menjadi jalan keluar.
+    window.ehibahPreviewUnavailable = function (title, downloadUrl) {
+        if (!modal) {
+            window.ehibahToast('Preview tidak tersedia untuk tipe file ini. File diunduh sebagai gantinya.', 'info');
+            window.location.href = downloadUrl;
+            return;
+        }
+        titleEl.textContent = title || 'Pratinjau Dokumen';
+        downloadEl.href = downloadUrl;
+        frameEl.src = '';
+        frameEl.classList.add('d-none');
+        if (unavailableEl) unavailableEl.classList.remove('d-none');
         modal.show();
     };
 
@@ -3039,9 +3067,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // onclick inline. Delegated agar tombol di dalam tabel/modal
     // yang dirender belakangan tetap tertangkap. Bila file tidak
     // bisa di-preview (data-previewable="0", mis. docx/xlsx):
-    // JANGAN buka modal — redirect preview hanya mengunduh file
-    // sementara modal tampil kosong dan flash-nya tidak terlihat.
-    // Sebagai gantinya beri tahu lewat toast lalu unduh di tab baru.
+    // JANGAN buka tab baru — tab itu hanya tampil kosong (route
+    // download mengembalikan attachment). Periksa dulu keberadaan
+    // berkas (HEAD, penjaga Bug #6b), lalu tampilkan pesan
+    // "Pratinjau tidak tersedia" di dalam modal yang sama;
+    // pengguna mengunduh lewat tombol Download di footer modal.
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-preview-url]');
         if (!btn) return;
@@ -3049,27 +3079,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var previewUrl = btn.getAttribute('data-preview-url');
         var downloadUrl = btn.getAttribute('data-download-url') || previewUrl;
         if (btn.getAttribute('data-previewable') === '0') {
-            // Bug #8: window.open() di dalam .then() (setelah HEAD async)
-            // sudah berada di luar gestur klik sehingga pemblokir popup
-            // menutup tab unduhan. Buka tab SECARA SINKRON di sini
-            // (masih dalam handler klik), lalu isi URL-nya setelah
-            // pemeriksaan HEAD selesai.
-            var dlWin = window.open('', '_blank');
             ehibahFileExists(downloadUrl).then(function (exists) {
                 if (!exists) {
-                    if (dlWin) dlWin.close();
                     window.ehibahToast('File tidak ditemukan di server.', 'danger');
                     return;
                 }
-                window.ehibahToast('Preview tidak tersedia untuk tipe file ini. File diunduh sebagai gantinya.', 'info');
-                if (dlWin) {
-                    dlWin.location.href = downloadUrl;
-                } else {
-                    // Pemblokir popup menutup tab kosong: navigasi langsung
-                    // ke URL unduhan (respons attachment tetap mengunduh
-                    // tanpa meninggalkan halaman).
-                    window.location.href = downloadUrl;
-                }
+                window.ehibahPreviewUnavailable(
+                    btn.getAttribute('data-preview-title'),
+                    downloadUrl
+                );
             });
             return;
         }
@@ -3086,9 +3104,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Kosongkan iframe saat modal ditutup supaya PDF berhenti dimuat.
+    // Kosongkan iframe saat modal ditutup supaya PDF berhenti dimuat,
+    // dan kembalikan tampilan modal ke mode iframe untuk bukaan
+    // berikutnya (pesan "tidak tersedia" disembunyikan lagi).
     modalEl.addEventListener('hidden.bs.modal', function () {
         frameEl.src = '';
+        frameEl.classList.remove('d-none');
+        if (unavailableEl) unavailableEl.classList.add('d-none');
     });
 })();
 </script>

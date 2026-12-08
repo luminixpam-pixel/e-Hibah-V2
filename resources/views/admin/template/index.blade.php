@@ -48,7 +48,18 @@
     <td>{{ $template->created_at->format('d M Y') }}</td>
     <td>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('template.preview', $template->id) }}" class="btn btn-sm btn-info" target="_blank">Preview</a>
+            {{-- Preview template (8 Des 2026): memakai alur modal pratinjau
+                 bersama di layouts/app (data-preview-url) seperti tombol
+                 preview di halaman laporan kemajuan — bukan lagi anchor
+                 target=_blank ke route preview. Untuk DOCX/DOC/XLSX
+                 (data-previewable="0") handler menampilkan pesan
+                 "Pratinjau tidak tersedia" di dalam modal, bukan tab
+                 kosong; untuk PDF/gambar modal menampilkan isi berkas. --}}
+            <button type="button" class="btn btn-sm btn-info"
+                    data-preview-url="{{ route('template.preview', $template->id) }}"
+                    data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                    data-preview-title="{{ $template->nama_template }}"
+                    data-download-url="{{ route('template.download', $template->id) }}">Preview</button>
             <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>
             <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
             @csrf

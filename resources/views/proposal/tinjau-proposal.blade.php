@@ -141,6 +141,15 @@
                      dan Dekan (fakultasnya sendiri) juga boleh — keduanya
                      pengesah dokumen ini (Bagian C). --}}
                 @if(in_array(auth()->user()->role, ['admin', 'lppm', 'kepala_lppm'], true) || (int) $proposal->user_id === (int) auth()->user()->id || (auth()->user()->role === 'dekan' && auth()->user()->fakultas_id && (int) $proposal->fakultas_prodi === (int) auth()->user()->fakultas_id))
+                    {{-- Preview dokumen gabungan (8 Des 2026): route yang sama
+                         sudah me-stream PDF inline (DomPDF stream), jadi
+                         tombol ini membuka penampil PDF di tab baru — sama
+                         seperti tautan Unduh di sebelahnya; bedanya hanya
+                         label yang eksplisit sebagai pratinjau. --}}
+                    <a href="{{ route('proposal.dokumenGabungan', $proposal->id) }}"
+                       class="btn btn-outline-success btn-sm" target="_blank">
+                        <i class="bi bi-eye"></i> Preview Dokumen Gabungan
+                    </a>
                     <a href="{{ route('proposal.dokumenGabungan', $proposal->id) }}"
                        class="btn btn-success btn-sm" target="_blank">
                         <i class="bi bi-file-earmark-pdf"></i> Unduh Dokumen Gabungan

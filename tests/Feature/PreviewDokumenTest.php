@@ -322,7 +322,7 @@ test('review pdf bisa di-preview inline oleh user login', function () {
 
 // --- 12: Template ---
 
-test('template pdf bisa di-preview inline, template docx mengarah ke download', function () {
+test('template pdf bisa di-preview inline, template docx menampilkan halaman pesan', function () {
     Storage::fake('public');
     pvSimpanPdf('templates/template.pdf');
     Storage::disk('public')->put('templates/template.docx', 'isi-docx-bukan-pdf');
@@ -341,9 +341,15 @@ test('template pdf bisa di-preview inline, template docx mengarah ke download', 
 
     pvAssertInlinePdf($this->actingAs($pengaju)->get(route('template.preview', $templatePdf)));
 
+    // DOCX tidak bisa dirender browser (8 Des 2026): route preview
+    // mengembalikan halaman pesan in-app dengan tautan unduh — bukan
+    // lagi redirect ke download yang membuat tab preview tampil kosong
+    // (pesan flash-nya tidak pernah terlihat). PDF tetap inline.
     $this->actingAs($pengaju)->get(route('template.preview', $templateDocx))
-        ->assertRedirect(route('template.download', $templateDocx))
-        ->assertSessionHas('success', 'Preview tidak tersedia untuk tipe file ini. File diunduh sebagai gantinya.');
+        ->assertOk()
+        ->assertSee('Pratinjau tidak tersedia')
+        ->assertSee('Unduh')
+        ->assertSee(route('template.download', $templateDocx), false);
 });
 
 // --- 13: Berkas fisik hilang ---

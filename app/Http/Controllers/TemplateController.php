@@ -148,7 +148,12 @@ class TemplateController extends Controller
     }
 
     /**
-     * Preview template (inline bila PDF/gambar, unduh bila bukan).
+     * Preview template: inline bila PDF/gambar; halaman pesan bila
+     * tipenya tidak bisa di-preview browser (DOCX/DOC/XLSX, 8 Des
+     * 2026) — sebelumnya previewStoredFile mengarahkan ke download
+     * sehingga tab preview yang dibuka hanya tampil kosong dan
+     * pesannya tidak pernah terlihat. Penentu memakai ekstensi,
+     * sama seperti data-previewable di Blade.
      */
     public function preview($id)
     {
@@ -156,6 +161,15 @@ class TemplateController extends Controller
 
         if (! $template->file_path || ! Storage::disk('public')->exists($template->file_path)) {
             return back()->with('error', 'File tidak ditemukan di server.');
+        }
+
+        $ekstensi = strtolower(pathinfo($template->file_path, PATHINFO_EXTENSION));
+
+        if (! in_array($ekstensi, ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            return response()->view('admin.template.preview-tidak-tersedia', [
+                'template' => $template,
+                'ekstensi' => $ekstensi,
+            ]);
         }
 
         return $this->previewStoredFile(

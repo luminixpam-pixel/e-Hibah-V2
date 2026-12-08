@@ -325,12 +325,14 @@ test('tombol dokumen gabungan hanya tampil untuk ketua, admin, dan lppm di halam
     $this->actingAs($pengaju)
         ->get(route('proposal.tinjau', $proposal->id))
         ->assertStatus(200)
-        ->assertSee('Unduh Dokumen Gabungan');
+        ->assertSee('Unduh Dokumen Gabungan')
+        ->assertSee('Preview Dokumen Gabungan');
 
     $this->actingAs($reviewer)
         ->get(route('proposal.tinjau', $proposal->id))
         ->assertStatus(200)
-        ->assertDontSee('Unduh Dokumen Gabungan');
+        ->assertDontSee('Unduh Dokumen Gabungan')
+        ->assertDontSee('Preview Dokumen Gabungan');
 });
 
 test('dokumen gabungan memakai logo resmi Universitas YARSI bila berkasnya ada', function () {
