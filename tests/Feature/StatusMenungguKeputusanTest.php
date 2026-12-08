@@ -97,7 +97,7 @@ test('smk: admin meranking proposal Review Selesai → Menunggu Keputusan, statu
     ]);
 
     $response->assertRedirect();
-    $response->assertSessionHas('success', 'Proposal telah diranking dan menunggu keputusan pendanaan dari Yayasan.');
+    $response->assertSessionHas('success', 'Proposal telah diranking dan menunggu keputusan Yayasan.');
     expect($proposal->fresh()->status)->toBe('Menunggu Keputusan')
         ->and($proposal->fresh()->status_pendanaan)->toBe('Proses')
         ->and($proposal->fresh()->catatan_revisi)->toBeNull();

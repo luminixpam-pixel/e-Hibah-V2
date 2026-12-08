@@ -3037,7 +3037,7 @@ class ProposalController extends Controller
         [$judulNotif, $pesanNotif, $tipeNotif] = match ($keputusan) {
             'Disetujui' => ['Proposal Disetujui', 'Selamat! Proposal "'.$proposal->judul.'" telah disetujui.', 'success'],
             'Ditolak' => ['Proposal Ditolak', 'Proposal "'.$proposal->judul.'" ditolak.', 'warning'],
-            'Menunggu Keputusan' => ['Proposal Menunggu Keputusan Yayasan', 'Proposal "'.$proposal->judul.'" telah selesai direview dan diranking; kini menunggu keputusan pendanaan dari Yayasan.', 'info'],
+            'Menunggu Keputusan' => ['Proposal Menunggu Keputusan Yayasan', 'Proposal "'.$proposal->judul.'" telah selesai direview dan diranking; kini menunggu keputusan Yayasan.', 'info'],
         };
         NotificationHelper::send((int) $proposal->user_id, $judulNotif, $pesanNotif, $tipeNotif, $proposal->id);
 
@@ -3046,7 +3046,7 @@ class ProposalController extends Controller
         }
 
         return redirect()->back()->with('success', $isRanking
-            ? 'Proposal telah diranking dan menunggu keputusan pendanaan dari Yayasan.'
+            ? 'Proposal telah diranking dan menunggu keputusan Yayasan.'
             : 'Rangkuman pendanaan berhasil disimpan!');
     }
 

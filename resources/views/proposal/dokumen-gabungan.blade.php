@@ -209,13 +209,13 @@
         $menungguYayasan = $proposal->status === 'Menunggu Keputusan';
     @endphp
     <table class="info">
-        <tr><td class="k">Status Keputusan Pendanaan</td><td>:
+        <tr><td class="k">Status Keputusan</td><td>:
             @if($sudahDiputuskan)
                 <strong>{{ $keputusan }}</strong>
             @elseif($keputusanLamaDirevisi)
                 <strong>Belum diputuskan</strong> — keputusan lama "Direvisi" (sebelum Batch 3) bukan keputusan akhir; keputusan akhir hanya Disetujui atau Ditolak.
             @elseif($menungguYayasan)
-                <strong>Menunggu Keputusan Yayasan</strong> — proposal telah diranking LPPM dan menunggu keputusan pendanaan dari Yayasan.
+                <strong>Menunggu Keputusan Yayasan</strong> — proposal telah diranking LPPM dan menunggu keputusan Yayasan.
             @else
                 <strong>Menunggu Keputusan / Belum diputuskan</strong>
             @endif
@@ -253,6 +253,6 @@
         </tr>
     </table>
 
-    <p class="kecil" style="margin-top: 30px;">Dokumen ini digenerate otomatis dari sistem E-Hibah Universitas YARSI pada {{ now()->format('d M Y H:i') }} WIB. Bagian A memuat data sistem, Bagian B menandai berkas substansi yang diunggah pengusul, dan Bagian C memuat status keputusan pendanaan per data sistem.</p>
+    <p class="kecil" style="margin-top: 30px;">Dokumen ini digenerate otomatis dari sistem E-Hibah Universitas YARSI pada {{ now()->format('d M Y H:i') }} WIB. Bagian A memuat data sistem, Bagian B menandai berkas substansi yang diunggah pengusul, dan Bagian C memuat status keputusan per data sistem.</p>
 </div>
 @endsection

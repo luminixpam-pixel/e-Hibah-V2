@@ -256,6 +256,26 @@ test('dokumen gabungan proposal belum diputuskan menampilkan status menunggu', f
         ->not->toContain('Tanggal Keputusan');
 });
 
+// Butir 16 uji manual ulang 8 Des 2026: frasa 'keputusan pendanaan'
+// diganti wording rangkuman/ranking (keputusan Batch 1) — Bagian C
+// memakai 'Status Keputusan' + 'menunggu keputusan Yayasan'.
+test('dokumen gabungan Bagian C tidak lagi memakai frasa keputusan pendanaan', function () {
+    $pengaju = dgUser('pengaju');
+    $proposal = dgProposal($pengaju, dgSkema(), [
+        'status' => 'Menunggu Keputusan',
+        'status_pendanaan' => 'Proses',
+    ]);
+    dgRabItem($proposal);
+
+    $html = dgRender($proposal);
+
+    expect($html)
+        ->toContain('Status Keputusan')
+        ->toContain('Menunggu Keputusan Yayasan')
+        ->toContain('menunggu keputusan Yayasan')
+        ->not->toContain('keputusan pendanaan');
+});
+
 test('dokumen gabungan PkM memuat mitra dan SDG', function () {
     $pengaju = dgUser('pengaju');
     $skemaPkm = dgSkema([
