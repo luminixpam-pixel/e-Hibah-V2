@@ -352,7 +352,8 @@ test('pu4b: halaman daftar-review menyembunyikan nama co-reviewer dari reviewer'
     $response = $this->actingAs($reviewer1)->get(route('monitoring.daftarReview'));
 
     $response->assertOk();
-    $response->assertDontSee('Reviewer Proposal');
+    // Nama akun yang sedang login ('Reviewer Proposal') tampil di navbar
+    // layout, jadi yang diasersi hanya nama co-reviewer di bawah ini.
     $response->assertDontSee('Reviewer Proposal 2');
     $response->assertSee('<div>Reviewer</div>', false);
 
@@ -381,7 +382,8 @@ test('pu4b: halaman proposal-sedang-direview menyembunyikan nama co-reviewer dar
     $response = $this->actingAs($reviewer1)->get(route('monitoring.proposalSedangDireview'));
 
     $response->assertOk();
-    $response->assertDontSee('Reviewer Proposal');
+    // Nama akun yang sedang login ('Reviewer Proposal') tampil di navbar
+    // layout, jadi yang diasersi hanya nama co-reviewer di bawah ini.
     $response->assertDontSee('Reviewer Proposal 2');
 
     // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
@@ -391,3 +393,4 @@ test('pu4b: halaman proposal-sedang-direview menyembunyikan nama co-reviewer dar
     $response->assertSee('Reviewer Proposal');
     $response->assertSee('Reviewer Proposal 2');
 });
+
