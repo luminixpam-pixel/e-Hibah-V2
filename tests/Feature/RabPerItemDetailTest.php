@@ -52,7 +52,7 @@ function rpdFakultas(): Fakultas
 
 /**
  * RAB penelitian yang tepat di batas (total Rp10jt) bila dihitung
- * dari volume x harga satuan: Honorarium 10%, ATK 55%,
+ * dari volume x harga satuan: Honorarium 20%, ATK 55%,
  * Perjalanan Dinas 15%, Publikasi 10%. Kolom `jumlah` sengaja
  * diisi 1 (salah) di tiap baris — bukti server menghitung ulang
  * jumlah dari volume x harga satuan, bukan memakai input jumlah.
@@ -60,7 +60,7 @@ function rpdFakultas(): Fakultas
 function rpdRabTerhitungPatuh(): array
 {
     return [
-        ['nama_komponen' => 'Honorarium', 'satuan' => 'paket', 'volume' => 10, 'harga_satuan' => 100000, 'jumlah' => 1, 'keterangan' => ''],
+        ['nama_komponen' => 'Honorarium', 'satuan' => 'paket', 'volume' => 20, 'harga_satuan' => 100000, 'jumlah' => 1, 'keterangan' => ''],
         ['nama_komponen' => 'ATK', 'satuan' => 'paket', 'volume' => 11, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
         ['nama_komponen' => 'Perjalanan Dinas', 'satuan' => 'kegiatan', 'volume' => 3, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
         ['nama_komponen' => 'Publikasi', 'satuan' => 'artikel', 'volume' => 2, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
@@ -89,7 +89,6 @@ test('rab per item: submit menghitung jumlah dari volume x harga satuan', functi
     $skema = rpdSkema();
 
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), rpdPayloadSubmit($skema));
-    $response->dumpSession(); // SEMENTARA (diagnostik 8 Des 2026): ungkap alasan penolakan submit; hapus setelah penyebab ketemu.
 
     $response->assertSessionHas('success');
     $proposal = Proposal::firstOrFail();
@@ -98,9 +97,9 @@ test('rab per item: submit menghitung jumlah dari volume x harga satuan', functi
 
     $honorarium = RabItem::where('proposal_id', $proposal->id)->where('nama_komponen', 'Honorarium')->firstOrFail();
     expect($honorarium->satuan)->toBe('paket')
-        ->and((float) $honorarium->volume)->toBe(10.0)
+        ->and((float) $honorarium->volume)->toBe(20.0)
         ->and((float) $honorarium->harga_satuan)->toBe(100000.0)
-        ->and((float) $honorarium->jumlah)->toBe(1000000.0);
+        ->and((float) $honorarium->jumlah)->toBe(2000000.0);
 
     $atk = RabItem::where('proposal_id', $proposal->id)->where('nama_komponen', 'ATK')->firstOrFail();
     expect((float) $atk->jumlah)->toBe(5500000.0);
