@@ -354,3 +354,37 @@ test('dokumen gabungan memakai logo resmi Universitas YARSI bila berkasnya ada',
 });
 
 
+
+test('dokumen gabungan Bagian B menampilkan Belum ada berkas diunggah bila belum ada berkas', function () {
+    $pengaju = dgUser('pengaju');
+    $proposal = dgProposal($pengaju, dgSkema(), ['file_path' => null]);
+    dgRabItem($proposal);
+
+    $html = dgRender($proposal);
+
+    expect($html)
+        ->toContain('Belum ada berkas diunggah')
+        ->not->toContain('Unduh Berkas Substansi');
+});
+
+test('dokumen gabungan memulai Bagian B dan C di halaman baru lewat judul bagian, bukan div kosong', function () {
+    // FAIL 23 (uji manual ulang 8 Des 2026): dokumen gabungan
+    // EH-2026-0015 menampilkan halaman Bagian B yang kosong. Isi
+    // Bagian B tidak bersyarat (selalu di-render) dan sumber nama
+    // berkasnya sama dengan route download ($proposal->file_path),
+    // jadi halaman kosong itu berasal dari pagination DomPDF: div
+    // kosong dengan page-break-before: always memicu halaman kosong
+    // bila konten sebelumnya berakhir tepat di batas halaman.
+    // Karena itu page-break ditempel pada judul bagian (h4), bukan
+    // pada div kosong.
+    $pengaju = dgUser('pengaju');
+    $proposal = dgProposal($pengaju, dgSkema());
+    dgRabItem($proposal);
+
+    $html = dgRender($proposal);
+
+    expect($html)
+        ->not->toContain('<div class="halaman-baru"></div>')
+        ->toContain('<h4 class="halaman-baru">Bagian B')
+        ->toContain('<h4 class="halaman-baru">Bagian C');
+});

@@ -168,3 +168,38 @@ test('monev: penilaian dengan rekomendasi minimal 20 karakter lolos', function (
     expect(MonevPenilaian::where('proposal_id', $proposal->id)->first()->rekomendasi)
         ->toBe('Lanjutkan pelaksanaan kegiatan.');
 });
+
+// --- Pesan validasi kustom di browser (FAIL 24, uji manual ulang 8 Des 2026) ---
+// minlength native tanpa setCustomValidity menampilkan bubble
+// browser berbahasa Inggris; pesan Indonesia dari server hanya
+// muncul bila submit lolos validasi native (tidak pernah terjadi
+// untuk teks di bawah 20 karakter). Tes ini memastikan atribut
+// pesan kustom ada di form; perilaku bubble-nya tetap butuh cek
+// ulang browser oleh user.
+
+test('monev: form temuan menampilkan pesan validasi kustom berbahasa Indonesia', function () {
+    $lppm = m20BuatUser('lppm');
+    $pengaju = m20BuatUser('pengaju');
+    $proposal = m20BuatProposalDisetujui($pengaju);
+
+    $response = $this->actingAs($lppm)->get(route('monev.show', $proposal));
+
+    $response->assertStatus(200);
+    // assertSee meng-escape ' menjadi &#039;, jadi pakai flag false
+    // (pelajaran commit 3bece4a).
+    $response->assertSee("setCustomValidity(this.validity.valueMissing ? 'Uraian temuan wajib diisi.' : 'Uraian temuan minimal 20 karakter.')", false);
+    $response->assertSee("setCustomValidity(this.validity.valueMissing ? 'Rekomendasi wajib diisi.' : 'Rekomendasi minimal 20 karakter.')", false);
+    $response->assertSee("this.setCustomValidity('')", false);
+});
+
+test('monev: form penilaian menampilkan pesan validasi kustom berbahasa Indonesia', function () {
+    $lppm = m20BuatUser('lppm');
+    $pengaju = m20BuatUser('pengaju');
+    $proposal = m20BuatProposalDisetujui($pengaju, ['skema_id' => m20SkemaPkm()->id]);
+
+    $response = $this->actingAs($lppm)->get(route('monev-penilaian.show', $proposal));
+
+    $response->assertStatus(200);
+    $response->assertSee("setCustomValidity(this.validity.valueMissing ? 'Rekomendasi wajib diisi.' : 'Rekomendasi minimal 20 karakter.')", false);
+    $response->assertSee("this.setCustomValidity('')", false);
+});

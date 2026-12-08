@@ -132,7 +132,7 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-muted">Uraian Temuan</label>
-                        <textarea name="uraian_temuan" class="form-control @error('uraian_temuan') is-invalid @enderror" rows="3" placeholder="Jelaskan temuan monitoring &amp; evaluasi..." required minlength="20" style="border-radius: 10px;">{{ old('uraian_temuan') }}</textarea>
+                        <textarea name="uraian_temuan" class="form-control @error('uraian_temuan') is-invalid @enderror" rows="3" placeholder="Jelaskan temuan monitoring &amp; evaluasi..." required minlength="20" oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Uraian temuan wajib diisi.' : 'Uraian temuan minimal 20 karakter.')" oninput="this.setCustomValidity('')" style="border-radius: 10px;">{{ old('uraian_temuan') }}</textarea>
                         <small class="text-muted">Wajib diisi, minimal 20 karakter.</small>
                         @error('uraian_temuan')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -140,7 +140,7 @@
                     </div>
                     <div class="mb-4">
                         <label class="form-label fw-bold small text-muted">Rekomendasi / Rencana Tindak Lanjut (RTL)</label>
-                        <textarea name="rekomendasi" class="form-control @error('rekomendasi') is-invalid @enderror" rows="3" placeholder="Tuliskan rekomendasi perbaikan yang harus dilakukan pengaju..." required minlength="20" style="border-radius: 10px;">{{ old('rekomendasi') }}</textarea>
+                        <textarea name="rekomendasi" class="form-control @error('rekomendasi') is-invalid @enderror" rows="3" placeholder="Tuliskan rekomendasi perbaikan yang harus dilakukan pengaju..." required minlength="20" oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Rekomendasi wajib diisi.' : 'Rekomendasi minimal 20 karakter.')" oninput="this.setCustomValidity('')" style="border-radius: 10px;">{{ old('rekomendasi') }}</textarea>
                         <small class="text-muted">Wajib diisi, minimal 20 karakter.</small>
                         @error('rekomendasi')
                             <div class="invalid-feedback">{{ $message }}</div>

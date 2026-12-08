@@ -22,6 +22,12 @@
     .subtotal td { background-color: #f9f9f9; font-weight: bold; }
     .grand td { background-color: #e8e8e8; font-weight: bold; }
     .catatan { border: 1px solid #333; background-color: #fff8e1; padding: 10px; margin-top: 10px; font-size: 11px; }
+    /* Page-break ditempel pada judul bagian (h4), BUKAN pada div
+       kosong: div kosong dengan page-break-before adalah pemicu
+       halaman kosong di DomPDF bila konten sebelumnya berakhir
+       tepat di batas halaman (teramati pada dokumen gabungan
+       EH-2026-0015: halaman Bagian B kosong padahal isinya
+       selalu di-render dan nama berkasnya ada di sistem). */
     .halaman-baru { page-break-before: always; }
     .ttd { width: 100%; border-collapse: collapse; margin-top: 30px; }
     .ttd td { width: 50%; text-align: center; vertical-align: top; padding: 4px; }
@@ -171,8 +177,7 @@
     {{-- ============================================================
          BAGIAN B — ISIAN SUBSTANSI (PENANDA, BUKAN ISI PDF)
          ============================================================ --}}
-    <div class="halaman-baru"></div>
-    <h4>Bagian B — Isian Substansi Proposal</h4>
+    <h4 class="halaman-baru">Bagian B — Isian Substansi Proposal</h4>
     <div class="catatan">
         <strong>Catatan:</strong> isi substansi proposal (latar belakang, tujuan,
         metode, dan seterusnya) berada di dalam berkas yang diunggah pengusul
@@ -192,8 +197,7 @@
     {{-- ============================================================
          BAGIAN C — PERSETUJUAN
          ============================================================ --}}
-    <div class="halaman-baru"></div>
-    <h4>Bagian C — Persetujuan</h4>
+    <h4 class="halaman-baru">Bagian C — Persetujuan</h4>
     @php
         $keputusan = $proposal->status_pendanaan;
         // Batch 3: keputusan akhir hanya Disetujui / Ditolak.
