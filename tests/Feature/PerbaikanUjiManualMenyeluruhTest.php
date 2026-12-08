@@ -165,7 +165,7 @@ test('pum: tinjau menampilkan catatan bila item RAB tanpa rincian satuan/volume/
     $this->actingAs(pumUser('admin'))
         ->get(route('proposal.tinjau', $proposal->id))
         ->assertOk()
-        ->assertSee("Item tanpa rincian satuan / volume / harga satuan menampilkan '-' pada kolom tersebut dan memakai jumlah tersimpan sebagai totalnya.");
+        ->assertSee("Item tanpa rincian satuan / volume / harga satuan menampilkan '-' pada kolom tersebut dan memakai jumlah tersimpan sebagai totalnya.", false);
 });
 
 test('pum: tinjau menampilkan catatan bila rincian per item belum tersimpan sama sekali', function () {
@@ -186,6 +186,6 @@ test('pum: tinjau tidak menampilkan catatan rincian bila semua item RAB punya ri
     $this->actingAs(pumUser('admin'))
         ->get(route('proposal.tinjau', $proposal->id))
         ->assertOk()
-        ->assertDontSee("Item tanpa rincian satuan / volume / harga satuan menampilkan '-' pada kolom tersebut dan memakai jumlah tersimpan sebagai totalnya.")
+        ->assertDontSee("Item tanpa rincian satuan / volume / harga satuan menampilkan '-' pada kolom tersebut dan memakai jumlah tersimpan sebagai totalnya.", false)
         ->assertDontSee('Rincian per item belum tersimpan di sistem.');
 });
