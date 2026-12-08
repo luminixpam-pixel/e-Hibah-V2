@@ -1780,9 +1780,14 @@ updateRabButtons();
     cursor: not-allowed;
 }
 
-/* Tautan template proposal (8 Des 2026): di bawah kotak unggah. */
+/* Tautan template proposal (8 Des 2026): di bawah kotak unggah.
+   Kolom flex gap-2 (rapikan tampilan 8 Des 2026): tanpa jarak,
+   kedua tautan menempel saat keduanya tampil. */
 .proposal-template-links {
     margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .proposal-template-links a {

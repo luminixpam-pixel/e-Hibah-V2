@@ -85,7 +85,9 @@
 </table>
 <p class="form-text">Rumus total: round( Σ (skor ÷ skor maks × bobot × skala ÷ 100) ) atas kriteria aktif saja.</p>
 
-<button class="btn btn-success">Simpan Perubahan</button>
-<a href="{{ route('admin.rubrik.index') }}" class="btn btn-secondary">Batal</a>
+<div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-success">Simpan Perubahan</button>
+    <a href="{{ route('admin.rubrik.index') }}" class="btn btn-secondary">Batal</a>
+</div>
 </form>
 @endsection

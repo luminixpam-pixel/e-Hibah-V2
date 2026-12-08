@@ -223,65 +223,74 @@
                     }
                     $tampilKemajuanBelumTersedia = ! ($tampilKemajuanPenelitian || $tampilKemajuanPkm || $tampilKemajuanUmum);
                 @endphp
+                {{-- Tombol Unduh + Preview di tiap blok template dibungkus
+                     flex gap-2 (rapikan tampilan 8 Des 2026): tanpa jarak,
+                     keduanya menempel saat membungkus di layar sempit. --}}
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     @if($adaTemplateKemajuanPenelitian)
                         <span id="tautanTemplateKemajuanPenelitian"{!! $tampilKemajuanPenelitian ? '' : ' class="d-none"' !!}>
-                            <a href="{{ route('template.download', $templateKemajuanPenelitian->id) }}"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            download="{{ $templateKemajuanPenelitian->nama_template }}">
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <a href="{{ route('template.download', $templateKemajuanPenelitian->id) }}"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                download="{{ $templateKemajuanPenelitian->nama_template }}">
                                 <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
                                 Template Laporan Kemajuan Penelitian
-                            </a>
-                            <button type="button"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            data-preview-url="{{ route('template.preview', $templateKemajuanPenelitian->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPenelitian->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
-                            data-preview-title="{{ $templateKemajuanPenelitian->nama_template }}"
-                            data-download-url="{{ route('template.download', $templateKemajuanPenelitian->id) }}">
+                                </a>
+                                <button type="button"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanPenelitian->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPenelitian->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-title="{{ $templateKemajuanPenelitian->nama_template }}"
+                                data-download-url="{{ route('template.download', $templateKemajuanPenelitian->id) }}">
                                 <i class="bi bi-eye me-1"></i>
                                 Preview Template
-                            </button>
+                                </button>
+                            </div>
                         </span>
                     @endif
                     @if($adaTemplateKemajuanPkm)
                         <span id="tautanTemplateKemajuanPkm"{!! $tampilKemajuanPkm ? '' : ' class="d-none"' !!}>
-                            <a href="{{ route('template.download', $templateKemajuanPkm->id) }}"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            download="{{ $templateKemajuanPkm->nama_template }}">
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <a href="{{ route('template.download', $templateKemajuanPkm->id) }}"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                download="{{ $templateKemajuanPkm->nama_template }}">
                                 <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
                                 Template Laporan Kemajuan PkM
-                            </a>
-                            <button type="button"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            data-preview-url="{{ route('template.preview', $templateKemajuanPkm->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPkm->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
-                            data-preview-title="{{ $templateKemajuanPkm->nama_template }}"
-                            data-download-url="{{ route('template.download', $templateKemajuanPkm->id) }}">
+                                </a>
+                                <button type="button"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanPkm->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPkm->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-title="{{ $templateKemajuanPkm->nama_template }}"
+                                data-download-url="{{ route('template.download', $templateKemajuanPkm->id) }}">
                                 <i class="bi bi-eye me-1"></i>
                                 Preview Template
-                            </button>
+                                </button>
+                            </div>
                         </span>
                     @endif
                     @if($adaTemplateKemajuanUmum)
                         <span id="tautanTemplateKemajuanUmum"{!! $tampilKemajuanUmum ? '' : ' class="d-none"' !!}>
-                            <a href="{{ route('template.download', $templateKemajuanUmum->id) }}"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            download="{{ $templateKemajuanUmum->nama_template }}">
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <a href="{{ route('template.download', $templateKemajuanUmum->id) }}"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                download="{{ $templateKemajuanUmum->nama_template }}">
                                 <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
                                 Template Laporan Kemajuan
-                            </a>
-                            <button type="button"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            data-preview-url="{{ route('template.preview', $templateKemajuanUmum->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanUmum->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
-                            data-preview-title="{{ $templateKemajuanUmum->nama_template }}"
-                            data-download-url="{{ route('template.download', $templateKemajuanUmum->id) }}">
+                                </a>
+                                <button type="button"
+                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                style="border-radius: 8px;"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanUmum->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanUmum->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-title="{{ $templateKemajuanUmum->nama_template }}"
+                                data-download-url="{{ route('template.download', $templateKemajuanUmum->id) }}">
                                 <i class="bi bi-eye me-1"></i>
                                 Preview Template
-                            </button>
+                                </button>
+                            </div>
                         </span>
                     @endif
                     <span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic{{ $tampilKemajuanBelumTersedia ? '' : ' d-none' }}">

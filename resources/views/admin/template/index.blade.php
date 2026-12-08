@@ -47,13 +47,15 @@
     <td>{{ $template->nama_template }}</td>
     <td>{{ $template->created_at->format('d M Y') }}</td>
     <td>
-        <a href="{{ route('template.preview', $template->id) }}" class="btn btn-sm btn-info" target="_blank">Preview</a>
-        <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>
-        <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('template.preview', $template->id) }}" class="btn btn-sm btn-info" target="_blank">Preview</a>
+            <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>
+            <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-        </form>
+            </form>
+        </div>
     </td>
 </tr>
 @empty

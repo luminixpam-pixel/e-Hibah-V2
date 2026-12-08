@@ -106,8 +106,10 @@
 <p class="form-text mt-2">Rumus total: round( Σ (skor ÷ skor maks × bobot × skala ÷ 100) ) atas kriteria aktif saja.</p>
 
 <div class="mt-3">
-    <button class="btn btn-success">Simpan Rubrik</button>
-    <a href="{{ route('admin.rubrik.index') }}" class="btn btn-secondary">Batal</a>
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-success">Simpan Rubrik</button>
+        <a href="{{ route('admin.rubrik.index') }}" class="btn btn-secondary">Batal</a>
+    </div>
 </div>
 </form>
 

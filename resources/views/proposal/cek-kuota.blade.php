@@ -73,7 +73,9 @@
         Proposal yang dibuat sebelum sistem skema diberlakukan (tanpa skema) tidak masuk hitungan per skema di atas.
     </p>
 
-    <a href="{{ route('proposal.create') }}" class="btn btn-success">Ajukan proposal baru</a>
-    <a href="{{ route('proposal.index') }}" class="btn btn-outline-primary">Lihat Daftar Proposal</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('proposal.create') }}" class="btn btn-success">Ajukan proposal baru</a>
+        <a href="{{ route('proposal.index') }}" class="btn btn-outline-primary">Lihat Daftar Proposal</a>
+    </div>
 </div>
 @endsection

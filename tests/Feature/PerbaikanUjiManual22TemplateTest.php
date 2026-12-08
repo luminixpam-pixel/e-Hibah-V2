@@ -339,7 +339,10 @@ test('template admin: unggah template laporan kemajuan penelitian berhasil dan t
     $this->actingAs(u22tpAdmin())->get(route('admin.template.index'))
         ->assertOk()
         ->assertSee('template-kemajuan-penelitian.docx')
-        ->assertSee('Laporan Kemajuan Penelitian');
+        ->assertSee('Laporan Kemajuan Penelitian')
+        // Rapikan tampilan (8 Des 2026): aksi Preview/Unduh/Hapus di
+        // kolom Aksi dibungkus flex gap-2 supaya tidak menempel.
+        ->assertSee('<div class="d-flex flex-wrap gap-2">', false);
 });
 
 test('template admin: unggah template laporan kemajuan pkm berhasil dan tampil di daftar', function () {
@@ -497,4 +500,47 @@ test('template kemajuan: tanpa template sama sekali tampil pesan belum tersedia'
     $response->assertDontSee('<span id="tautanTemplateKemajuanUmum"', false);
     $response->assertDontSee('Template Laporan Kemajuan Penelitian');
     $response->assertDontSee('Template Laporan Kemajuan PkM');
+});
+
+// Rapikan tampilan (8 Des 2026): tombol Unduh + Preview di tiap blok
+// template laporan kemajuan dibungkus flex gap-2 — sebelumnya keduanya
+// menempel saat membungkus di layar sempit (screenshot /laporan-kemajuan).
+
+test('template kemajuan: tombol unduh dan preview dibungkus flex gap-2', function () {
+    $user = u22tplPengaju();
+    $skemaPenelitian = u22tplSkemaPenelitian();
+    $skemaPkm = u22tplSkemaPkm();
+    u22tkDisetujui($user, $skemaPenelitian, 'Proposal penelitian disetujui');
+    u22tkDisetujui($user, $skemaPkm, 'Proposal pkm disetujui');
+    u22tplTemplate('laporan_kemajuan_penelitian', 'template-kemajuan-penelitian.docx');
+    u22tplTemplate('laporan_kemajuan_pkm', 'template-kemajuan-pkm.docx');
+
+    $response = $this->actingAs($user)->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $content = $response->getContent();
+    // Tiap blok template membuka dengan pembungkus flex gap-2 tepat
+    // setelah span — bukan dua tombol yang bersebelahan tanpa jarak.
+    expect($content)->toMatch('/<span id="tautanTemplateKemajuanPenelitian">\s*<div class="d-flex flex-wrap gap-2 align-items-center">/');
+    expect($content)->toMatch('/<span id="tautanTemplateKemajuanPkm">\s*<div class="d-flex flex-wrap gap-2 align-items-center">/');
+});
+
+// Rapikan tampilan (8 Des 2026): dua tautan template proposal di form
+// buat/edit ditumpuk tanpa jarak — jadikan kolom flex dengan gap 8px.
+
+test('template proposal: tautan template form buat dan edit berjarak (flex column gap)', function () {
+    u22tplPeriodeAktif();
+    $user = u22tplPengaju();
+    $skema = u22tplSkemaPenelitian();
+    $draft = u22tplDraft($user, $skema);
+    u22tplTemplate('proposal_penelitian', 'template-penelitian.docx');
+    u22tplTemplate('proposal_pkm', 'template-pkm.docx');
+
+    $create = $this->actingAs($user)->get(route('proposal.create'));
+    $create->assertOk();
+    expect($create->getContent())->toMatch('/\.proposal-template-links\s*\{\s*margin-top: 12px;\s*display: flex;\s*flex-direction: column;\s*gap: 8px;\s*\}/');
+
+    $edit = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
+    $edit->assertOk();
+    expect($edit->getContent())->toMatch('/\.proposal-template-links\s*\{\s*margin-top: 8px;\s*display: flex;\s*flex-direction: column;\s*gap: 8px;\s*\}/');
 });

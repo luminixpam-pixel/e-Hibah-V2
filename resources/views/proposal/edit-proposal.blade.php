@@ -498,9 +498,14 @@
     /* Tautan template proposal + Jumlah RAB otomatis (8 Des 2026):
        Jumlah hanya diisi JS dari volume x harga satuan — readonly
        supaya tidak bisa diketik manual, abu-abu supaya jelas bukan
-       isian. readonly tetap ikut ter-submit, tidak seperti disabled. */
+       isian. readonly tetap ikut ter-submit, tidak seperti disabled.
+       Tautan template: kolom flex gap-2 (rapikan tampilan 8 Des 2026)
+       supaya kedua tautan tidak menempel saat keduanya tampil. */
     .proposal-template-links {
         margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
     }
     .proposal-template-links a {
         color: #2e7d32;

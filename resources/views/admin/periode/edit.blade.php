@@ -45,7 +45,9 @@
     @enderror
 </div>
 
-<button class="btn btn-success">Simpan Perubahan</button>
-<a href="{{ route('admin.periode.index') }}" class="btn btn-secondary">Batal</a>
+<div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-success">Simpan Perubahan</button>
+    <a href="{{ route('admin.periode.index') }}" class="btn btn-secondary">Batal</a>
+</div>
 </form>
 @endsection
