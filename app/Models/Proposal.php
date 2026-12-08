@@ -143,6 +143,49 @@ class Proposal extends Model
     }
 
     /**
+     * Satuan RAB yang diizinkan (dropdown form buat/edit proposal —
+     * perubahan 8 Des 2026 atas permintaan user; isian teks bebas
+     * diganti opsi agar konsisten). Nilai yang tersimpan adalah
+     * satuannya persis (huruf kecil semua). Validasi `in:` memakai
+     * daftarSatuanRab() persis, jangan diubah ejaannya.
+     *
+     * @var array<int, string>
+     */
+    public const SATUAN_RAB = [
+        'paket',
+        'buah',
+        'unit',
+        'orang',
+        'kali',
+        'kegiatan',
+        'bulan',
+        'hari',
+        'jam',
+        'eksemplar',
+        'dokumen',
+        'pertemuan',
+        'sesi',
+        'set',
+        'lot',
+        'meter',
+        'kilogram',
+        'liter',
+        'box',
+        'tahun',
+    ];
+
+    /**
+     * Daftar satuan RAB (untuk validasi `in:` di ProposalController
+     * dan opsi dropdown di form buat/edit proposal).
+     *
+     * @return array<int, string>
+     */
+    public static function daftarSatuanRab(): array
+    {
+        return self::SATUAN_RAB;
+    }
+
+    /**
      * Casting data agar otomatis dikonversi saat diakses
      */
     protected $casts = [

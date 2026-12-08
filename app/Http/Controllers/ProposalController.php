@@ -234,6 +234,7 @@ class ProposalController extends Controller
             'rab.*.jumlah.min' => 'Jumlah RAB tidak boleh kurang dari 0.',
             'rab.*.satuan.string' => 'Satuan RAB harus berupa teks.',
             'rab.*.satuan.max' => 'Satuan RAB maksimal 50 karakter.',
+            'rab.*.satuan.in' => 'Satuan RAB harus dipilih dari daftar yang tersedia.',
             'rab.*.volume.numeric' => 'Volume RAB harus berupa angka.',
             'rab.*.volume.min' => 'Volume RAB tidak boleh kurang dari 0.',
             'rab.*.harga_satuan.numeric' => 'Harga satuan RAB harus berupa angka.',
@@ -1375,7 +1376,10 @@ class ProposalController extends Controller
                     // Batch 2 C1: volume & harga satuan hanya
                     // divalidasi saat submit (draft dibebaskan,
                     // selaras dengan cek plafon/batas per bucket).
-                    'rab.*.satuan' => 'nullable|string|max:50',
+                    // Satuan RAB wajib salah satu dari 20 opsi dropdown
+                    // (perubahan 8 Des 2026) — juga hanya saat submit;
+                    // draft lama bertulisan bebas tetap bisa disimpan.
+                    'rab.*.satuan' => ['nullable', 'string', Rule::in(Proposal::daftarSatuanRab())],
                     'rab.*.volume' => 'nullable|numeric|min:0',
                     'rab.*.harga_satuan' => 'nullable|numeric|min:0',
                     'rab.*.keterangan' => 'nullable|string|max:500',
@@ -1713,8 +1717,13 @@ class ProposalController extends Controller
                 'rab.*.jumlah' => 'nullable|numeric|min:0',
                 // Batch 2 C1: volume & harga satuan hanya divalidasi
                 // saat kirim ($kirim); simpan draft dibebaskan,
-                // selaras dengan cek plafon/batas per bucket.
-                'rab.*.satuan' => 'nullable|string|max:50',
+                // selaras dengan cek plafon/batas per bucket. Satuan
+                // RAB mengikuti pola yang sama: wajib salah satu dari
+                // 20 opsi dropdown (perubahan 8 Des 2026) hanya saat
+                // kirim; draft lama bertulisan bebas tetap bisa disimpan.
+                'rab.*.satuan' => $kirim
+                    ? ['nullable', 'string', Rule::in(Proposal::daftarSatuanRab())]
+                    : 'nullable|string|max:50',
                 'rab.*.volume' => $kirim ? 'nullable|numeric|min:0' : 'nullable',
                 'rab.*.harga_satuan' => $kirim ? 'nullable|numeric|min:0' : 'nullable',
                 'rab.*.keterangan' => 'nullable|string|max:500',

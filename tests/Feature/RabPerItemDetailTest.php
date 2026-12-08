@@ -63,7 +63,7 @@ function rpdRabTerhitungPatuh(): array
         ['nama_komponen' => 'Honorarium', 'satuan' => 'paket', 'volume' => 20, 'harga_satuan' => 100000, 'jumlah' => 1, 'keterangan' => ''],
         ['nama_komponen' => 'ATK', 'satuan' => 'paket', 'volume' => 11, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
         ['nama_komponen' => 'Perjalanan Dinas', 'satuan' => 'kegiatan', 'volume' => 3, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
-        ['nama_komponen' => 'Publikasi', 'satuan' => 'artikel', 'volume' => 2, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
+        ['nama_komponen' => 'Publikasi', 'satuan' => 'dokumen', 'volume' => 2, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
     ];
 }
 
@@ -183,7 +183,7 @@ test('rab per item: submit ditolak bila Honorarium terhitung melebihi 20% total 
             ['nama_komponen' => 'Honorarium', 'satuan' => 'paket', 'volume' => 10, 'harga_satuan' => 300000, 'jumlah' => 2000000, 'keterangan' => ''],
             ['nama_komponen' => 'ATK', 'satuan' => 'paket', 'volume' => 11, 'harga_satuan' => 500000, 'jumlah' => 5500000, 'keterangan' => ''],
             ['nama_komponen' => 'Perjalanan Dinas', 'satuan' => 'kegiatan', 'volume' => 2, 'harga_satuan' => 500000, 'jumlah' => 1500000, 'keterangan' => ''],
-            ['nama_komponen' => 'Publikasi', 'satuan' => 'artikel', 'volume' => 1, 'harga_satuan' => 500000, 'jumlah' => 1000000, 'keterangan' => ''],
+            ['nama_komponen' => 'Publikasi', 'satuan' => 'dokumen', 'volume' => 1, 'harga_satuan' => 500000, 'jumlah' => 1000000, 'keterangan' => ''],
         ],
     ]));
 
@@ -238,4 +238,95 @@ test('rab per item: halaman tinjau menampilkan rincian satuan volume harga satua
         ->assertSee('Rp 1.000.000')
         ->assertSee('ATK')
         ->assertSee('Rp 5.500.000');
+});
+
+// --- Satuan RAB sebagai dropdown (perubahan 8 Des 2026) ---
+
+test('rab: halaman create menampilkan satuan sebagai dropdown berisi 20 opsi', function () {
+    rpdPeriodeAktif();
+    $user = rpdUser('pengaju');
+    rpdSkema();
+
+    $response = $this->actingAs($user)->get(route('proposal.create'));
+
+    $response->assertOk();
+    $response->assertSee('name="rab[0][satuan]"', false);
+    $response->assertSee('<option value="">-- Pilih satuan --</option>', false);
+    foreach (Proposal::SATUAN_RAB as $satuan) {
+        $response->assertSee('<option value="'.$satuan.'">'.$satuan.'</option>', false);
+    }
+    // Isian teks bebas lama sudah tidak ada lagi.
+    $response->assertDontSee('Satuan (mis. paket)');
+});
+
+test('rab: halaman edit tetap menampilkan nilai satuan lama di luar daftar', function () {
+    rpdPeriodeAktif();
+    $pengaju = rpdUser('pengaju', ['name' => 'Dr. Andi']);
+    $skema = rpdSkema();
+
+    $proposal = Proposal::create([
+        'user_id' => $pengaju->id,
+        'judul' => 'Proposal satuan lama',
+        'nama_ketua' => $pengaju->name,
+        'fakultas_prodi' => rpdFakultas()->id,
+        'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
+        'status' => 'Draft',
+        'biaya' => 1000000,
+    ]);
+    $proposal->rabItems()->create([
+        'nama_komponen' => 'Publikasi',
+        'satuan' => 'artikel',
+        'volume' => 2,
+        'harga_satuan' => 500000,
+        'jumlah' => 1000000,
+        'keterangan' => '',
+    ]);
+
+    $response = $this->actingAs($pengaju)->get(route('proposal.edit', $proposal->id));
+
+    $response->assertOk();
+    // Nilai lama 'artikel' (teks bebas sebelum perubahan) tetap
+    // tampil sebagai opsi terpilih, bukan hilang/blank.
+    $response->assertSee('<option value="artikel" selected>artikel (nilai lama)</option>', false);
+    $response->assertSee('<option value="dokumen">dokumen</option>', false);
+});
+
+test('rab per item: submit ditolak bila satuan di luar daftar opsi', function () {
+    rpdPeriodeAktif();
+    Storage::fake('public');
+    $pengaju = rpdUser('pengaju', ['name' => 'Dr. Andi']);
+    $skema = rpdSkema();
+
+    $rab = rpdRabTerhitungPatuh();
+    $rab[3]['satuan'] = 'lusin';
+
+    $response = $this->actingAs($pengaju)->post(route('proposal.store'), rpdPayloadSubmit($skema, ['rab' => $rab]));
+
+    $response->assertSessionHasErrors(['rab.3.satuan' => 'Satuan RAB harus dipilih dari daftar yang tersedia.']);
+    $this->assertDatabaseCount('proposals', 0);
+});
+
+test('rab per item: draft tersimpan walau satuan di luar daftar (nilai lama)', function () {
+    rpdPeriodeAktif();
+    Storage::fake('public');
+    $pengaju = rpdUser('pengaju', ['name' => 'Dr. Andi']);
+    $skema = rpdSkema();
+
+    // Draft dibebaskan dari aturan `in:` (selaras dengan volume/
+    // harga satuan) supaya draft lama bertulisan bebas tetap bisa
+    // disimpan; penegakan daftar hanya saat submit/kirim.
+    $response = $this->actingAs($pengaju)->post(route('proposal.store'), rpdPayloadSubmit($skema, [
+        'aksi' => 'draft',
+        'rab' => [
+            ['nama_komponen' => 'Publikasi', 'satuan' => 'lusin', 'volume' => 2, 'harga_satuan' => 500000, 'jumlah' => 1, 'keterangan' => ''],
+        ],
+    ]));
+
+    $response->assertSessionHas('success');
+    $proposal = Proposal::firstOrFail();
+    expect($proposal->status)->toBe('Draft');
+
+    $item = RabItem::where('proposal_id', $proposal->id)->firstOrFail();
+    expect($item->satuan)->toBe('lusin');
 });

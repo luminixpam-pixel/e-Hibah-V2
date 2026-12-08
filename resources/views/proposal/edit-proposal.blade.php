@@ -279,8 +279,21 @@
                                                      hitungTotalRab); server menghitung ulang
                                                      nilai yang sama sebelum validasi. --}}
                                                 <div class="d-flex flex-wrap gap-2 w-100 rab-detail-wrap">
-                                                    <input type="text" name="rab[{{ $i }}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
-                                                           value="{{ $item['satuan'] ?? '' }}" placeholder="Satuan (mis. paket)" style="border-radius: 10px; max-width: 140px;">
+                                                    {{-- Satuan RAB sebagai dropdown (perubahan 8 Des 2026,
+                                                         dulu isian teks bebas). Nilai lama di luar daftar
+                                                         tetap ditampilkan agar tidak hilang saat edit;
+                                                         kirim akan menolaknya sampai diganti salah satu
+                                                         opsi. --}}
+                                                    <select name="rab[{{ $i }}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
+                                                            style="border-radius: 10px; max-width: 140px;">
+                                                        <option value="">-- Pilih satuan --</option>
+                                                        @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
+                                                            <option value="{{ $opsiSatuan }}" @selected(($item['satuan'] ?? '') === $opsiSatuan)>{{ $opsiSatuan }}</option>
+                                                        @endforeach
+                                                        @if (! empty($item['satuan']) && ! in_array($item['satuan'], \App\Models\Proposal::SATUAN_RAB, true))
+                                                            <option value="{{ $item['satuan'] }}" selected>{{ $item['satuan'] }} (nilai lama)</option>
+                                                        @endif
+                                                    </select>
                                                     <input type="number" name="rab[{{ $i }}][volume]" class="form-control border-0 shadow-sm rab-volume"
                                                            value="{{ $item['volume'] ?? '' }}" placeholder="Volume" min="0" step="any" style="border-radius: 10px; max-width: 120px;">
                                                     <input type="number" name="rab[{{ $i }}][harga_satuan]" class="form-control border-0 shadow-sm rab-harga-satuan"
@@ -825,8 +838,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
             </div>
             <div class="d-flex flex-wrap gap-2 w-100 rab-detail-wrap">
-                <input type="text" name="rab[${rabIndex}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
-                       placeholder="Satuan (mis. paket)" style="border-radius: 10px; max-width: 140px;">
+                <select name="rab[${rabIndex}][satuan]" class="form-control border-0 shadow-sm rab-satuan"
+                       style="border-radius: 10px; max-width: 140px;">
+                    <option value="">-- Pilih satuan --</option>
+                    @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
+                    <option value="{{ $opsiSatuan }}">{{ $opsiSatuan }}</option>
+                    @endforeach
+                </select>
                 <input type="number" name="rab[${rabIndex}][volume]" class="form-control border-0 shadow-sm rab-volume"
                        placeholder="Volume" min="0" step="any" style="border-radius: 10px; max-width: 120px;">
                 <input type="number" name="rab[${rabIndex}][harga_satuan]" class="form-control border-0 shadow-sm rab-harga-satuan"
