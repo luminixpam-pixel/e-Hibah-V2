@@ -208,7 +208,8 @@
 
                 <div class="mb-4">
                     <label class="form-label fw-bold small text-muted">Rekomendasi</label>
-                    <textarea name="rekomendasi" class="form-control @error('rekomendasi') is-invalid @enderror" rows="3" style="border-radius: 10px; padding: 10px;" placeholder="Rekomendasi dan tindak lanjut untuk tim pengusul...">{{ old('rekomendasi') }}</textarea>
+                    <textarea name="rekomendasi" class="form-control @error('rekomendasi') is-invalid @enderror" rows="3" style="border-radius: 10px; padding: 10px;" placeholder="Rekomendasi dan tindak lanjut untuk tim pengusul..." required minlength="20">{{ old('rekomendasi') }}</textarea>
+                    <small class="text-muted">Wajib diisi, minimal 20 karakter.</small>
                     @error('rekomendasi')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror

@@ -675,7 +675,7 @@ test('pkm: Monev I menghitung total dan kategori', function () {
 
     $response = $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposalSempurna),
-        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Lanjutkan.'], pkmSkorMonev(4))
+        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Lanjutkan pelaksanaan kegiatan.'], pkmSkorMonev(4))
     );
     $response->assertSessionHas('success');
 
@@ -685,7 +685,7 @@ test('pkm: Monev I menghitung total dan kategori', function () {
 
     $response = $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposalPerlu),
-        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Perbaiki luaran.'], pkmSkorMonev(2))
+        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Perbaiki luaran dan lengkapi dokumen.'], pkmSkorMonev(2))
     );
     $response->assertSessionHas('success');
 
@@ -707,7 +707,7 @@ test('pkm: Monev II ditolak bila belum ada Monev I', function () {
 
     $response = $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposal),
-        array_merge(['jenis' => 'Monev II'], pkmSkorMonev(3))
+        array_merge(['jenis' => 'Monev II', 'rekomendasi' => 'Tindak lanjut sesuai rekomendasi LPPM.'], pkmSkorMonev(3))
     );
 
     $response->assertSessionHas('error', 'Monev II hanya bisa dibuat setelah ada penilaian Monev I.');
@@ -727,7 +727,7 @@ test('pkm: Monev II lolos bila total Monev I di bawah 65', function () {
 
     $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposal),
-        array_merge(['jenis' => 'Monev I'], pkmSkorMonev(2))
+        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Tindak lanjut sesuai rekomendasi LPPM.'], pkmSkorMonev(2))
     );
 
     $response = $this->actingAs($lppm)->post(
@@ -752,12 +752,12 @@ test('pkm: Monev II ditolak bila total Monev I >= 65 tanpa keputusan selektif LP
 
     $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposal),
-        array_merge(['jenis' => 'Monev I'], pkmSkorMonev(4))
+        array_merge(['jenis' => 'Monev I', 'rekomendasi' => 'Tindak lanjut sesuai rekomendasi LPPM.'], pkmSkorMonev(4))
     );
 
     $response = $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposal),
-        array_merge(['jenis' => 'Monev II'], pkmSkorMonev(3))
+        array_merge(['jenis' => 'Monev II', 'rekomendasi' => 'Tindak lanjut sesuai rekomendasi LPPM.'], pkmSkorMonev(3))
     );
 
     $response->assertSessionHas('error');
@@ -766,7 +766,7 @@ test('pkm: Monev II ditolak bila total Monev I >= 65 tanpa keputusan selektif LP
     // Dengan keputusan selektif LPPM (dicentang di form) → lolos.
     $response = $this->actingAs($lppm)->post(
         route('monev-penilaian.store', $proposal),
-        array_merge(['jenis' => 'Monev II', 'seleksi_manual' => '1'], pkmSkorMonev(3))
+        array_merge(['jenis' => 'Monev II', 'seleksi_manual' => '1', 'rekomendasi' => 'Tindak lanjut sesuai rekomendasi LPPM.'], pkmSkorMonev(3))
     );
 
     $response->assertSessionHas('success');

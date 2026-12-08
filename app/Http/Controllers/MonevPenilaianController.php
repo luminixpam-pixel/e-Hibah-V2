@@ -186,7 +186,9 @@ class MonevPenilaianController extends Controller
 
         $aturan = [
             'jenis' => ['required', Rule::in(MonevPenilaian::JENIS)],
-            'rekomendasi' => 'nullable|string',
+            // Rekomendasi penilaian mengikuti aturan komentar reviewer:
+            // wajib, minimal 20 karakter.
+            'rekomendasi' => 'required|string|min:20',
             'batas_tindak_lanjut' => 'nullable|date',
             'seleksi_manual' => 'nullable|boolean',
         ];
@@ -201,7 +203,10 @@ class MonevPenilaianController extends Controller
             $label[$field] = $meta['label'];
         }
 
-        $request->validate($aturan, PesanValidasi::pesan($label));
+        $request->validate($aturan, array_merge(
+            PesanValidasi::pesan($label),
+            ['rekomendasi.min' => 'Rekomendasi minimal 20 karakter.']
+        ));
 
         // Satu penilaian per (proposal, jenis).
         if (MonevPenilaian::where('proposal_id', $proposal->id)->where('jenis', $request->jenis)->exists()) {

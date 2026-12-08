@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\NotificationHelper;
+use App\Helpers\PesanValidasi;
 use App\Models\ActivityLog;
 use App\Models\MonevFinding;
 use App\Models\Proposal;
@@ -186,10 +187,22 @@ class MonevController extends Controller
             return redirect()->back()->with('error', 'Temuan monev hanya bisa dibuat untuk proposal yang sudah didanai (status pendanaan saat ini: '.$proposal->status_pendanaan.').');
         }
 
+        // Catatan Monev mengikuti aturan komentar reviewer (G3, Batch 1):
+        // wajib, minimal 20 karakter — temuan dan rekomendasi harus
+        // cukup jelas untuk ditindaklanjuti pengaju.
         $request->validate([
-            'uraian_temuan' => 'required|string',
-            'rekomendasi' => 'required|string',
-        ]);
+            'uraian_temuan' => 'required|string|min:20',
+            'rekomendasi' => 'required|string|min:20',
+        ], array_merge(
+            PesanValidasi::pesan([
+                'uraian_temuan' => 'Uraian temuan',
+                'rekomendasi' => 'Rekomendasi',
+            ]),
+            [
+                'uraian_temuan.min' => 'Uraian temuan minimal 20 karakter.',
+                'rekomendasi.min' => 'Rekomendasi minimal 20 karakter.',
+            ]
+        ));
 
         $finding = MonevFinding::create([
             'proposal_id' => $proposal->id,
@@ -389,3 +402,4 @@ class MonevController extends Controller
         );
     }
 }
+
