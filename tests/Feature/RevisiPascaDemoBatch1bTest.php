@@ -231,7 +231,15 @@ test('b1b: landing memakai tab Penelitian/Pengmas dan tidak lagi menampilkan kuo
 test('b1b: grup Pengajuan hanya berisi Ajukan Proposal, Proposal Saya, Cek Kuota, dan Monev', function () {
     $bladeLayout = file_get_contents(resource_path('views/layouts/app.blade.php'));
     $mulai = strpos($bladeLayout, '{{-- PENGAJUAN --}}');
-    $akhir = strpos($bladeLayout, '{{-- VERIFIKASI --}}', $mulai);
+    // Batch 3 (8 Des 2026): marker akhir diganti dari `{{-- VERIFIKASI --}}`
+    // menjadi `{{-- VERIFIKASI FAKULTAS ...` saat peran verifikator dihapus.
+    // Marker lama membuat strpos() mengembalikan false sehingga substr()
+    // mengekstrak hampir seluruh file (termasuk grup Pelaporan) dan tes
+    // gagal palsu — bukan regresi menu. Guard di bawah mencegah mode
+    // gagal-diam ini bila marker diganti lagi.
+    $akhir = strpos($bladeLayout, '{{-- VERIFIKASI FAKULTAS', $mulai);
+    expect($mulai)->toBeInt();
+    expect($akhir)->toBeInt();
     $pengajuan = substr($bladeLayout, $mulai, $akhir - $mulai);
 
     expect($pengajuan)->toContain('Ajukan Proposal');
