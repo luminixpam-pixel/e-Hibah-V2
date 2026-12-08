@@ -85,7 +85,7 @@ class NotificationController extends Controller
      * Hanya notifikasi tugas review yang relevan dengan tenggat
      * penilaian: "Tugas Review Proposal", peringatan "Tenggat
      * review ...", dan "Tenggat Review Diperpanjang". Notifikasi
-     * keputusan (Disetujui/Ditolak/Direvisi) dan jenis lain
+     * keputusan (Disetujui/Ditolak) dan jenis lain
      * tidak memakai tenggat review — proposalnya sudah
      * diputuskan, jadi menempelkan remaining_text dari
      * proposal.review_deadline hanya menampilkan angka yang

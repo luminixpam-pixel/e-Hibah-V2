@@ -62,7 +62,7 @@ class MonevController extends Controller
      *  - dekan: hanya proposal di fakultasnya (meniru filter dekan di
      *    RoleDashboardController::dekan(); bila fakultas user belum
      *    diisi, semua proposal terlihat).
-     *  - reviewer / verifikator: tidak boleh.
+     *  - reviewer dan peran lain di luar daftar di bawah: tidak boleh.
      */
     private function canViewProposal(User $user, Proposal $proposal): bool
     {
@@ -87,13 +87,16 @@ class MonevController extends Controller
 
     /**
      * GET /monev — daftar temuan.
-     * Reviewer dan verifikator ditolak 403.
+     * Hanya admin / lppm / kepala_lppm / pengaju / dekan yang boleh
+     * (allowlist). Batch 3: peran verifikator dihapus — akun lama
+     * ber-role itu ikut ditolak di sini, bukan lolos sebagai peran
+     * lain yang tidak dikenal.
      */
     public function index()
     {
         $user = auth()->user();
 
-        if (in_array($user->role, ['reviewer', 'verifikator'], true)) {
+        if (! in_array($user->role, ['admin', 'lppm', 'kepala_lppm', 'pengaju', 'dekan'], true)) {
             abort(403);
         }
 

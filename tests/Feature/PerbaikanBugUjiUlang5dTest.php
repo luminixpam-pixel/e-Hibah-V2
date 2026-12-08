@@ -247,11 +247,11 @@ test('ub5d: form perpanjang tenggat muncul untuk lppm dan admin pada proposal Se
     }
 });
 
-test('ub5d: form perpanjang tenggat tidak muncul untuk lppm pada proposal Lolos Administrasi', function () {
+test('ub5d: form perpanjang tenggat tidak muncul untuk lppm pada proposal Lolos Verifikasi Fakultas', function () {
     $pengaju = ub5dUser('pengaju', ['name' => 'Dr. Andi']);
     $proposal = ub5dProposalDidanai($pengaju, [
         'judul' => 'Proposal lolos admin uji',
-        'status' => 'Lolos Administrasi',
+        'status' => 'Lolos Verifikasi Fakultas',
         'status_pendanaan' => 'Proses',
         'review_deadline' => now()->addWeek(),
     ]);

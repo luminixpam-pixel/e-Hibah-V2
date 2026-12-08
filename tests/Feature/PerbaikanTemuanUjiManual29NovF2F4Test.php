@@ -90,7 +90,7 @@ function f2f4Proposal(User $pengaju, array $attrs = []): Proposal
         'judul' => 'Proposal uji F2F4',
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => f2f4Fakultas()->id,
-        'status' => 'Lolos Administrasi',
+        'status' => 'Lolos Verifikasi Fakultas',
         'biaya' => 1000000,
     ], $attrs));
 }

@@ -123,13 +123,13 @@ test('tk: kolom aksi sedang-direview untuk lppm menaut ke antrean', function () 
     $response->assertDontSee('<span class="badge bg-light text-dark border">Admin</span>', false);
 });
 
-test('tk: kolom aksi sedang-direview untuk verifikator hanya tautan lihat antrean', function () {
-    $verifikator = tkUser('verifikator');
+test('tk: kolom aksi sedang-direview untuk dekan hanya tautan lihat antrean', function () {
+    $dekan = tkUser('dekan');
     $reviewer = tkUser('reviewer');
     $proposal = tkProposal(tkUser('pengaju'), tkSkema());
     $proposal->reviewers()->sync([$reviewer->id]);
 
-    $response = $this->actingAs($verifikator)->get(route('monitoring.proposalSedangDireview'));
+    $response = $this->actingAs($dekan)->get(route('monitoring.proposalSedangDireview'));
 
     $response->assertOk();
     $response->assertSee('Lihat Antrean');

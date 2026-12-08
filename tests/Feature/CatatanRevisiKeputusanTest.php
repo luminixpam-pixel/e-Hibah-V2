@@ -82,7 +82,7 @@ function crProposalReviewSelesai(User $pengaju, Skema $skema, array $attrs = [])
     return [$proposal, $reviewer1, $reviewer2];
 }
 
-test('cr: admin memutuskan Direvisi dengan catatan → tersimpan dan tampil di dashboard pengaju', function () {
+test('cr: keputusan Direvisi ditolak validasi (Batch 3 — final hanya Disetujui / Ditolak)', function () {
     $pengaju = crUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = crUser('admin', ['name' => 'Admin']);
     $skema = crSkema();
@@ -93,33 +93,29 @@ test('cr: admin memutuskan Direvisi dengan catatan → tersimpan dan tampil di d
         'catatan_revisi' => 'Perbaiki uraian metode dan tambahkan detail anggaran.',
     ]);
 
-    $response->assertRedirect();
-    $response->assertSessionHas('success');
-    expect($proposal->fresh()->status_pendanaan)->toBe('Direvisi')
-        ->and($proposal->fresh()->status)->toBe('Direvisi')
-        ->and($proposal->fresh()->catatan_revisi)->toBe('Perbaiki uraian metode dan tambahkan detail anggaran.');
+    $response->assertSessionHasErrors('status_pendanaan');
+    expect($proposal->fresh()->status)->toBe('Review Selesai')
+        ->and($proposal->fresh()->status_pendanaan)->toBe('Proses');
 
-    // Kotak "Catatan revisi" di dashboard menampilkan catatan khusus
-    // admin, dan komentar reviewer tampil dengan label sendiri.
-    $this->actingAs($pengaju)->get(route('dashboard.pengaju'))
-        ->assertOk()
-        ->assertSee('Catatan revisi: Perbaiki uraian metode dan tambahkan detail anggaran.')
-        ->assertSee('Komentar reviewer: Perlu perbaikan metode.');
+    $this->assertDatabaseMissing('notifications', [
+        'user_id' => $pengaju->id,
+        'title' => 'Proposal Perlu Direvisi',
+    ]);
 });
 
-test('cr: admin memutuskan Direvisi tanpa catatan → ditolak validasi', function () {
+test('cr: catatan revisi dari keputusan lama tetap tampil di dashboard pengaju untuk proposal Direvisi', function () {
     $pengaju = crUser('pengaju', ['name' => 'Dr. Andi']);
-    $admin = crUser('admin', ['name' => 'Admin']);
     $skema = crSkema();
-    [$proposal] = crProposalReviewSelesai($pengaju, $skema);
-
-    $this->actingAs($admin)->patch(route('proposal.keputusan', $proposal->id), [
+    [$proposal] = crProposalReviewSelesai($pengaju, $skema, [
+        'status' => 'Direvisi',
         'status_pendanaan' => 'Direvisi',
-    ])->assertSessionHasErrors('catatan_revisi');
+        'catatan_revisi' => 'Catatan revisi lama.',
+    ]);
 
-    expect($proposal->fresh()->status)->toBe('Review Selesai')
-        ->and($proposal->fresh()->status_pendanaan)->toBe('Proses')
-        ->and($proposal->fresh()->catatan_revisi)->toBeNull();
+    $this->actingAs($pengaju)->get(route('dashboard.pengaju'))
+        ->assertOk()
+        ->assertSee('Catatan revisi: Catatan revisi lama.')
+        ->assertSee('Komentar reviewer: Perlu perbaikan metode.');
 });
 
 test('cr: keputusan Disetujui mengosongkan catatan revisi lama', function () {

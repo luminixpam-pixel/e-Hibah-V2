@@ -253,7 +253,7 @@
                             // status menunggu lainnya, bukan fallback gelap.
                             'Menunggu Keputusan'  => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                             'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
-                            'Revisi Administrasi' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                            'Revisi Verifikasi Fakultas' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
                             'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
                             'Disetujui'           => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
                             'Ditolak'             => ['class' => 'bg-dark', 'icon' => 'bi-x-circle'],
@@ -318,8 +318,10 @@
 
                                 {{-- Catatan revisi khusus dari keputusan admin
                                      (temuan uji manual #18): kolom
-                                     proposals.catatan_revisi, diisi lewat
-                                     modal keputusan saat Direvisi. Sebelumnya
+                                     proposals.catatan_revisi, diisi saat
+                                     memutuskan Direvisi (sebelum Batch 3;
+                                     sejak Batch 3 Direvisi bukan lagi pilihan
+                                     keputusan akhir — catatan lama tetap tampil). Sebelumnya
                                      kotak ini menampilkan komentar review
                                      terakhir — kini komentar itu punya label
                                      sendiri di bawah. --}}
@@ -363,7 +365,7 @@
                                 @if ($verifikasiTerakhir && trim((string) $verifikasiTerakhir->catatan) !== '')
                                     <small class="proposal-revision-note">
                                         <i class="bi bi-shield-check me-1"></i>
-                                        Catatan verifikasi ({{ $verifikasiTerakhir->hasil === 'Lolos' ? 'Lolos Administrasi' : 'Revisi Administrasi' }}): {{ $verifikasiTerakhir->catatan }}
+                                        Catatan verifikasi ({{ $verifikasiTerakhir->hasil === 'Lolos' ? 'Lolos Verifikasi Fakultas' : 'Revisi Verifikasi Fakultas' }}): {{ $verifikasiTerakhir->catatan }}
                                     </small>
                                 @endif
 

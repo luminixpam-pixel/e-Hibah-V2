@@ -8,7 +8,7 @@
 // — padahal ada proposal berstatus Disetujui. Penyebab: dropdown
 // difilter per pemilik (pengaju), sementara form unggah ditampilkan
 // untuk semua peran non-admin, termasuk peran yang memang tidak
-// mengunggah laporan sama sekali (lppm, verifikator, dekan,
+// mengunggah laporan sama sekali (lppm, dekan,
 // reviewer; canUpload hanya pemilik/anggota Diterima; admin hanya
 // mengunggah laporan akhir, bukan kemajuan).
 //
@@ -67,7 +67,7 @@ test('u10t3: peran pemantau lain tidak melihat pesan menyesatkan di /laporan-kem
     $pengaju = u10t3User('pengaju', ['name' => 'Dr. Andi']);
     u10t3Proposal($pengaju);
 
-    foreach (['verifikator', 'dekan', 'reviewer', 'kepala_lppm', 'admin'] as $role) {
+    foreach (['dekan', 'reviewer', 'kepala_lppm', 'admin'] as $role) {
         $response = $this->actingAs(u10t3User($role))->get(route('laporan.kemajuan.index'));
 
         $response->assertOk();

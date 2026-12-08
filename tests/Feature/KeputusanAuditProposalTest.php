@@ -117,7 +117,6 @@ test('ka10: pengaju ditolak 403 di halaman antrean staf (perlu direview, sedang 
 test('ka10: staf lolos di semua halaman daftar monitoring', function () {
     $staf = [
         kapUser('admin'),
-        kapUser('verifikator'),
         kapUser('lppm'),
         kapUser('dekan'),
         kapUser('kepala_lppm'),

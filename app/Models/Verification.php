@@ -16,6 +16,11 @@ class Verification extends Model
         'verifikator_id',
         'hasil',
         'catatan',
+        'pernyataan_tanggung_jawab',
+    ];
+
+    protected $casts = [
+        'pernyataan_tanggung_jawab' => 'boolean',
     ];
 
     /**
@@ -27,7 +32,10 @@ class Verification extends Model
     }
 
     /**
-     * Verifikator yang memeriksa.
+     * Pemeriksa (Batch 3: Dekan fakultas pengusul, atau LPPM
+     * sebagai override). Nama kolom 'verifikator_id' dipertahankan
+     * dari sebelum Batch 3 agar tidak perlu rename kolom di MySQL
+     * live; isinya kini id Dekan / LPPM yang memeriksa.
      */
     public function verifikator()
     {

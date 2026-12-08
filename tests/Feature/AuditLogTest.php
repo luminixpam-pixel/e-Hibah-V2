@@ -162,19 +162,21 @@ test('submit review tercatat di audit log', function () {
 
 test('verifikasi tercatat di audit log', function () {
     $pengaju = f6hUser('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = f6hUser('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = f6hUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = f6hSkema();
     $proposal = f6hProposal($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), [
             'hasil' => 'Lolos',
             'catatan' => 'Berkas lengkap.',
+            'pernyataan_tanggung_jawab' => '1',
         ]);
 
     $response->assertSessionHas('success');
     $this->assertDatabaseHas('activity_logs', [
-        'user_id' => $verifikator->id,
-        'activity' => 'Verifikator Veri meloloskan proposal "Proposal lama" (Lolos Administrasi)',
+        'user_id' => $dekan->id,
+        'activity' => 'Dekan Dekan FTI mengesahkan proposal "Proposal lama" (Lolos Verifikasi Fakultas)',
     ]);
 });

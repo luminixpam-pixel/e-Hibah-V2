@@ -33,7 +33,7 @@ use Illuminate\Validation\Rule;
  *
  * Otorisasi mengikuti MonevController: baca untuk admin / lppm /
  * kepala_lppm (semua), pengaju (miliknya), dekan (fakultasnya);
- * reviewer / verifikator tidak berhak. Tulis hanya LPPM
+ * reviewer dan peran lain di luar daftar tidak berhak. Tulis hanya LPPM
  * (middleware role:lppm di route + cek di controller).
  *
  * Catatan Auth::id(): mengembalikan USERNAME, bukan users.id — di
@@ -100,13 +100,14 @@ class MonevPenilaianController extends Controller
 
     /**
      * GET /monev-penilaian — daftar proposal PkM yang didanai.
-     * Reviewer dan verifikator ditolak 403.
+     * Hanya admin / lppm / kepala_lppm / pengaju / dekan yang boleh
+     * (allowlist, Batch 3: peran verifikator dihapus).
      */
     public function index()
     {
         $user = auth()->user();
 
-        if (in_array($user->role, ['reviewer', 'verifikator'], true)) {
+        if (! in_array($user->role, ['admin', 'lppm', 'kepala_lppm', 'pengaju', 'dekan'], true)) {
             abort(403);
         }
 

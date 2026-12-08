@@ -157,14 +157,14 @@ test('kp: pengaju lain tidak bisa preview berkas proposal orang lain (403)', fun
         ->assertForbidden();
 });
 
-test('kp: ketua, anggota diterima, reviewer yang ditugaskan, dan verifikator boleh download', function () {
+test('kp: ketua, anggota diterima, reviewer yang ditugaskan, dan dekan boleh download', function () {
     kpSimpanBerkas();
     $ketua = kpUser('pengaju', ['name' => 'Dr. Andi']);
     $anggota = kpUser('pengaju', ['name' => 'Budi Santoso']);
     $reviewer = kpUser('reviewer', ['name' => 'Sinta']);
     $reviewerLain = kpUser('reviewer', ['name' => 'Dewi']);
-    $verifikator = kpUser('verifikator', ['name' => 'Veri']);
     $proposal = kpProposal($ketua, kpSkema());
+    $dekan = kpUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $proposal->fakultas_prodi]);
 
     ProposalMember::create([
         'proposal_id' => $proposal->id,
@@ -177,7 +177,7 @@ test('kp: ketua, anggota diterima, reviewer yang ditugaskan, dan verifikator bol
     $this->actingAs($ketua)->get(route('proposal.download', $proposal->id))->assertOk();
     $this->actingAs($anggota)->get(route('proposal.download', $proposal->id))->assertOk();
     $this->actingAs($reviewer)->get(route('proposal.download', $proposal->id))->assertOk();
-    $this->actingAs($verifikator)->get(route('proposal.download', $proposal->id))->assertOk();
+    $this->actingAs($dekan)->get(route('proposal.download', $proposal->id))->assertOk();
 
     // Reviewer yang tidak ditugaskan tetap ditolak.
     $this->actingAs($reviewerLain)
@@ -237,11 +237,11 @@ test('kp: edit dan update proposal yang sudah Dikirim ditolak, isi tidak berubah
     expect($proposal->fresh()->judul)->toBe('Proposal uji keamanan');
 });
 
-test('kp: edit dan update proposal Revisi Administrasi tetap diizinkan', function () {
+test('kp: edit dan update proposal Revisi Verifikasi Fakultas tetap diizinkan', function () {
     kpPeriodeAktif();
     $ketua = kpUser('pengaju', ['name' => 'Dr. Andi']);
     $skema = kpSkema();
-    $proposal = kpProposal($ketua, $skema, ['status' => 'Revisi Administrasi']);
+    $proposal = kpProposal($ketua, $skema, ['status' => 'Revisi Verifikasi Fakultas']);
 
     $this->actingAs($ketua)
         ->get(route('proposal.edit', $proposal->id))
@@ -330,11 +330,11 @@ test('kp: kirim dua kali berurutan — yang kedua ditolak dan tidak ada pengirim
 
 test('kp: verifikasi pada proposal Draft ditolak dan tidak ada baris verifikasi', function () {
     $ketua = kpUser('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = kpUser('verifikator', ['name' => 'Veri']);
     $proposal = kpProposal($ketua, kpSkema(), ['status' => 'Draft']);
+    $dekan = kpUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $proposal->fakultas_prodi]);
 
-    $response = $this->actingAs($verifikator)
-        ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Lolos', 'catatan' => 'OK.']);
+    $response = $this->actingAs($dekan)
+        ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Lolos', 'catatan' => 'OK.', 'pernyataan_tanggung_jawab' => '1']);
     $response->assertSessionHas('error');
     expect($proposal->fresh()->status)->toBe('Draft');
     $this->assertDatabaseCount('verifications', 0);
@@ -365,7 +365,7 @@ test('kp: plotting dengan tenggat di masa lalu ditolak validasi', function () {
     $lppm = kpUser('lppm', ['name' => 'Lppm']);
     $reviewer1 = kpUser('reviewer', ['name' => 'Sinta']);
     $reviewer2 = kpUser('reviewer', ['name' => 'Dewi']);
-    $proposal = kpProposal($ketua, kpSkema(), ['status' => 'Lolos Administrasi']);
+    $proposal = kpProposal($ketua, kpSkema(), ['status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)
         ->post(route('proposal.assignReviewer', $proposal->id), [
@@ -374,7 +374,7 @@ test('kp: plotting dengan tenggat di masa lalu ditolak validasi', function () {
             'review_deadline' => now()->subDay()->format('Y-m-d'),
         ]);
     $response->assertSessionHasErrors('review_deadline');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('proposal_reviewers', 0);
 });
 
@@ -383,7 +383,7 @@ test('kp: plotting menugaskan pengaju (bukan reviewer) ditolak', function () {
     $lppm = kpUser('lppm', ['name' => 'Lppm']);
     $bukanReviewer = kpUser('pengaju', ['name' => 'Budi Santoso']);
     $reviewer = kpUser('reviewer', ['name' => 'Sinta']);
-    $proposal = kpProposal($ketua, kpSkema(), ['status' => 'Lolos Administrasi']);
+    $proposal = kpProposal($ketua, kpSkema(), ['status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)
         ->post(route('proposal.assignReviewer', $proposal->id), [
@@ -392,7 +392,7 @@ test('kp: plotting menugaskan pengaju (bukan reviewer) ditolak', function () {
             'review_deadline' => now()->addWeek()->format('Y-m-d\\TH:i'),
         ]);
     $response->assertSessionHas('error');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('proposal_reviewers', 0);
 });
 
@@ -464,16 +464,16 @@ test('kp: nilai status_pendanaan Review Selesai tidak lagi diterima sebagai kepu
 
 // --- B: set-review manual ---
 
-test('kp: pengaju tidak bisa memindahkan proposal ke tahap review; admin hanya dari Lolos Administrasi', function () {
+test('kp: pengaju tidak bisa memindahkan proposal ke tahap review; admin hanya dari Lolos Verifikasi Fakultas', function () {
     $ketua = kpUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = kpUser('admin', ['name' => 'Admin Utama']);
     $dikirim = kpProposal($ketua, kpSkema(), ['judul' => 'Masih dikirim', 'status' => 'Dikirim']);
-    $lolos = kpProposal($ketua, kpSkema(), ['judul' => 'Sudah lolos', 'status' => 'Lolos Administrasi']);
+    $lolos = kpProposal($ketua, kpSkema(), ['judul' => 'Sudah lolos', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $this->actingAs($ketua)
         ->patch(route('proposal.set-review', $lolos->id))
         ->assertForbidden();
-    expect($lolos->fresh()->status)->toBe('Lolos Administrasi');
+    expect($lolos->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
 
     $response = $this->actingAs($admin)->patch(route('proposal.set-review', $dikirim->id));
     $response->assertSessionHas('error');

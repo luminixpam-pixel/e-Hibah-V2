@@ -383,7 +383,7 @@
                             <a href="{{ route('monitoring.proposalDikirim') }}" class="btn btn-light px-4 py-2 fw-bold text-secondary" style="border-radius: 12px;">
                                 Batal
                             </a>
-                            @if(in_array($proposal->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true))
+                            @if(in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'], true))
                                 <button type="submit" name="aksi" value="draft" class="btn btn-outline-success px-4 py-2 fw-bold shadow-sm" style="border-radius: 12px;" id="draftButton">
                                     <i class="bi bi-save me-2"></i>Simpan Draft
                                 </button>

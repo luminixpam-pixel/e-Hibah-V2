@@ -68,39 +68,42 @@ function pu2PeriodeAktif(): HibahPeriod
 
 test('pu2: verifikasi Lolos berhasil lewat HTTP', function () {
     $pengaju = pu2User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = pu2User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = pu2User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = pu2Skema();
     $proposal = pu2Proposal($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), [
             'hasil' => 'Lolos',
             'catatan' => 'Berkas lengkap.',
+            'pernyataan_tanggung_jawab' => '1',
         ]);
 
     $response->assertSessionHas('success');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseHas('verifications', [
         'proposal_id' => $proposal->id,
-        'verifikator_id' => $verifikator->id,
+        'verifikator_id' => $dekan->id,
         'hasil' => 'Lolos',
     ]);
 });
 
 test('pu2: verifikasi Revisi dengan alasan berhasil lewat HTTP', function () {
     $pengaju = pu2User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = pu2User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = pu2User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = pu2Skema();
     $proposal = pu2Proposal($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), [
             'hasil' => 'Revisi',
             'catatan' => 'File RAB belum dilampirkan.',
         ]);
 
     $response->assertSessionHas('success');
-    expect($proposal->fresh()->status)->toBe('Revisi Administrasi');
+    expect($proposal->fresh()->status)->toBe('Revisi Verifikasi Fakultas');
     $this->assertDatabaseHas('verifications', [
         'proposal_id' => $proposal->id,
         'hasil' => 'Revisi',
@@ -110,11 +113,12 @@ test('pu2: verifikasi Revisi dengan alasan berhasil lewat HTTP', function () {
 
 test('pu2: verifikasi Revisi tanpa alasan ditolak validasi', function () {
     $pengaju = pu2User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = pu2User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = pu2User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = pu2Skema();
     $proposal = pu2Proposal($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Revisi']);
 
     $response->assertSessionHasErrors('catatan');

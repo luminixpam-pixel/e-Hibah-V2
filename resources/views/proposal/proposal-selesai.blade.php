@@ -108,8 +108,8 @@
        Perbaikan utama: placeholder select "Status Pendanaan"
        dipersingkat "-- Pilih Keputusan --" → "-- Pilih --" karena
        teks placeholder itulah yang menentukan lebar minimum select
-       (~180px, paling lebar di tabel); "Disetujui"/"Ditolak"/
-       "Direvisi" tetap tampil utuh. Skor akhir 20px→17px supaya
+       (~180px, paling lebar di tabel); "Disetujui"/"Ditolak"
+       tetap tampil utuh. Skor akhir 20px→17px supaya
        "453.00" muat di 76px; Judul 220→170px, Reviewer 130→104px,
        Hasil Review 150→132px; tombol Hasil Review boleh melipat. */
     .table-responsive .table {
@@ -157,9 +157,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
         @endif
-        {{-- Validasi keputusan (temuan #18): catatan revisi wajib bila
-             Direvisi — kegagalan validasi kembali ke halaman ini
-             dengan $errors, jadi harus ditampilkan di sini (bukan
+        {{-- Validasi keputusan: kegagalan validasi kembali ke halaman
+             ini dengan $errors, jadi harus ditampilkan di sini (bukan
              hanya lewat toast). --}}
         @if ($errors->any())
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -172,7 +171,7 @@
         <div class="row align-items-center mb-2">
             <div class="col-md-8">
                 <h4 class="page-title">Daftar Review Selesai — Universitas YARSI</h4>
-                <p class="page-subtitle">Rangkuman hasil penilaian dan pendanaan dicatat di sini oleh admin berdasarkan keputusan Yayasan, dengan mempertimbangkan hasil penilaian reviewer dan kebijakan pendanaan yang berlaku.</p>
+                <p class="page-subtitle">Rangkuman hasil penilaian dan pendanaan dicatat di sini — Kepala LPPM meranking proposal yang selesai direview (sekaligus mengesahkan), dan admin mencatat keputusan akhir berdasarkan keputusan Yayasan, dengan mempertimbangkan hasil penilaian reviewer dan kebijakan pendanaan yang berlaku.</p>
             </div>
             <div class="col-md-4">
                 <div class="search-wrapper w-100">
@@ -258,7 +257,18 @@
                                 $isMenungguKeputusan = $proposal->status === 'Menunggu Keputusan';
                             @endphp
 
-                            @if(Auth::user()->role === 'admin')
+                            {{-- Batch 3: 'Direvisi' dihapus dari pilihan
+                                 keputusan akhir (final hanya Disetujui /
+                                 Ditolak). Kepala LPPM hanya meranking
+                                 (Menunggu Keputusan) — saat itulah ia
+                                 mengesahkan; keputusan akhir dicatat admin.
+                                 Form ranking Kepala LPPM hanya tampil saat
+                                 proposal masih 'Review Selesai'. --}}
+                            @php
+                                $bisaPutusan = Auth::user()->role === 'admin'
+                                    || ($proposal->status === 'Review Selesai' && Auth::user()->role === 'kepala_lppm');
+                            @endphp
+                            @if($bisaPutusan)
                                 <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
@@ -267,29 +277,11 @@
 
                                         <option value="" disabled {{ ! $isDone && ! $isMenungguKeputusan ? 'selected' : '' }}>-- Pilih --</option>
                                         <option value="Menunggu Keputusan" {{ $isMenungguKeputusan ? 'selected' : '' }}>Menunggu Keputusan</option>
+                                        @if(Auth::user()->role === 'admin')
                                         <option value="Disetujui" {{ $proposal->status == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
                                         <option value="Ditolak" {{ $proposal->status == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
-                                        <option value="Direvisi" {{ $proposal->status == 'Direvisi' ? 'selected' : '' }}>Direvisi</option>
+                                        @endif
                                     </select>
-                                    {{-- Catatan revisi (temuan uji manual #18): ditulis
-                                         admin saat memutuskan Direvisi, tampil di
-                                         kotak "Catatan revisi" dashboard pengaju.
-                                         Selalu tampil (form-control biasa, responsif)
-                                         agar admin bisa menuliskannya sebelum memilih
-                                         keputusan; wajib hanya bila Direvisi. --}}
-                                    {{-- old() TIDAK dipakai di sini (uji manual #22):
-                                         old('catatan_revisi') bersifat global —
-                                         setelah satu submit keputusan gagal
-                                         validasi, SEMUA baris menampilkan nilai
-                                         lama yang sama, sehingga satu nilai
-                                         nyasar ("e") mengotori seluruh kotak
-                                         catatan. Tampilkan hanya nilai
-                                         tersimpan proposal ini; catatan yang
-                                         gagal terkirim diketik ulang. --}}
-                                    <textarea name="catatan_revisi" rows="2" aria-label="Catatan revisi"
-                                            class="form-control form-control-sm mt-2"
-                                            placeholder="Catatan revisi — wajib bila keputusan Direvisi">{{ $proposal->catatan_revisi }}</textarea>
-                                    <div class="catatan-revisi-hint small text-danger d-none mt-1">Isi dulu catatan revisinya sebelum menyimpan keputusan Direvisi.</div>
                                 </form>
                             @else
                                 {{-- Tampilan untuk User --}}
@@ -311,6 +303,21 @@
                                     <i class="bi bi-eye"></i> Preview Rev {{ $loop->iteration }}
                                 </button>
                             @endforeach
+                            {{-- Putaran 2 PkM (Batch 3, butir 4): hanya untuk
+                                 proposal PkM yang selesai putaran 1 dengan
+                                 skor rata-rata di bawah 6,5 atau tanpa
+                                 laporan kemajuan. Tombol hanya untuk LPPM/admin;
+                                 kelayakan dicek ulang di controller. --}}
+                            @if(in_array(auth()->user()?->role, ['lppm', 'admin'], true) && $proposal->butuhPutaranKeduaPkm())
+                                <form action="{{ route('proposal.putaranKeduaPkm', $proposal->id) }}" method="POST" class="mt-2">
+                                    @csrf
+                                    <div class="small text-muted mb-1">
+                                        Putaran 2 PkM: skor rata-rata putaran 1 {{ number_format($avgScore, 2) }} (ambang 6,5)@if(empty($proposal->laporan_kemajuan)) · belum ada laporan kemajuan @endif
+                                    </div>
+                                    <input type="datetime-local" name="review_deadline" class="form-control form-control-sm mb-1" required aria-label="Tenggat penilaian putaran 2">
+                                    <button type="submit" class="btn btn-warning btn-sm w-100">Mulai Putaran 2</button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -362,22 +369,6 @@
             if (!pilihan) {
                 select.value = select.dataset.nilaiSebelumnya || '';
                 return;
-            }
-            // Catatan revisi wajib bila Direvisi (temuan uji manual
-            // #18): jangan buka modal konfirmasi dulu — arahkan admin
-            // mengisi catatannya, lalu kembalikan pilihan semula.
-            var noteInput = select.form ? select.form.querySelector('textarea[name="catatan_revisi"]') : null;
-            var noteHint = select.form ? select.form.querySelector('.catatan-revisi-hint') : null;
-            if (pilihan === 'Direvisi' && noteInput && !noteInput.value.trim()) {
-                if (noteHint) {
-                    noteHint.classList.remove('d-none');
-                }
-                noteInput.focus();
-                select.value = select.dataset.nilaiSebelumnya || '';
-                return;
-            }
-            if (noteHint) {
-                noteHint.classList.add('d-none');
             }
             // Temuan 1 (uji manual regresi #9, 29 Nov 2026): bila
             // ehibahConfirm tidak tersedia (mis. skrip layout gagal

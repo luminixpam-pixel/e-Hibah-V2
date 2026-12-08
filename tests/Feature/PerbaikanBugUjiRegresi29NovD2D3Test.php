@@ -68,7 +68,7 @@ function d2d3Proposal(User $pengaju, array $attrs = []): Proposal
         'judul' => 'Proposal uji D2D3',
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => d2d3Fakultas()->id,
-        'status' => 'Lolos Administrasi',
+        'status' => 'Lolos Verifikasi Fakultas',
         'biaya' => 1000000,
     ], $attrs));
 }

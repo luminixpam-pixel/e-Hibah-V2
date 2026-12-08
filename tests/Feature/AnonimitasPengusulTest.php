@@ -5,7 +5,7 @@
 // "dicoba dulu"). Identitas dan substansi proposal terpisah seperti
 // BIMA: reviewer hanya melihat substansi (judul + berkas), nama
 // ketua/anggota/NIDN diganti label netral "Pengusul". Admin/LPPM
-// dan verifikator tetap melihat identitas penuh. Helper berprefix
+// dan dekan tetap melihat identitas penuh. Helper berprefix
 // anon* agar tidak bentrok dengan file test lain.
 
 use App\Models\Fakultas;
@@ -169,17 +169,18 @@ test('anon: admin di halaman tinjau tetap melihat nama ketua dan anggota', funct
         ->assertSee('Dr. Citra Anggota');
 });
 
-// --- (g) verifikator tetap melihat identitas (bukan reviewer) ---
+// --- (g) dekan tetap melihat identitas (bukan reviewer) ---
 
-test('anon: verifikator di halaman tinjau tetap melihat nama ketua dan anggota', function () {
+test('anon: dekan di halaman tinjau tetap melihat nama ketua dan anggota', function () {
     $pengaju = anonUser('pengaju', ['name' => 'Dr. Andi Pengusul', 'nidn' => '0012345678']);
     $reviewer = anonUser('reviewer', ['name' => 'Rina Reviewer']);
     $reviewer2 = anonUser('reviewer', ['name' => 'Dewi Reviewer']);
-    $verifikator = anonUser('verifikator', ['name' => 'Vera Verifikator']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = anonUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = anonSkema();
     $proposal = anonProposalSiapReview($pengaju, $skema, 'Sedang Direview', [$reviewer, $reviewer2]);
 
-    $this->actingAs($verifikator)
+    $this->actingAs($dekan)
         ->get(route('proposal.tinjau', $proposal->id))
         ->assertOk()
         ->assertSee('Dr. Andi Pengusul')
@@ -194,7 +195,7 @@ test('anon: notifikasi penugasan reviewer berisi judul proposal tanpa nama pengu
     $reviewer2 = anonUser('reviewer', ['name' => 'Dewi Reviewer']);
     $admin = anonUser('admin', ['name' => 'Admin LPPM']);
     $skema = anonSkema();
-    $proposal = anonProposalSiapReview($pengaju, $skema, 'Lolos Administrasi', []);
+    $proposal = anonProposalSiapReview($pengaju, $skema, 'Lolos Verifikasi Fakultas', []);
 
     $this->actingAs($admin)
         ->post(route('proposal.assignReviewer', $proposal->id), [

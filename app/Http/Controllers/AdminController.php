@@ -147,7 +147,7 @@ class AdminController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => ['required', 'string', Rule::unique('users')->ignore($user->id)],
-            'role' => 'required|in:admin,pengaju,reviewer,verifikator,lppm,dekan,kepala_lppm',
+            'role' => 'required|in:admin,pengaju,reviewer,lppm,dekan,kepala_lppm',
             'password' => 'nullable|min:8|confirmed', // 'confirmed' berarti butuh input password_confirmation
         ], PesanValidasi::pesan([
             'name' => 'Nama',

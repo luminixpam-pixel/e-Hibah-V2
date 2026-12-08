@@ -177,7 +177,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                     // Bootstrap tidak menyediakan utilitas
                                     // bg-purple, jadi warnanya lewat style.
                                     'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
-                                    'Revisi Administrasi' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
+                                    'Revisi Verifikasi Fakultas' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
                                     'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
                                     'Disetujui'           => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],
                                     'Ditolak'             => ['class' => 'bg-dark', 'icon' => 'bi-x-circle'],
@@ -253,7 +253,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                     @endif
 
                                     {{-- KIRIM PENGAJUAN langsung dari daftar (hanya untuk
-                                         Draft / Revisi Administrasi / Direvisi milik sendiri dan
+                                         Draft / Revisi Verifikasi Fakultas / Direvisi milik sendiri dan
                                          masih dalam masa hibah — jalurnya sama dengan
                                          Edit -> Kirim Pengajuan). 'Direvisi' mengirim
                                          revisi (status 'Hasil Revisi'). Sengaja TANPA dialog
@@ -262,7 +262,7 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                          membeku; hasil kirim dikonfirmasi lewat pesan
                                          flash sukses/error dari server, sama seperti
                                          tombol Kirim di form edit. --}}
-                                    @if($isMasaHibah && in_array($proposal->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true))
+                                    @if($isMasaHibah && in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'], true))
                                         <form action="{{ route('proposal.kirim', $proposal->id) }}" method="POST" class="d-inline">
                                             @csrf
                                             <button type="submit" class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"

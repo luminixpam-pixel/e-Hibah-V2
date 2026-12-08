@@ -102,16 +102,17 @@ test('f6: keputusan pendanaan di proposal-selesai memakai select native', functi
     $response->assertSee('Disetujui');
 });
 
-test('f6: verifikasi administrasi di tinjau-proposal memakai select native', function () {
-    $verifikator = f689User('verifikator', ['name' => 'Verifikator Uji']);
+test('f6: verifikasi fakultas di tinjau-proposal memakai select native', function () {
     $pengaju = f689User('pengaju', ['name' => 'Dr. Andi']);
+    $dekan = f689User('dekan', ['name' => 'Dekan Uji', 'fakultas_id' => f689Fakultas()->id]);
     $proposal = f689Proposal($pengaju, ['judul' => 'Proposal dikirim F6', 'status' => 'Dikirim']);
 
-    $response = $this->actingAs($verifikator)->get(route('proposal.tinjau', $proposal->id));
+    $response = $this->actingAs($dekan)->get(route('proposal.tinjau', $proposal->id));
 
     $response->assertOk();
     $response->assertSee('<select name="hasil"', false);
-    $response->assertSee('Lolos Administrasi');
+    $response->assertSee('Lolos Verifikasi Fakultas');
+    $response->assertSee('pernyataan_tanggung_jawab');
 });
 
 // --- F8: preview berkas versi lama ---
@@ -175,15 +176,15 @@ test('f8: tautan versi di halaman laporan-kemajuan memakai modal preview bersama
 // --- F9: tombol preview proposal terhubung ke modal preview bersama ---
 
 test('f9: tombol preview proposal di tinjau memakai modal preview bersama dengan dokumen yang benar', function () {
-    $verifikator = f689User('verifikator', ['name' => 'Verifikator Uji']);
     $pengaju = f689User('pengaju', ['name' => 'Dr. Andi']);
+    $dekan = f689User('dekan', ['name' => 'Dekan Uji', 'fakultas_id' => f689Fakultas()->id]);
     $proposal = f689Proposal($pengaju, [
         'judul' => 'Proposal tinjau F9',
         'status' => 'Dikirim',
         'file_path' => 'proposal/contoh.pdf',
     ]);
 
-    $response = $this->actingAs($verifikator)->get(route('proposal.tinjau', $proposal->id));
+    $response = $this->actingAs($dekan)->get(route('proposal.tinjau', $proposal->id));
 
     $response->assertOk();
     $response->assertSee('Preview Proposal');
@@ -192,9 +193,9 @@ test('f9: tombol preview proposal di tinjau memakai modal preview bersama dengan
     $response->assertSee('data-preview-url', false);
 });
 
-test('f9: endpoint preview proposal menampilkan berkas inline bagi verifikator', function () {
+test('f9: endpoint preview proposal menampilkan berkas inline bagi dekan', function () {
     Storage::fake('public');
-    $verifikator = f689User('verifikator', ['name' => 'Verifikator Uji']);
+    $dekan = f689User('dekan', ['name' => 'Dekan Uji', 'fakultas_id' => f689Fakultas()->id]);
     $pengaju = f689User('pengaju', ['name' => 'Dr. Andi']);
     Storage::disk('public')->put('proposal/contoh.pdf', '%PDF-1.4 contoh');
     $proposal = f689Proposal($pengaju, [
@@ -203,7 +204,7 @@ test('f9: endpoint preview proposal menampilkan berkas inline bagi verifikator',
         'file_path' => 'proposal/contoh.pdf',
     ]);
 
-    $response = $this->actingAs($verifikator)->get(route('proposal.preview', $proposal->id));
+    $response = $this->actingAs($dekan)->get(route('proposal.preview', $proposal->id));
 
     $response->assertOk();
     expect($response->headers->get('Content-Disposition'))->toContain('inline');

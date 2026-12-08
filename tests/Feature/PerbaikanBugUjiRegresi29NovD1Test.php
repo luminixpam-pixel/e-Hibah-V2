@@ -68,7 +68,7 @@ function d1Proposal(User $pengaju, array $attrs = []): Proposal
         'judul' => 'Proposal uji D1',
         'nama_ketua' => $pengaju->name,
         'fakultas_prodi' => d1Fakultas()->id,
-        'status' => 'Lolos Administrasi',
+        'status' => 'Lolos Verifikasi Fakultas',
         'biaya' => 1000000,
     ], $attrs));
 }

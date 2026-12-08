@@ -109,8 +109,6 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         ->middleware('role:pengaju')->name('dashboard.pengaju');
     Route::get('/dashboard/reviewer', [RoleDashboardController::class, 'reviewer'])
         ->middleware('role:reviewer')->name('dashboard.reviewer');
-    Route::get('/dashboard/verifikator', [RoleDashboardController::class, 'verifikator'])
-        ->middleware('role:verifikator')->name('dashboard.verifikator');
     Route::get('/dashboard/lppm', [RoleDashboardController::class, 'lppm'])
         ->middleware('role:lppm')->name('dashboard.lppm');
     Route::get('/dashboard/dekan', [RoleDashboardController::class, 'dekan'])
@@ -136,9 +134,11 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     // Detail proposal yang diikuti sebagai anggota tim (read-only).
     Route::get('/anggota/proposal/{id}', [ProposalMemberController::class, 'show'])->name('anggota.proposal.show');
 
-    // Verifikasi administrasi (formulir pemeriksaan oleh verifikator).
+    // Verifikasi fakultas (Batch 3): formulir pemeriksaan oleh
+    // Dekan fakultas pengusul; LPPM bisa override. Cakupan
+    // fakultas Dekan dicek di VerificationController.
     Route::post('/verifikasi/{proposal}', [VerificationController::class, 'store'])
-        ->middleware('role:verifikator')->name('verifikasi.store');
+        ->middleware('role:dekan,lppm')->name('verifikasi.store');
 
     // Proposal Actions (General)
     Route::controller(ProposalController::class)->group(function () {
@@ -150,7 +150,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
         Route::get('/proposal/preview/{id}', 'preview')->name('proposal.preview');
         Route::delete('/proposal/{id}', 'destroy')->name('proposal.destroy');
         Route::get('/proposal/{id}/tinjau', 'tinjau')->name('proposal.tinjau');
-        Route::patch('/proposal/{id}/keputusan', 'keputusan')->middleware('role:admin')->name('proposal.keputusan');
+        Route::patch('/proposal/{id}/keputusan', 'keputusan')->middleware('role:admin,kepala_lppm')->name('proposal.keputusan');
 
         // Monitoring Statuses
         Route::get('/proposal-disetujui', 'proposalDisetujui')->name('monitoring.proposalDisetujui');
@@ -311,6 +311,12 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::post('/proposal/{id}/kembalikan-reviewer', [ProposalController::class, 'kembalikanKeReviewer'])
         ->middleware('role:admin,lppm')->name('proposal.kembalikanKeReviewer');
 
+    // Buka putaran 2 review untuk proposal PkM (Batch 3, butir 4):
+    // hanya PkM putaran 1 yang selesai dengan skor di bawah 6,5
+    // atau tanpa laporan kemajuan (dicek di controller).
+    Route::post('/proposal/{id}/putaran-kedua-pkm', [ProposalController::class, 'mulaiPutaranKeduaPkm'])
+        ->middleware('role:admin,lppm')->name('proposal.putaranKeduaPkm');
+
     // Master data LPPM + pengumuman + laporan error (Fase 6) — admin & LPPM.
     Route::middleware('role:admin,lppm')->group(function () {
         // Master data (story 15)
@@ -430,7 +436,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'role:pengaju,reviewer'])->group(function () {
     Route::get('/proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
     Route::post('/proposal/store', [ProposalController::class, 'store'])->name('proposal.store');
-    // Kirim Draft / Revisi Administrasi langsung dari daftar proposal.
+    // Kirim Draft / Revisi Verifikasi Fakultas langsung dari daftar proposal.
     Route::post('/proposal/{id}/kirim', [ProposalController::class, 'submit'])->name('proposal.kirim');
 });
 
@@ -440,11 +446,12 @@ Route::middleware(['auth', 'role:reviewer'])->group(function () {
     Route::post('/reviewer/isi-review/{id}', [ReviewerController::class, 'submitReview'])->name('review.simpan');
 });
 
-/* --- ROLE: STAF MONITORING (ADMIN, REVIEWER, VERIFIKATOR, LPPM, DEKAN, KEPALA LPPM) --- */
+/* --- ROLE: STAF MONITORING (ADMIN, REVIEWER, LPPM, DEKAN, KEPALA LPPM) --- */
+/* Batch 3: verifikator dihapus dari grup ini. */
 /* Pengaju sengaja tidak masuk grup ini (403 di route); pembatasan per-role
    yang lebih halus (reviewer hanya yang ditugaskan, staf melihat semua)
    ada di batasiDaftarMonitoring() di ProposalController. */
-Route::middleware(['auth', 'role:admin,reviewer,verifikator,lppm,dekan,kepala_lppm'])->group(function () {
+Route::middleware(['auth', 'role:admin,reviewer,lppm,dekan,kepala_lppm'])->group(function () {
     Route::get('/proposal-perlu-direview', [ProposalController::class, 'perluDireview'])->name('monitoring.proposalPerluDireview');
     Route::get('/proposal-sedang-direview', [ProposalController::class, 'proposalSedangDireview'])->name('monitoring.proposalSedangDireview');
     Route::get('/daftar-review', [ProposalController::class, 'daftarReview'])->name('monitoring.daftarReview');

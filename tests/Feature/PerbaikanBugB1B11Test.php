@@ -79,7 +79,7 @@ test('bb2: penugasan reviewer yang sama menampilkan pesan error dan isian dipert
     $lppm = bbUser('lppm', ['name' => 'Lppm']);
     $reviewer = bbUser('reviewer', ['name' => 'Sinta']);
     $skema = bbSkema();
-    $proposal = bbProposal($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = bbProposal($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
     $deadline = now()->addWeek()->format('Y-m-d\\TH:i');
 
     $response = $this->actingAs($lppm)
@@ -105,7 +105,7 @@ test('bb2: penugasan reviewer yang sama menampilkan pesan error dan isian dipert
     $response->assertSee('<option value="'.$reviewer->id.'" selected', false);
     $response->assertSee('value="'.$deadline.'"', false);
 
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('proposal_reviewers', 0);
 });
 
@@ -146,11 +146,11 @@ test('bb4: halaman tinjau menampilkan total RAB dan rekomendasi biaya reviewer s
     $response->assertSee('Rp 4.500.000');
 });
 
-// --- B5: proposal disetujui tampil untuk verifikator ---
+// --- B5: proposal disetujui tampil untuk dekan ---
 
-test('bb5: proposal berstatus Disetujui tampil di halaman proposal disetujui untuk verifikator', function () {
+test('bb5: proposal berstatus Disetujui tampil di halaman proposal disetujui untuk dekan', function () {
     $pengaju = bbUser('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = bbUser('verifikator', ['name' => 'Verifikator']);
+    $dekan = bbUser('dekan', ['name' => 'Dekan FTI']);
     $skema = bbSkema();
     $proposal = bbProposal($pengaju, $skema, [
         'judul' => 'Proposal disetujui uji',
@@ -158,7 +158,7 @@ test('bb5: proposal berstatus Disetujui tampil di halaman proposal disetujui unt
         'status_pendanaan' => 'Disetujui',
     ]);
 
-    $response = $this->actingAs($verifikator)->get(route('monitoring.proposalDisetujui'));
+    $response = $this->actingAs($dekan)->get(route('monitoring.proposalDisetujui'));
 
     $response->assertOk();
     $response->assertSee('Proposal disetujui uji');

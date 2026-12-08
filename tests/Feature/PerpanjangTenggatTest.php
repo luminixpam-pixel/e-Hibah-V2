@@ -4,8 +4,8 @@
 // Tanpa endpoint ini, proposal yang review_deadline-nya lewat mentok di
 // "Sedang Direview" karena ReviewerController menolak isi-review/submit,
 // dan tidak ada jalur berfungsi untuk memperpanjangnya (assignReviewer
-// hanya menerima "Lolos Administrasi", proposal.update hanya Draft /
-// Revisi Administrasi). Helper berprefix pt* agar tidak bentrok dengan
+// hanya menerima "Lolos Verifikasi Fakultas", proposal.update hanya Draft /
+// Revisi Verifikasi Fakultas). Helper berprefix pt* agar tidak bentrok dengan
 // test lain.
 
 use App\Models\Fakultas;
@@ -262,11 +262,11 @@ test('pt: perpanjangan pada proposal Draft ditolak, tenggat tidak berubah', func
     $this->assertDatabaseCount('notifications', 0);
 });
 
-test('pt: perpanjangan pada proposal Lolos Administrasi ditolak dan diarahkan ke plotting ulang', function () {
+test('pt: perpanjangan pada proposal Lolos Verifikasi Fakultas ditolak dan diarahkan ke plotting ulang', function () {
     $ketua = ptUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = ptUser('admin', ['name' => 'Admin']);
     $proposal = ptProposal($ketua, ptSkema(), [
-        'status' => 'Lolos Administrasi',
+        'status' => 'Lolos Verifikasi Fakultas',
         'review_deadline' => now()->addWeek(),
     ]);
     $tenggatLama = $proposal->review_deadline->copy();
@@ -277,7 +277,7 @@ test('pt: perpanjangan pada proposal Lolos Administrasi ditolak dan diarahkan ke
             'review_deadline' => now()->addWeeks(2)->format('Y-m-d\TH:i'),
         ]);
 
-    $response->assertSessionHas('error', 'Proposal yang Lolos Administrasi belum ditugaskan reviewer — gunakan plotting ulang (assignReviewer) untuk menetapkan tenggat.');
+    $response->assertSessionHas('error', 'Proposal yang Lolos Verifikasi Fakultas belum ditugaskan reviewer — gunakan plotting ulang (assignReviewer) untuk menetapkan tenggat.');
     expect($proposal->fresh()->review_deadline->equalTo($tenggatLama))->toBeTrue();
     $this->assertDatabaseCount('notifications', 0);
 });

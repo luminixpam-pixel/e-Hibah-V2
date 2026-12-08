@@ -12,12 +12,12 @@ class ProposalReviewerController extends Controller
 {
     /**
      * GET /lppm/plotting — antrean plotting LPPM (story 16).
-     * Menampilkan proposal berstatus 'Lolos Administrasi' beserta
+     * Menampilkan proposal berstatus 'Lolos Verifikasi Fakultas' beserta
      * kandidat reviewer terurut skor kecocokan (story 19).
      */
     public function plotting()
     {
-        $proposals = Proposal::where('status', 'Lolos Administrasi')
+        $proposals = Proposal::where('status', 'Lolos Verifikasi Fakultas')
             ->with(['user', 'skema', 'reviewers', 'members'])
             ->latest()
             ->get();

@@ -60,7 +60,7 @@ test('dasbor kepala LPPM menampilkan analitik per periode dan per status', funct
     f4dProposal($pengaju, $skema, ['judul' => 'Proposal draft', 'status' => 'Draft', 'periode_id' => $periode2025->id]);
     f4dProposal($pengaju, $skema, ['judul' => 'Proposal dikirim satu', 'status' => 'Dikirim', 'periode_id' => $periode2025->id]);
     f4dProposal($pengaju, $skema, ['judul' => 'Proposal dikirim dua', 'status' => 'Dikirim', 'periode_id' => $periode2025->id]);
-    f4dProposal($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Administrasi', 'periode_id' => $periode2026->id]);
+    f4dProposal($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Verifikasi Fakultas', 'periode_id' => $periode2026->id]);
     f4dProposal($pengaju, $skema, ['judul' => 'Proposal disetujui', 'status' => 'Disetujui', 'periode_id' => $periode2026->id]);
     f4dProposal($pengaju, $skema, ['judul' => 'Proposal tanpa periode', 'status' => 'Ditolak', 'periode_id' => null]);
 
@@ -71,12 +71,12 @@ test('dasbor kepala LPPM menampilkan analitik per periode dan per status', funct
     $response->assertSee('Periode 2025');
     $response->assertSee('Periode 2026');
     $response->assertSee('Tanpa periode');
-    $response->assertSee('Lolos Administrasi');
+    $response->assertSee('Lolos Verifikasi Fakultas');
     $response->assertSee('Review Selesai');
 
     // Baris Periode 2025: total 3 (1 Draft, 2 Dikirim, sisanya 0).
     $response->assertSeeInOrder(['Periode 2025', '3', '1', '2', '0', '0', '0', '0', '0', '0', '0', '0']);
-    // Baris Periode 2026: total 2 (1 Lolos Administrasi, 1 Disetujui, sisanya 0).
+    // Baris Periode 2026: total 2 (1 Lolos Verifikasi Fakultas, 1 Disetujui, sisanya 0).
     $response->assertSeeInOrder(['Periode 2026', '2', '0', '0', '0', '1', '0', '0', '0', '1', '0', '0']);
     // Baris Tanpa periode: total 1 (1 Ditolak, sisanya 0).
     $response->assertSeeInOrder(['Tanpa periode', '1', '0', '0', '0', '0', '0', '0', '0', '0', '1', '0']);

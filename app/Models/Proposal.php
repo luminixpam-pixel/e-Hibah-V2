@@ -40,6 +40,15 @@ class Proposal extends Model
         'keterangan',
         'status_pendanaan',
         'catatan_revisi',
+        // Pengesahan Batch 3 (revisi pasca-demo LPPM 7 Des 2026):
+        // Dekan mengesahkan saat verifikasi fakultas (aksi Sahkan),
+        // Kepala LPPM mengesahkan saat ranking selesai (status jadi
+        // 'Menunggu Keputusan'). Nullable — bila belum ada, Bagian C
+        // dokumen gabungan menampilkan 'Belum disahkan'.
+        'disahkan_dekan_oleh',
+        'disahkan_dekan_pada',
+        'disahkan_kepala_lppm_oleh',
+        'disahkan_kepala_lppm_pada',
         'laporan_kemajuan',
         'laporan_akhir',
         'file_laporan_akhir',
@@ -138,6 +147,8 @@ class Proposal extends Model
      */
     protected $casts = [
         'review_deadline' => 'datetime',
+        'disahkan_dekan_pada' => 'datetime',
+        'disahkan_kepala_lppm_pada' => 'datetime',
         'putaran_review' => 'integer',
         'anggota' => 'array', // Mengonversi JSON di database menjadi Array PHP secara otomatis
         'biaya' => 'integer', // Memastikan biaya diproses sebagai angka
@@ -151,6 +162,63 @@ class Proposal extends Model
     public function isPkm(): bool
     {
         return $this->skema?->kategori === 'PkM';
+    }
+
+    /**
+     * Ambang skor putaran 2 PkM (Batch 3, butir 30 daftar revisi
+     * pasca-demo LPPM 7 Des 2026: putaran 2 untuk "skor di bawah
+     * 6,5").
+     *
+     * PEMETAAN SEMENTARA — PERLU KONFIRMASI LPPM: rubrik PkM di
+     * sistem memakai total skor skala 100 (7 kriteria, skor 1–4,
+     * lihat RubrikSeeder + Rubrik::hitungTotal()), jadi "6,5" tidak
+     * punya padanan langsung di rubrik. Yang dipakai di sini adalah
+     * 6,5 pada skala 10 → total skor < 65. Bila LPPM ternyata
+     * memakai skala lain (mis. rata-rata per kriteria), ubah
+     * konstanta ini + butuhPutaranKeduaPkm() — JANGAN diam-diam
+     * mengganti angka di tempat lain.
+     */
+    public const AMBANG_SKOR_PUTARAN_KEDUA_PKM = 65;
+
+    /**
+     * Rata-rata total skor review pada putaran berjalan (null bila
+     * belum ada review masuk di putaran itu).
+     */
+    public function rataRataSkorPutaranBerjalan(): ?float
+    {
+        $rata = $this->reviews()
+            ->where('putaran', (int) $this->putaran_review)
+            ->avg('total_score');
+
+        return $rata !== null ? (float) $rata : null;
+    }
+
+    /**
+     * Apakah proposal PkM ini memenuhi syarat masuk putaran 2
+     * (Batch 3, butir 4)? Syarat: skema PkM, putaran 1 sudah selesai
+     * ('Review Selesai'), DAN salah satu pemicu terpenuhi:
+     *  - rata-rata total skor putaran 1 di bawah ambang 6,5
+     *    (lihat AMBANG_SKOR_PUTARAN_KEDUA_PKM), ATAU
+     *  - pengusul belum melaporkan laporan kemajuan.
+     *
+     * CATATAN: pada tahap review, laporan kemajuan praktis selalu
+     * belum ada (laporan kemajuan adalah pasca-hibah), sehingga
+     * pemicu kedua hampir selalu terpenuhi di tahap ini — pemicu
+     * yang operatif di tahap review adalah skor. LPPM tetap yang
+     * memutuskan membuka putaran 2 (tombol manual di
+     * /proposal-selesai); method ini hanya menyatakan kelayakan.
+     * Penelitian tidak pernah masuk putaran 2 (desk review sekali).
+     */
+    public function butuhPutaranKeduaPkm(): bool
+    {
+        if (! $this->isPkm() || $this->status !== 'Review Selesai' || (int) $this->putaran_review !== 1) {
+            return false;
+        }
+
+        $rata = $this->rataRataSkorPutaranBerjalan();
+        $skorRendah = $rata !== null && $rata < self::AMBANG_SKOR_PUTARAN_KEDUA_PKM;
+
+        return $skorRendah || empty($this->laporan_kemajuan);
     }
 
     /**
@@ -252,9 +320,9 @@ class Proposal extends Model
      * ketua, nama anggota, NIDN/NIDK/NIP, maupun identitas pengguna
      * lain — kecuali untuk proposal miliknya sendiri (ketua =
      * dirinya), yang tetap menampilkan namanya. Peran lain (admin,
-     * LPPM, verifikator, dekan, kepala_lppm, pengaju) melihat
-     * identitas seperti biasa: verifikator membutuhkannya untuk
-     * verifikasi administrasi, dan pengaju hanya melihat proposalnya
+     * LPPM, dekan, kepala_lppm, pengaju) melihat
+     * identitas seperti biasa: dekan membutuhkannya untuk
+     * verifikasi fakultas, dan pengaju hanya melihat proposalnya
      * sendiri / yang diikutinya sebagai anggota.
      */
     public function sembunyikanPengusulDari(?User $user): bool

@@ -75,19 +75,21 @@ class ProposalController extends Controller
      * isi proposal yang sedang diverifikasi/direview bisa diubah
      * diam-diam tanpa mengubah statusnya.
      */
-    private const STATUS_DAPAT_DIEDIT = ['Draft', 'Revisi Administrasi', 'Direvisi'];
+    private const STATUS_DAPAT_DIEDIT = ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'];
 
     /**
      * Aturan akses baca proposal (A1): ketua pengusul, anggota tim
      * (status keanggotaan Menunggu/Diterima — yang Ditolak sudah
      * bukan anggota lagi, selaras dengan ProposalMemberController@show),
      * reviewer yang ditugaskan pada proposal itu, dan staf
-     * (verifikator, lppm, dekan, kepala_lppm, admin). Selain itu 403.
+     * (lppm, dekan, kepala_lppm, admin). Selain itu 403.
      * Dipakai download(), preview(), tinjau(), dan downloadReviewPdf().
+     * Batch 3: peran verifikator dihapus — Dekan menggantikannya
+     * sebagai pemeriksa fakultas.
      */
     private function dapatMengaksesProposal(Proposal $proposal, User $user): bool
     {
-        if (in_array($user->role, ['admin', 'verifikator', 'lppm', 'dekan', 'kepala_lppm'], true)) {
+        if (in_array($user->role, ['admin', 'lppm', 'dekan', 'kepala_lppm'], true)) {
             return true;
         }
 
@@ -104,10 +106,10 @@ class ProposalController extends Controller
 
     /**
      * Role staf untuk halaman daftar monitoring (keputusan audit #10):
-     * admin, verifikator, lppm, dekan, dan kepala_lppm melihat semua
-     * proposal di halaman tersebut.
+     * admin, lppm, dekan, dan kepala_lppm melihat semua
+     * proposal di halaman tersebut. Batch 3: verifikator dihapus.
      */
-    private const ROLE_STAF_MONITORING = ['admin', 'verifikator', 'lppm', 'dekan', 'kepala_lppm'];
+    private const ROLE_STAF_MONITORING = ['admin', 'lppm', 'dekan', 'kepala_lppm'];
 
     /**
      * Batasi query daftar monitoring menurut role (keputusan audit #10).
@@ -1530,7 +1532,7 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengubah proposal ini.');
         }
 
-        // Hanya Draft, Revisi Administrasi, dan Direvisi yang boleh
+        // Hanya Draft, Revisi Verifikasi Fakultas, dan Direvisi yang boleh
         // dibuka untuk diubah; proposal yang sudah Dikirim dan
         // seterusnya tidak bisa lagi diedit isinya (lihat
         // STATUS_DAPAT_DIEDIT). 'Direvisi' bisa diedit pengaju untuk
@@ -1578,7 +1580,7 @@ class ProposalController extends Controller
         // Peringatan dinamis bila pengaju diblokir tanggungan/blacklist
         // (bug #6) — hanya relevan bila proposal masih bisa dikirim.
         $user = auth()->user();
-        $peringatanTanggungan = in_array($proposal->status, ['Draft', 'Revisi Administrasi'], true)
+        $peringatanTanggungan = in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas'], true)
             ? $this->peringatanTanggungan($user, (int) $proposal->id)
             : null;
 
@@ -1599,7 +1601,7 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengubah proposal ini.');
         }
 
-        // Sama seperti edit(): hanya Draft dan Revisi Administrasi
+        // Sama seperti edit(): hanya Draft dan Revisi Verifikasi Fakultas
         // yang boleh diubah. Sebelumnya PUT ke proposal Dikirim /
         // Sedang Direview / Disetujui tetap mengubah judul, berkas,
         // RAB, anggota, dan skema tanpa mengubah statusnya.
@@ -1621,9 +1623,9 @@ class ProposalController extends Controller
 
         $user = auth()->user();
         $aksi = $request->input('aksi', 'submit');
-        // Kirim ulang hasil Revisi Administrasi dihitung sebagai pengajuan juga,
+        // Kirim ulang hasil Revisi Verifikasi Fakultas dihitung sebagai pengajuan juga,
         // supaya proposal kembali ke antrean verifikasi (status Dikirim).
-        $kirimPengajuan = $aksi === 'submit' && in_array($proposal->status, ['Draft', 'Revisi Administrasi']);
+        $kirimPengajuan = $aksi === 'submit' && in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas']);
         // Kirim revisi atas keputusan Direvisi (F2, 1 Des 2026):
         // pengaju mengirim hasil revisi → status 'Hasil Revisi', BUKAN
         // 'Dikirim' (tidak kembali ke verifikasi; langsung antre
@@ -1939,7 +1941,7 @@ class ProposalController extends Controller
     }
 
     /**
-     * Kirim proposal Draft / Revisi Administrasi / Direvisi langsung
+     * Kirim proposal Draft / Revisi Verifikasi Fakultas / Direvisi langsung
      * dari daftar (tombol "Kirim" di /proposal). 'Direvisi' mengirim
      * revisi (status 'Hasil Revisi'), bukan pengajuan baru. Sebelumnya
      * pengajuan hanya bisa lewat form edit, dan tombol "Simpan & Kirim"
@@ -1959,9 +1961,9 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk mengirim proposal ini.');
         }
 
-        // Hanya Draft, Revisi Administrasi, dan Direvisi yang bisa dikirim.
+        // Hanya Draft, Revisi Verifikasi Fakultas, dan Direvisi yang bisa dikirim.
         // 'Direvisi' → kirim revisi (status 'Hasil Revisi'), bukan pengajuan baru.
-        if (! in_array($proposal->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true)) {
+        if (! in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'], true)) {
             return back()->with('error', 'Proposal ini sudah tidak bisa dikirim (status: '.$proposal->status.').');
         }
 
@@ -2063,7 +2065,7 @@ class ProposalController extends Controller
         DB::transaction(function () use ($proposal, $user, &$gagal) {
             $terkunci = Proposal::where('id', $proposal->id)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($terkunci->status, ['Draft', 'Revisi Administrasi', 'Direvisi'], true)) {
+            if (! in_array($terkunci->status, ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'], true)) {
                 $gagal = 'Proposal ini sudah tidak bisa dikirim (status: '.$terkunci->status.').';
 
                 return;
@@ -2119,7 +2121,7 @@ class ProposalController extends Controller
 
         // A1: berkas proposal hanya boleh diunduh pihak yang berhak
         // atas proposal itu (ketua, anggota tim, reviewer yang
-        // ditugaskan, verifikator, lppm, dekan, kepala_lppm, admin).
+        // ditugaskan, lppm, dekan, kepala_lppm, admin).
         // Sebelumnya user login mana pun bisa mengunduh berkas
         // proposal orang lain hanya dengan menebak ID-nya.
         if (! $this->dapatMengaksesProposal($proposal, auth()->user())) {
@@ -2188,12 +2190,12 @@ class ProposalController extends Controller
         ]);
 
         // Proteksi tambahan
-        // Proposal yang Lolos Administrasi boleh di-plotting, dan
+        // Proposal yang Lolos Verifikasi Fakultas boleh di-plotting, dan
         // proposal yang Sedang Direview boleh diganti reviewernya
         // (T5 uji manual regresi #12) — sebelumnya hanya Lolos
         // Administrasi. Status lain tetap ditolak.
-        if (! in_array($proposal->status, ['Lolos Administrasi', 'Sedang Direview'], true)) {
-            return back()->withInput()->with('error', 'Hanya proposal yang Lolos Administrasi atau Sedang Direview yang bisa di-plotting/diubah reviewernya (status: '.$proposal->status.').');
+        if (! in_array($proposal->status, ['Lolos Verifikasi Fakultas', 'Sedang Direview'], true)) {
+            return back()->withInput()->with('error', 'Hanya proposal yang Lolos Verifikasi Fakultas atau Sedang Direview yang bisa di-plotting/diubah reviewernya (status: '.$proposal->status.').');
         }
 
         // Penjaga baru (T5): reviewer yang SUDAH mengirim review untuk
@@ -2280,7 +2282,7 @@ class ProposalController extends Controller
      * sementara proposal masih "Sedang Direview": tanpa ini reviewer
      * tidak bisa lagi membuka form isi-review maupun submit, dan
      * proposal mentok di tahap review. Berbeda dengan assignReviewer
-     * (T5: plotting ulang dari "Lolos Administrasi" ATAU penggantian
+     * (T5: plotting ulang dari "Lolos Verifikasi Fakultas" ATAU penggantian
      * reviewer dari "Sedang Direview"), method ini hanya mengubah
      * review_deadline — status, reviewer, dan review yang sudah
      * masuk tidak disentuh.
@@ -2309,12 +2311,12 @@ class ProposalController extends Controller
         ]);
 
         // Hanya proposal yang sedang direview yang tenggatnya bisa
-        // diperpanjang. Proposal "Lolos Administrasi" belum punya
+        // diperpanjang. Proposal "Lolos Verifikasi Fakultas" belum punya
         // tenggat berjalan — perpanjangannya lewat plotting ulang
         // via assignReviewer.
         if ($proposal->status !== 'Sedang Direview') {
-            if ($proposal->status === 'Lolos Administrasi') {
-                return back()->withInput()->with('error', 'Proposal yang Lolos Administrasi belum ditugaskan reviewer — gunakan plotting ulang (assignReviewer) untuk menetapkan tenggat.');
+            if ($proposal->status === 'Lolos Verifikasi Fakultas') {
+                return back()->withInput()->with('error', 'Proposal yang Lolos Verifikasi Fakultas belum ditugaskan reviewer — gunakan plotting ulang (assignReviewer) untuk menetapkan tenggat.');
             }
 
             return back()->withInput()->with('error', 'Hanya proposal yang Sedang Direview yang tenggatnya bisa diperpanjang (status: '.$proposal->status.').');
@@ -2433,6 +2435,93 @@ class ProposalController extends Controller
     }
 
     /**
+     * Buka putaran 2 review untuk proposal PkM (Batch 3, butir 4,
+     * revisi pasca-demo LPPM 7 Des 2026 — diputuskan user 8 Des
+     * 2026): review PkM tetap 2 putaran. Putaran 1 desk review
+     * (online) untuk semua proposal PkM; putaran 2 hanya untuk
+     * proposal PkM dengan skor di bawah 6,5 ATAU yang tidak
+     * melaporkan laporan kemajuan. Penelitian tetap 1 kali desk
+     * review (tidak bisa masuk putaran 2).
+     *
+     * Syarat kelayakan ada di Proposal::butuhPutaranKeduaPkm():
+     * PkM, status 'Review Selesai', putaran_review 1, dan salah
+     * satu pemicu (skor rata-rata putaran 1 < 65 — pemetaan 6,5
+     * skala 10 ke total skor skala 100, PERLU KONFIRMASI LPPM —
+     * atau belum ada laporan kemajuan). Pembukaan putaran 2
+     * dilakukan manual oleh LPPM/admin (bukan otomatis saat
+     * review selesai), supaya LPPM yang menilai pemicunya.
+     *
+     * Mekanisme memakai kembali putaran_review (F2): review
+     * putaran 1 dipertahankan sebagai riwayat, reviewer yang sama
+     * menilai ulang di putaran 2, dan penghitung 'Review Selesai'
+     * memakai putaran berjalan.
+     */
+    public function mulaiPutaranKeduaPkm(Request $request, $id)
+    {
+        $proposal = Proposal::findOrFail($id);
+
+        // Pertahanan berlapis: route sudah memakai middleware
+        // role:admin,lppm, tapi cek di sini juga mengikuti pola
+        // setReview() agar pemanggilan langsung tetap tertolak.
+        if (! in_array(auth()->user()->role, ['admin', 'lppm'], true)) {
+            abort(403, 'Hanya admin atau LPPM yang boleh membuka putaran 2 review PkM.');
+        }
+
+        // Batas tenggat sama seperti kembalikanKeReviewer.
+        $request->validate([
+            'review_deadline' => 'required|date|after_or_equal:today|before:'.now()->addYears(2)->format('Y-m-d'),
+        ], [
+            'review_deadline.required' => 'Tenggat penilaian putaran 2 wajib diisi.',
+            'review_deadline.date' => 'Tenggat penilaian putaran 2 harus berupa tanggal yang valid.',
+            'review_deadline.after_or_equal' => 'Tenggat waktu tidak boleh tanggal yang sudah lewat.',
+            'review_deadline.before' => 'Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.',
+        ]);
+
+        if (! $proposal->butuhPutaranKeduaPkm()) {
+            return back()->withInput()->with('error', 'Proposal ini tidak memenuhi syarat putaran 2 PkM (hanya proposal PkM yang selesai putaran 1 dengan skor rata-rata di bawah 6,5 atau belum melaporkan laporan kemajuan).');
+        }
+
+        $reviewerIds = $proposal->reviewers->pluck('id')->all();
+
+        if (count($reviewerIds) < 1) {
+            return back()->withInput()->with('error', 'Proposal ini belum punya reviewer ditugaskan — gunakan plotting (assignReviewer) untuk menugaskan reviewer terlebih dahulu.');
+        }
+
+        $putaranBaru = ((int) $proposal->putaran_review) + 1;
+        $tenggatBaru = Carbon::parse($request->review_deadline);
+
+        $proposal->update([
+            'status' => 'Sedang Direview',
+            'review_deadline' => $tenggatBaru,
+            'putaran_review' => $putaranBaru,
+        ]);
+
+        $deadlineWib = $tenggatBaru->copy()->timezone('Asia/Jakarta');
+
+        foreach ($reviewerIds as $reviewerId) {
+            NotificationHelper::send(
+                (int) $reviewerId,
+                'Penilaian Putaran 2 PkM',
+                'Proposal PkM "'.$proposal->judul.'" masuk putaran 2 review (putaran '.$putaranBaru.'). Tenggat penilaian: '.$deadlineWib->translatedFormat('d M Y H:i').' WIB.',
+                'info',
+                $proposal->id
+            );
+        }
+
+        NotificationHelper::send(
+            (int) $proposal->user_id,
+            'Proposal PkM Masuk Putaran 2 Review',
+            'Proposal PkM "'.$proposal->judul.'" masuk putaran 2 review.',
+            'info',
+            $proposal->id
+        );
+
+        $this->logActivity("Membuka putaran 2 review PkM untuk proposal ID {$id} (putaran {$putaranBaru}, tenggat ".$deadlineWib->translatedFormat('d M Y H:i').' WIB) oleh '.auth()->user()->username);
+
+        return back()->with('success', 'Putaran 2 review PkM dibuka (putaran '.$putaranBaru.'). Tenggat baru: '.$deadlineWib->translatedFormat('d M Y H:i').' WIB.');
+    }
+
+    /**
      * Hapus Proposal
      */
     public function destroy($id)
@@ -2520,8 +2609,11 @@ class ProposalController extends Controller
      * halaman PDF butuh pustaka merge (mis. FPDI/setasign/fpdi)
      * yang tidak ada di composer.lock.
      *
-     * Akses: ketua pengusul, admin, lppm. Reviewer DITOLAK 403 —
-     * dokumen ini memuat identitas pengusul (butir 27 / Item 6).
+     * Akses: ketua pengusul, admin, lppm. Batch 3: Kepala LPPM
+     * dan Dekan (hanya fakultasnya sendiri) juga boleh — keduanya
+     * adalah pengesah dokumen ini (Bagian C) dan perlu memeriksa
+     * pengesahannya tampil. Reviewer DITOLAK 403 — dokumen ini
+     * memuat identitas pengusul (butir 27 / Item 6).
      * Pengaju lain 403; tamu dialihkan ke login (middleware auth).
      */
     public function downloadDokumenGabungan($id)
@@ -2531,8 +2623,10 @@ class ProposalController extends Controller
 
         $user = auth()->user();
 
-        $bolehUnduh = in_array($user->role, ['admin', 'lppm'], true)
-            || (int) $proposal->user_id === (int) $user->id;
+        $bolehUnduh = in_array($user->role, ['admin', 'lppm', 'kepala_lppm'], true)
+            || (int) $proposal->user_id === (int) $user->id
+            || ($user->role === 'dekan' && $user->fakultas_id
+                && (int) $proposal->fakultas_prodi === (int) $user->fakultas_id);
 
         if (! $bolehUnduh) {
             abort(403, 'Anda tidak memiliki izin untuk mengunduh dokumen gabungan proposal ini.');
@@ -2622,7 +2716,7 @@ class ProposalController extends Controller
         $query = Proposal::with(['reviewers', 'user']);
 
         // Halaman antrean plotting/review (keputusan audit #10):
-        // staf (admin, verifikator, lppm, dekan, kepala_lppm) melihat
+        // staf (admin, lppm, dekan, kepala_lppm) melihat
         // antrean yang perlu diplot / sedang direview; reviewer hanya
         // yang ditugaskan kepadanya. Pengaju ditolak — ia memantau
         // proposalnya lewat Status Proposal. Sebelumnya pengaju (dan
@@ -2630,10 +2724,10 @@ class ProposalController extends Controller
         // tidak ada cabang else.
         if (in_array($user->role, self::ROLE_STAF_MONITORING, true)) {
             // Staf bisa melihat semua yang perlu diplot atau sedang direview.
-            // 'Lolos Administrasi' wajib ada: endpoint assignReviewer hanya
+            // 'Lolos Verifikasi Fakultas' wajib ada: endpoint assignReviewer hanya
             // menerima proposal berstatus itu, jadi tanpa status ini form
             // plotting di halaman ini tidak pernah terisi (uji ke-5d butir 8).
-            $query->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Administrasi', 'Sedang Direview', 'Hasil Revisi']);
+            $query->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Verifikasi Fakultas', 'Sedang Direview', 'Hasil Revisi']);
         } elseif ($user->role === 'reviewer') {
             // Reviewer HANYA melihat proposal yang ditugaskan kepadanya
             $query->where('status', 'Sedang Direview')
@@ -2750,7 +2844,7 @@ class ProposalController extends Controller
         // semua, pengaju hanya proposalnya sendiri, reviewer hanya
         // yang ditugaskan kepadanya.
         $proposals = $this->batasiDaftarMonitoring(
-            Proposal::whereIn('status', ['Ditolak', 'Direvisi', 'Revisi Administrasi', 'Revisi'])
+            Proposal::whereIn('status', ['Ditolak', 'Direvisi', 'Revisi Verifikasi Fakultas', 'Revisi'])
         )->latest()->get();
 
         return view('proposal.proposal-direvisi', compact('proposals'));
@@ -2759,10 +2853,10 @@ class ProposalController extends Controller
     // Fungsi untuk Proposal Disetujui
     public function proposalDisetujui()
     {
-        // Halaman monitoring (menu Verifikasi, untuk verifikator + admin):
+        // Halaman monitoring (menu Verifikasi, untuk dekan + admin):
         // menampilkan SEMUA proposal berstatus 'Disetujui', bukan hanya
         // milik pengguna yang login. Sebelumnya query difilter
-        // user_id = pengguna login, sehingga verifikator — yang tidak
+        // user_id = pengguna login, sehingga dekan — yang tidak
         // pernah menjadi pemilik proposal — selalu melihat halaman kosong
         // ("Belum ada proposal yang disetujui") meski ada proposal
         // Disetujui. Pola ini sama dengan halaman monitoring lain
@@ -2830,30 +2924,39 @@ class ProposalController extends Controller
         // 'Menunggu Keputusan' (H4, Batch 2) adalah langkah ranking:
         // LPPM meranking proposal yang sudah selesai direview, lalu
         // admin mencatatnya di sini sebelum Yayasan memutuskan.
-        $validated = $request->validate([
-            'status_pendanaan' => 'required|string|in:Disetujui,Ditolak,Direvisi,Menunggu Keputusan',
-            // Catatan revisi (temuan uji manual #18, 3 Des 2026):
-            // wajib bila keputusan Direvisi — tanpa catatan, pengaju
-            // tidak tahu apa yang harus diperbaiki. Untuk keputusan
-            // lain catatannya dikosongkan: catatan revisi hanya
-            // berlaku selama revisi diminta.
-            'catatan_revisi' => 'nullable|string|max:2000|required_if:status_pendanaan,Direvisi',
-        ], [
-            'catatan_revisi.required_if' => 'Catatan revisi wajib diisi bila keputusan adalah Direvisi.',
-            'catatan_revisi.max' => 'Catatan revisi maksimal 2000 karakter.',
+        // Batch 3: 'Direvisi' DIHAPUS dari pilihan keputusan akhir
+        // (final hanya Disetujui / Ditolak, agar tidak revisi tanpa
+        // selesai). Alur revisi saat proses review (status proposal
+        // 'Direvisi' → kirim revisi → 'Hasil Revisi' →
+        // kembalikanKeReviewer) TETAP ADA untuk proposal yang sudah
+        // berstatus Direvisi dari sebelum Batch 3; hanya saja tidak
+        // ada lagi keputusan akhir baru yang menciptakannya. Catatan
+        // revisi lama tetap tersimpan di kolom catatan_revisi dan
+        // tetap tampil di dashboard pengaju.
+        $request->validate([
+            'status_pendanaan' => 'required|string|in:Disetujui,Ditolak,Menunggu Keputusan',
         ]);
 
         // H4 (Batch 2, revisi pasca-demo LPPM 7 Des 2026):
         // keputusan pendanaan adalah kewenangan Yayasan — LPPM
         // hanya meranking. Alurnya:
         //   Review Selesai -> Menunggu Keputusan -> Disetujui /
-        //   Ditolak / Direvisi.
+        //   Ditolak.
         // Ranking hanya dari 'Review Selesai'; keputusan akhir
         // boleh dicatat dari 'Review Selesai' (perilaku lama) maupun
         // dari 'Menunggu Keputusan'. Pesan penolakan untuk keputusan
         // akhir dipertahankan verbatim (ada tes yang mengandalkannya).
         $keputusan = $request->status_pendanaan;
         $isRanking = $keputusan === 'Menunggu Keputusan';
+
+        // Batch 3: ranking boleh dilakukan Kepala LPPM (saat itulah
+        // ia mengesahkan — lihat bawah), tetapi keputusan akhir
+        // tetap kewenangan admin (mencatat keputusan Yayasan).
+        // Route sudah mengizinkan admin + kepala_lppm; tolak
+        // keputusan akhir dari kepala_lppm di sini.
+        if (! $isRanking && auth()->user()->role !== 'admin') {
+            abort(403, 'Hanya admin yang boleh mencatat keputusan akhir pendanaan.');
+        }
 
         if ($isRanking) {
             if ($proposal->status !== 'Review Selesai') {
@@ -2885,19 +2988,27 @@ class ProposalController extends Controller
         if ($isRanking) {
             $proposal->status = 'Menunggu Keputusan';
             $proposal->status_pendanaan = 'Proses';
+
+            // Batch 3: pengesahan Kepala LPPM dicatat saat ranking
+            // selesai — HANYA bila yang meranking memang Kepala
+            // LPPM. Ranking oleh admin tidak mengisi pengesahan ini
+            // (namanya akan salah orang); Bagian C menampilkan
+            // 'Belum disahkan' sampai Kepala LPPM mengesahkan.
+            if (auth()->user()->role === 'kepala_lppm') {
+                $proposal->disahkan_kepala_lppm_oleh = auth()->user()->name;
+                $proposal->disahkan_kepala_lppm_pada = now();
+            }
         } else {
             $proposal->status = $keputusan;
             $proposal->status_pendanaan = $keputusan;
         }
 
-        // 3. Catatan revisi hanya berlaku untuk keputusan Direvisi;
-        // keputusan lain mengosongkannya supaya catatan lama tidak
-        // tampil sebagai revisi yang masih diminta. Key bisa tidak
-        // ada bila field tidak dikirim (nullable) — pakai ?? null
-        // (pola yang sama dengan PengumumanController).
-        $proposal->catatan_revisi = $request->status_pendanaan === 'Direvisi'
-            ? ($validated['catatan_revisi'] ?? null)
-            : null;
+        // 3. Catatan revisi (temuan uji manual #18) hanya berlaku
+        // untuk keputusan Direvisi — karena Direvisi tidak lagi
+        // bisa dipilih (Batch 3), setiap keputusan yang dicatat di
+        // sini mengosongkan catatan revisi lama supaya tidak tampil
+        // sebagai revisi yang masih diminta.
+        $proposal->catatan_revisi = null;
 
         $proposal->save();
 
@@ -2912,7 +3023,6 @@ class ProposalController extends Controller
             'Disetujui' => ['Proposal Disetujui', 'Selamat! Proposal "'.$proposal->judul.'" telah disetujui.', 'success'],
             'Ditolak' => ['Proposal Ditolak', 'Proposal "'.$proposal->judul.'" ditolak.', 'warning'],
             'Menunggu Keputusan' => ['Proposal Menunggu Keputusan Yayasan', 'Proposal "'.$proposal->judul.'" telah selesai direview dan diranking; kini menunggu keputusan pendanaan dari Yayasan.', 'info'],
-            default => ['Proposal Perlu Direvisi', 'Proposal "'.$proposal->judul.'" perlu direvisi. Catatan revisi: '.($proposal->catatan_revisi ?? '-'), 'warning'],
         };
         NotificationHelper::send((int) $proposal->user_id, $judulNotif, $pesanNotif, $tipeNotif, $proposal->id);
 
@@ -2940,9 +3050,9 @@ class ProposalController extends Controller
         // plotting (tidak menugaskan reviewer) — lihat laporan audit
         // bila alur ini masih dipakai, karena proposal Sedang Direview
         // tanpa reviewer tidak akan pernah selesai direview.
-        if (! in_array($proposal->status, ['Lolos Administrasi', 'Perlu Direview'], true)) {
+        if (! in_array($proposal->status, ['Lolos Verifikasi Fakultas', 'Perlu Direview'], true)) {
             return redirect()->route('monitoring.proposalPerluDireview')
-                ->with('error', 'Hanya proposal yang Lolos Administrasi yang bisa dipindahkan ke tahap review (status: '.$proposal->status.').');
+                ->with('error', 'Hanya proposal yang Lolos Verifikasi Fakultas yang bisa dipindahkan ke tahap review (status: '.$proposal->status.').');
         }
 
         // Ubah status agar masuk ke kategori "Perlu Direview"
@@ -2965,6 +3075,17 @@ class ProposalController extends Controller
             abort(403, 'Anda tidak memiliki izin untuk melihat proposal ini.');
         }
 
+        // Apakah user login boleh memverifikasi proposal ini di
+        // halaman ini (Batch 3): Dekan fakultas pengusul, atau LPPM
+        // (override). Dipakai blade untuk menampilkan formulir
+        // verifikasi fakultas.
+        $userLogin = auth()->user();
+        $bisaVerifikasiFakultas = $proposal->status === 'Dikirim' && (
+            $userLogin->role === 'lppm'
+            || ($userLogin->role === 'dekan' && $userLogin->fakultas_id
+                && (int) $proposal->fakultas_prodi === (int) $userLogin->fakultas_id)
+        );
+
         // Riwayat keputusan pendanaan dari log aktivitas admin. Pola LIKE
         // dengan ' menjadi:' tepat setelah ID mencegah kecocokan dengan ID
         // lain (mis. ID 1 vs 12) dan mengecualikan log unduhan
@@ -2974,7 +3095,7 @@ class ProposalController extends Controller
             ->latest()
             ->get();
 
-        return view('proposal.tinjau-proposal', compact('proposal', 'riwayatKeputusan'));
+        return view('proposal.tinjau-proposal', compact('proposal', 'riwayatKeputusan', 'bisaVerifikasiFakultas'));
     }
 
     public function daftarReview(Request $request)

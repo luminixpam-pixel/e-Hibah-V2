@@ -35,11 +35,12 @@ class LaporanAkhirController extends Controller
      *  - anggota tim proposal berstatus Diterima (butir 6);
      *  - reviewer yang di-plot ke proposal ini;
      *  - dekan di fakultas proposal;
-     *  - peran pengelola: verifikator, lppm, kepala_lppm, admin.
+     *  - peran pengelola: lppm, kepala_lppm, admin (Batch 3:
+     *    verifikator dihapus; Dekan memakai aturan fakultasnya).
      */
     private function canAccess(User $user, Proposal $proposal): bool
     {
-        if (in_array($user->role, ['verifikator', 'lppm', 'kepala_lppm', 'admin'], true)) {
+        if (in_array($user->role, ['lppm', 'kepala_lppm', 'admin'], true)) {
             return true;
         }
 
@@ -120,7 +121,7 @@ class LaporanAkhirController extends Controller
      * Pengaju melihat proposal miliknya + proposal yang ia ikuti
      * sebagai anggota Diterima (butir 6) agar bisa mengunggah;
      * reviewer hanya proposal yang di-plot kepadanya; staf pemantau
-     * (admin, lppm, kepala_lppm, verifikator, dekan) melihat semua
+     * (admin, lppm, kepala_lppm, dekan) melihat semua
      * proposal — selaras dengan LaporanKemajuanController@index.
      * Sebelumnya hanya admin yang diistimewakan dan SEMUA peran lain
      * (termasuk LPPM) diperlakukan seperti pengaju, sehingga LPPM
@@ -155,7 +156,7 @@ class LaporanAkhirController extends Controller
                     });
             });
         }
-        // admin, lppm, kepala_lppm, verifikator, dekan: tanpa filter,
+        // admin, lppm, kepala_lppm, dekan: tanpa filter,
         // memantau semua laporan. Akses unduh/preview per proposal
         // tetap dijaga canAccess() (mis. dekan hanya fakultasnya).
 

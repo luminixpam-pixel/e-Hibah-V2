@@ -6,7 +6,7 @@
 //   AdminController@indexUsers; filter klien (JS keyup) dihapus.
 // - D7a: kartu admin "Ditolak / Direvisi" dihitung dari status yang
 //   sama dengan isi /proposal-direvisi, dan filter halaman itu
-//   mencakup 'Revisi Administrasi' + 'Revisi'.
+//   mencakup 'Revisi Verifikasi Fakultas' + 'Revisi'.
 // - D7b: kartu reviewer "Total Tugas" menaut ke daftar tugas di
 //   dashboard reviewer (satu-satunya daftar lengkap semua tugas).
 //   DIUBAH oleh perbaikan F10 (uji manual 29 Nov 2026): daftar
@@ -159,11 +159,11 @@ test('d6d7: pencarian admin reviewer tanpa hasil menampilkan tabel kosong, bukan
 
 // --- D7a: kartu admin "Ditolak / Direvisi" vs /proposal-direvisi ---
 
-test('d6d7: halaman proposal-direvisi memuat proposal Revisi Administrasi dan Revisi', function () {
+test('d6d7: halaman proposal-direvisi memuat proposal Revisi Verifikasi Fakultas dan Revisi', function () {
     $admin = d6d7User('admin', ['name' => 'Admin Uji']);
     $pengaju = d6d7User('pengaju', ['name' => 'Dr. Andi']);
     $skema = d6d7Skema();
-    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Administrasi']);
+    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Verifikasi Fakultas']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi uji', 'status' => 'Revisi']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal ditolak uji', 'status' => 'Ditolak', 'status_pendanaan' => 'Ditolak']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal direvisi keputusan uji', 'status' => 'Direvisi', 'status_pendanaan' => 'Direvisi']);
@@ -183,7 +183,7 @@ test('d6d7: kartu admin Ditolak/Direvisi sama dengan jumlah isi halaman proposal
     $admin = d6d7User('admin', ['name' => 'Admin Uji']);
     $pengaju = d6d7User('pengaju', ['name' => 'Dr. Andi']);
     $skema = d6d7Skema();
-    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Administrasi']);
+    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Verifikasi Fakultas']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi uji', 'status' => 'Revisi']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal ditolak uji', 'status' => 'Ditolak', 'status_pendanaan' => 'Ditolak']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal direvisi keputusan uji', 'status' => 'Direvisi', 'status_pendanaan' => 'Direvisi']);
@@ -274,15 +274,15 @@ test('d6d7: kartu pengaju Dikirim menghitung proposal yang sudah dikirim dan mas
     $pengaju = d6d7User('pengaju', ['name' => 'Dr. Andi']);
     $skema = d6d7Skema();
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal draft uji', 'status' => 'Draft']);
-    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Administrasi']);
-    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal lolos administrasi uji', 'status' => 'Lolos Administrasi']);
+    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal revisi administrasi uji', 'status' => 'Revisi Verifikasi Fakultas']);
+    d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal lolos administrasi uji', 'status' => 'Lolos Verifikasi Fakultas']);
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal disetujui uji', 'status' => 'Disetujui', 'status_pendanaan' => 'Disetujui']);
 
     $response = $this->actingAs($pengaju)->get(route('dashboard.pengaju'));
 
     $response->assertOk();
     // Draft tidak dihitung; yang sudah diputuskan tidak dihitung;
-    // Revisi Administrasi + Lolos Administrasi dihitung = 2.
+    // Revisi Verifikasi Fakultas + Lolos Verifikasi Fakultas dihitung = 2.
     $this->assertMatchesRegularExpression('/Dikirim<\/p>\s*<h2>2<\/h2>/', $response->getContent());
 });
 
@@ -292,7 +292,7 @@ test('d6d7: perluDireviewCount menghitung kelima status antrean proposal-perlu-d
     $admin = d6d7User('admin', ['name' => 'Admin Uji']);
     $pengaju = d6d7User('pengaju', ['name' => 'Dr. Andi']);
     $skema = d6d7Skema();
-    foreach (['Dikirim', 'Perlu Direview', 'Lolos Administrasi', 'Sedang Direview', 'Hasil Revisi'] as $i => $status) {
+    foreach (['Dikirim', 'Perlu Direview', 'Lolos Verifikasi Fakultas', 'Sedang Direview', 'Hasil Revisi'] as $i => $status) {
         d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal antrean '.($i + 1).' uji', 'status' => $status]);
     }
     d6d7Proposal($pengaju, $skema, ['judul' => 'Proposal draft kontrol uji', 'status' => 'Draft']);

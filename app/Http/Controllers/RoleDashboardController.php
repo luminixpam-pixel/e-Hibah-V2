@@ -22,11 +22,11 @@ use Illuminate\Support\Facades\DB;
  *    /dashboard tetap berfungsi.
  *
  * Pemetaan role -> dashboard (sesuai enum role di tabel users,
- * setelah migration penambah role):
+ * setelah migration penambah role). Batch 3: peran verifikator
+ * DIHAPUS — verifikasi fakultas dilakukan Dekan.
  *  admin       -> Administrator TI (IT Admin)
  *  pengaju     -> Dosen / Ketua Pengusul & Anggota Tim
  *  reviewer    -> Reviewer
- *  verifikator -> Verifikator Administrasi
  *  lppm        -> Pengelola LPPM
  *  dekan       -> Pimpinan Fakultas
  *  kepala_lppm -> Kepala LPPM
@@ -41,7 +41,7 @@ class RoleDashboardController extends Controller
      * Proposal yang diikuti user sebagai anggota tim (T3 uji manual
      * regresi #12): keanggotaan dicek lewat proposal_members, bukan
      * lewat role — jadi anggota tim ber-role apa pun (reviewer,
-     * verifikator, lppm, dekan, kepala_lppm, admin) melihat proposal
+     * lppm, dekan, kepala_lppm, admin) melihat proposal
      * yang diikutinya di dashboardnya sendiri. Hanya yang statusnya
      * Menunggu/Diterima; yang Ditolak sudah bukan anggota tim lagi.
      * Proposal sendiri tidak masuk sini (sudah ada di daftar
@@ -80,7 +80,7 @@ class RoleDashboardController extends Controller
             // yang memfilter kolom `status` — bukan `status_pendanaan`
             // (uji regresi 29 Nov 2026, D7a).
             'ditolak' => Proposal::where('status', 'Ditolak')->count(),
-            'direvisi' => Proposal::whereIn('status', ['Direvisi', 'Revisi Administrasi', 'Revisi'])->count(),
+            'direvisi' => Proposal::whereIn('status', ['Direvisi', 'Revisi Verifikasi Fakultas', 'Revisi'])->count(),
         ];
 
         $recentLogs = ActivityLog::with('user')->latest()->take(5)->get();
@@ -191,31 +191,6 @@ class RoleDashboardController extends Controller
     }
 
     /**
-     * GET /dashboard/verifikator — Verifikator Administrasi (role: verifikator)
-     */
-    public function verifikator()
-    {
-        $user = Auth::user();
-
-        $antrean = Proposal::where('status', 'Dikirim')->with('user')->latest()->get();
-
-        $stats = [
-            'antrean_count' => $antrean->count(),
-            'lolos' => Proposal::where('status', 'Lolos Administrasi')->count(),
-            'revisi' => Proposal::where('status', 'Revisi Administrasi')->count(),
-        ];
-
-        // Proposal yang diikuti sebagai anggota tim (T3 uji manual
-        // regresi #12).
-        $proposalDiikuti = $this->proposalDiikutiUntuk($user);
-
-        return view('dashboard.verifikator', array_merge(
-            compact('user', 'antrean', 'proposalDiikuti'),
-            $stats
-        ));
-    }
-
-    /**
      * GET /dashboard/lppm — Pengelola LPPM (role: lppm)
      */
     public function lppm()
@@ -223,7 +198,7 @@ class RoleDashboardController extends Controller
         $user = Auth::user();
 
         $stats = [
-            'lolosAdmin' => Proposal::where('status', 'Lolos Administrasi')->count(),
+            'lolosVerifikasi' => Proposal::where('status', 'Lolos Verifikasi Fakultas')->count(),
             'sedangDireview' => Proposal::where('status', 'Sedang Direview')->count(),
             // H4 (Batch 2): kartu "Review Selesai" menaut ke
             // /proposal-selesai, yang kini juga memuat proposal
@@ -234,7 +209,7 @@ class RoleDashboardController extends Controller
             'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
         ];
 
-        $siapPlotting = Proposal::where('status', 'Lolos Administrasi')
+        $siapPlotting = Proposal::where('status', 'Lolos Verifikasi Fakultas')
             ->with('user')
             ->latest()
             ->take(10)
@@ -281,6 +256,16 @@ class RoleDashboardController extends Controller
             'ditolak' => (clone $base)->where('status_pendanaan', 'Ditolak')->count(),
         ];
 
+        // Batch 3: antrean verifikasi fakultas — proposal Dikirim
+        // dari fakultas Dekan ini saja (cakupan yang sama dengan
+        // $base di atas), lengkap dengan hitungan hasil verifikasi
+        // fakultasnya. LPPM melihat antrean semua fakultas lewat
+        // halaman plotting / daftar proposal (override).
+        $antreanVerifikasi = (clone $base)->where('status', 'Dikirim')->with('user')->latest()->get();
+        $stats['antreanVerifikasi'] = $antreanVerifikasi->count();
+        $stats['lolosVerifikasi'] = (clone $base)->where('status', 'Lolos Verifikasi Fakultas')->count();
+        $stats['revisiVerifikasi'] = (clone $base)->where('status', 'Revisi Verifikasi Fakultas')->count();
+
         $proposals = (clone $base)->with('user')->latest()->take(10)->get();
 
         // Laporan akhir dosen di fakultas ini saja (Fase 4, story 27):
@@ -293,7 +278,7 @@ class RoleDashboardController extends Controller
         $proposalDiikuti = $this->proposalDiikutiUntuk($user);
 
         return view('dashboard.dekan', array_merge(
-            compact('user', 'proposals', 'laporanAkhir', 'proposalDiikuti'),
+            compact('user', 'proposals', 'laporanAkhir', 'proposalDiikuti', 'antreanVerifikasi'),
             $stats
         ));
     }
@@ -340,7 +325,7 @@ class RoleDashboardController extends Controller
         // status untuk tiap periode hibah. Total per periode dihitung
         // terpisah (COUNT(*)) supaya tetap benar bila ada status di luar
         // daftar kanonis di bawah.
-        $analitikStatus = ['Draft', 'Dikirim', 'Revisi Administrasi', 'Lolos Administrasi', 'Sedang Direview', 'Review Selesai', 'Menunggu Keputusan', 'Hasil Revisi', 'Disetujui', 'Ditolak', 'Direvisi'];
+        $analitikStatus = ['Draft', 'Dikirim', 'Revisi Verifikasi Fakultas', 'Lolos Verifikasi Fakultas', 'Sedang Direview', 'Review Selesai', 'Menunggu Keputusan', 'Hasil Revisi', 'Disetujui', 'Ditolak', 'Direvisi'];
 
         $counts = Proposal::selectRaw('periode_id, status, COUNT(*) as jumlah')
             ->groupBy('periode_id', 'status')
@@ -396,7 +381,6 @@ class RoleDashboardController extends Controller
             'admin' => 'dashboard.admin',
             'pengaju' => 'dashboard.pengaju',
             'reviewer' => 'dashboard.reviewer',
-            'verifikator' => 'dashboard.verifikator',
             'lppm' => 'dashboard.lppm',
             'dekan' => 'dashboard.dekan',
             'kepala_lppm' => 'dashboard.kepala-lppm',

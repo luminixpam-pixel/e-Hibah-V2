@@ -12,8 +12,8 @@
     /* TABEL (revisi uji ke-3): TANPA table-layout: fixed — kolom
        menyesuaikan isi (lebar minimum di <th>). Aturan global yang
        dulu memaksa nowrap untuk semua .badge di tabel sudah dihapus
-       dari layout, jadi badge role panjang ("Verifikator
-       Administrasi") boleh melipat antar kata dan tidak lagi
+       dari layout, jadi badge role panjang ("Pimpinan
+       Fakultas") boleh melipat antar kata dan tidak lagi
        mendesak kolom Aksi keluar layar.
        Sel email (.email-wrap, uji regresi 29 Nov 2026): JANGAN pakai
        class Bootstrap .text-break — class itu memakai
@@ -36,7 +36,7 @@
 
 <div class="container mt-4 mb-5">
     <h4 class="fw-bold mb-1">Kelola Pengguna</h4>
-    <p class="text-muted">Ubah nama, username, role, dan password pengguna. Role yang tersedia: Admin, Pengaju, Reviewer, Verifikator, LPPM, Dekan, Kepala LPPM.</p>
+    <p class="text-muted">Ubah nama, username, role, dan password pengguna. Role yang tersedia: Admin, Pengaju, Reviewer, LPPM, Dekan, Kepala LPPM. (Batch 3: peran Verifikator dihapus.)</p>
 
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
@@ -139,7 +139,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Role *</label>
                         <select name="role" class="form-select" required>
-                            @foreach (['admin' => 'Administrator TI', 'pengaju' => 'Pengaju Penelitian', 'reviewer' => 'Reviewer Proposal', 'verifikator' => 'Verifikator Administrasi', 'lppm' => 'Pengelola LPPM', 'dekan' => 'Pimpinan Fakultas', 'kepala_lppm' => 'Kepala LPPM'] as $val => $label)
+                            @foreach (['admin' => 'Administrator TI', 'pengaju' => 'Pengaju Penelitian', 'reviewer' => 'Reviewer Proposal', 'lppm' => 'Pengelola LPPM', 'dekan' => 'Pimpinan Fakultas', 'kepala_lppm' => 'Kepala LPPM'] as $val => $label)
                                 <option value="{{ $val }}" {{ $u->role === $val ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>

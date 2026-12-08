@@ -99,7 +99,7 @@ test('b2: keputusan Disetujui mengirim notifikasi sukses ke pemilik proposal', f
     ]);
 });
 
-test('b2: keputusan Direvisi mengirim notifikasi berisi catatan revisi', function () {
+test('b2: keputusan Direvisi ditolak validasi (Batch 3 — final hanya Disetujui / Ditolak)', function () {
     $pengaju = b2User('pengaju', ['name' => 'Dr. Andi']);
     $admin = b2User('admin', ['name' => 'Admin']);
     $skema = b2Skema();
@@ -108,16 +108,16 @@ test('b2: keputusan Direvisi mengirim notifikasi berisi catatan revisi', functio
     $this->actingAs($admin)->patch(route('proposal.keputusan', $proposal->id), [
         'status_pendanaan' => 'Direvisi',
         'catatan_revisi' => 'Perbaiki latar belakang.',
-    ])->assertRedirect()->assertSessionHas('success');
+    ])->assertSessionHasErrors('status_pendanaan');
 
-    $this->assertDatabaseHas('notifications', [
+    expect($proposal->fresh()->status)->toBe('Review Selesai')
+        ->and($proposal->fresh()->status_pendanaan)->toBe('Proses');
+
+    $this->assertDatabaseMissing('notifications', [
         'user_id' => $pengaju->id,
         'proposal_id' => $proposal->id,
         'title' => 'Proposal Perlu Direvisi',
-        'type' => 'warning',
     ]);
-    expect(\App\Models\Notification::where('user_id', $pengaju->id)->where('title', 'Proposal Perlu Direvisi')->first()->message)
-        ->toContain('Perbaiki latar belakang.');
 });
 
 test('b2: keputusan Ditolak mengirim notifikasi warning ke pemilik proposal', function () {

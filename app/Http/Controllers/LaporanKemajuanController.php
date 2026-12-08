@@ -35,7 +35,7 @@ class LaporanKemajuanController extends Controller
      */
     private function canAccess(User $user, Proposal $proposal): bool
     {
-        if (in_array($user->role, ['verifikator', 'lppm', 'kepala_lppm', 'admin'], true)) {
+        if (in_array($user->role, ['lppm', 'kepala_lppm', 'admin'], true)) {
             return true;
         }
 
@@ -186,7 +186,7 @@ class LaporanKemajuanController extends Controller
         // yang tidak kosong, sehingga pesan empty state — yang hidup
         // DI DALAM form — tidak pernah tampil dan form hilang untuk
         // pengaju yang proposalnya belum disetujui. Peran pemantau
-        // tanpa proposal (lppm, verifikator, dekan, reviewer yang
+        // tanpa proposal (lppm, dekan, reviewer yang
         // hanya me-review, kepala_lppm) dan admin tetap tidak
         // melihat form.
         $canUpload = $user->role !== 'admin' && Proposal::where(function ($q) use ($user) {

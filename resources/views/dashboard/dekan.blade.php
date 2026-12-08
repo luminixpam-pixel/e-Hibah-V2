@@ -47,6 +47,26 @@
         <a href="{{ route('profile.show') }}" class="btn btn-outline-secondary mb-2">Profil Saya</a>
     </div></div>
 
+    {{-- Antrean Verifikasi Fakultas (Batch 3): proposal Dikirim
+         dari fakultas Dekan ini — tinjau lalu sahkan (wajib centang
+         pernyataan tanggung jawab) atau kembalikan untuk revisi. --}}
+    <div class="card mb-4"><div class="card-body">
+        <h6 class="fw-bold mb-3">Antrean Verifikasi Fakultas</h6>
+        <p class="text-muted small mb-3">Menunggu verifikasi: {{ count($antreanVerifikasi ?? []) }} · Lolos Verifikasi Fakultas: {{ $lolosVerifikasi ?? 0 }} · Revisi Verifikasi Fakultas: {{ $revisiVerifikasi ?? 0 }}</p>
+        @forelse ($antreanVerifikasi ?? [] as $p)
+            <div class="mb-3">
+                <strong>{{ $p->judul }}</strong><br>
+                <small class="text-muted">
+                    Pengusul: {{ $p->user->name ?? '-' }} ·
+                    Status: {{ $p->status }}
+                </small><br>
+                <a href="{{ route('proposal.tinjau', $p->id) }}" class="btn btn-sm btn-primary mt-1">Tinjau &amp; Verifikasi</a>
+            </div>
+        @empty
+            <p class="text-muted mb-0">Tidak ada proposal yang menunggu verifikasi fakultas.</p>
+        @endforelse
+    </div></div>
+
     {{-- Proposal fakultas --}}
     <div class="card"><div class="card-body">
         <h6 class="fw-bold mb-3">Proposal di Fakultas Anda</h6>

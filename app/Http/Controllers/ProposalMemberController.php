@@ -89,7 +89,7 @@ class ProposalMemberController extends Controller
      * Detail proposal yang diikuti sebagai anggota tim (read-only).
      * Memakai tampilan detail yang sama dengan tinjau proposal, tanpa
      * formulir verifikasi (formulir itu hanya dirender untuk role
-     * verifikator, jadi anggota tidak pernah melihatnya).
+     * dekan, jadi anggota tidak pernah melihatnya).
      *
      * Boleh dibuka oleh ketua pengusul dan oleh anggota tim yang
      * status keanggotaannya Menunggu/Diterima. Sesuai alur UML,

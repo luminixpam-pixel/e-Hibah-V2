@@ -196,13 +196,20 @@
     <h4>Bagian C — Persetujuan</h4>
     @php
         $keputusan = $proposal->status_pendanaan;
-        $sudahDiputuskan = in_array($keputusan, ['Disetujui', 'Ditolak', 'Direvisi'], true);
+        // Batch 3: keputusan akhir hanya Disetujui / Ditolak.
+        // 'Direvisi' tidak lagi ditampilkan sebagai keputusan akhir —
+        // proposal lama yang masih berstatus_pendanaan 'Direvisi'
+        // ditandai sebagai keputusan lama (bukan final) di bawah.
+        $sudahDiputuskan = in_array($keputusan, ['Disetujui', 'Ditolak'], true);
+        $keputusanLamaDirevisi = $keputusan === 'Direvisi';
         $menungguYayasan = $proposal->status === 'Menunggu Keputusan';
     @endphp
     <table class="info">
         <tr><td class="k">Status Keputusan Pendanaan</td><td>:
             @if($sudahDiputuskan)
                 <strong>{{ $keputusan }}</strong>
+            @elseif($keputusanLamaDirevisi)
+                <strong>Belum diputuskan</strong> — keputusan lama "Direvisi" (sebelum Batch 3) bukan keputusan akhir; keputusan akhir hanya Disetujui atau Ditolak.
             @elseif($menungguYayasan)
                 <strong>Menunggu Keputusan Yayasan</strong> — proposal telah diranking LPPM dan menunggu keputusan pendanaan dari Yayasan.
             @else
@@ -215,23 +222,29 @@
             @if($keputusan === 'Disetujui' && $proposal->dana_disetujui !== null)
                 <tr><td class="k">Dana Disetujui</td><td>: Rp {{ number_format((float) $proposal->dana_disetujui, 0, ',', '.') }}</td></tr>
             @endif
-            @if($keputusan === 'Direvisi' && $proposal->catatan_revisi)
-                <tr><td class="k">Catatan Revisi</td><td>: {{ $proposal->catatan_revisi }}</td></tr>
-            @endif
+        @endif
+        @if($keputusanLamaDirevisi && $proposal->catatan_revisi)
+            <tr><td class="k">Catatan Revisi (keputusan lama)</td><td>: {{ $proposal->catatan_revisi }}</td></tr>
         @endif
     </table>
 
+    {{-- Pengesahan (Batch 3, revisi pasca-demo LPPM 7 Des 2026):
+         Dekan mengesahkan saat verifikasi fakultas (tombol Sahkan +
+         pernyataan tanggung jawab); Kepala LPPM mengesahkan saat
+         ranking selesai (status jadi 'Menunggu Keputusan'). Nama +
+         waktu pengesahan tercatat di proposals; bila belum ada,
+         tampil 'Belum disahkan' (bukan garis kosong). --}}
     <table class="ttd">
         <tr>
             <td>
                 <p>Mengetahui,<br>Kepala LPPM Universitas YARSI</p>
                 <div class="ruang"></div>
-                <p>( ........................................ )</p>
+                <p><strong>{{ $proposal->disahkan_kepala_lppm_oleh ?? 'Belum disahkan' }}</strong><br><span class="kecil">{{ $proposal->disahkan_kepala_lppm_pada ? $proposal->disahkan_kepala_lppm_pada->format('d M Y H:i').' WIB' : '' }}</span></p>
             </td>
             <td>
-                <p>Jakarta, {{ now()->format('d M Y') }}<br>Ketua Fakultas</p>
+                <p>Jakarta, {{ $proposal->disahkan_dekan_pada ? $proposal->disahkan_dekan_pada->format('d M Y') : now()->format('d M Y') }}<br>Ketua Fakultas</p>
                 <div class="ruang"></div>
-                <p>( ........................................ )</p>
+                <p><strong>{{ $proposal->disahkan_dekan_oleh ?? 'Belum disahkan' }}</strong><br><span class="kecil">{{ $proposal->disahkan_dekan_pada ? $proposal->disahkan_dekan_pada->format('d M Y H:i').' WIB' : '' }}</span></p>
             </td>
         </tr>
     </table>

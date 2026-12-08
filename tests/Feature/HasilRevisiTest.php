@@ -356,7 +356,7 @@ test('hr: rata-rata di halaman proposal-selesai memakai putaran berjalan saja', 
 
 // --- Tombol "Revisi" di /hasil-review (temuan C uji #17) ---
 // Tombol itu mengarah ke proposal.edit, sedangkan edit() menolak
-// status 'Hasil Revisi' (hanya Draft, Revisi Administrasi, Direvisi
+// status 'Hasil Revisi' (hanya Draft, Revisi Verifikasi Fakultas, Direvisi
 // yang boleh diedit) — jadi tombol tidak bisa berfungsi untuk satu
 // pun baris yang ditampilkan halaman ini, karena halaman hanya
 // memuat proposal berstatus 'Hasil Revisi'. Tombol dihapus;

@@ -34,9 +34,9 @@
                 <div class="lppm-stat-icon admin">
                     <i class="bi bi-shield-check"></i>
                 </div>
-                <span class="lppm-stat-label">Lolos Administrasi</span>
+                <span class="lppm-stat-label">Lolos Verifikasi Fakultas</span>
             </div>
-            <h3>{{ $lolosAdmin ?? 0 }}</h3>
+            <h3>{{ $lolosVerifikasi ?? 0 }}</h3>
             <small>Proposal siap diproses</small>
         </a>
 

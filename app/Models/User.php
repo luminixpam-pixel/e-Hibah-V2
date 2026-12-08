@@ -90,7 +90,6 @@ class User extends Authenticatable implements LdapAuthenticatable
             'admin' => 'Administrator TI',
             'reviewer' => 'Reviewer Proposal',
             'pengaju' => 'Pengaju Penelitian',
-            'verifikator' => 'Verifikator Administrasi',
             'lppm' => 'Pengelola LPPM',
             'dekan' => 'Pimpinan Fakultas',
             'kepala_lppm' => 'Kepala LPPM',

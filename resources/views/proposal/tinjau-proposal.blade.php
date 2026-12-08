@@ -10,7 +10,7 @@
             <p><strong>Judul:</strong> {{ $proposal->judul }}</p>
             {{-- G2 (Batch 2, anonimitas pengusul dari reviewer — WAJIB
                  per konfirmasi LPPM 8 Des 2026): halaman ini dipakai
-                 bersama verifikator/admin/LPPM/reviewer/pengaju —
+                 bersama dekan/admin/LPPM/reviewer/pengaju —
                  reviewer hanya melihat label netral "Pengusul",
                  tanpa nama ketua. Peran lain tetap melihat nama. --}}
             <p><strong>Nama Ketua:</strong> {{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</p>
@@ -21,7 +21,7 @@
                  adalah total komponen RAB yang diajukan pengusul. --}}
             <p><strong>Total RAB (Biaya Diajukan):</strong> {{ $proposal->biaya !== null ? 'Rp '.number_format($proposal->biaya, 0, ',', '.') : '-' }}</p>
 
-            {{-- Rincian per item RAB (Batch 2 C1): verifikator (dan
+            {{-- Rincian per item RAB (Batch 2 C1): dekan (dan
                  peran lain yang membuka halaman ini) melihat rincian
                  satuan / volume / harga satuan tiap komponen, bukan
                  hanya totalnya. Baris lama tanpa rincian menampilkan
@@ -73,8 +73,7 @@
                 // — pengusul hanya melihat label netral "Reviewer".
                 // Batch 1b: diperluas — hanya LPPM/admin yang boleh
                 // melihat identitas reviewer (rapat 7 Des); sesama
-                // reviewer, dekan, dan verifikator juga hanya melihat
-                // label netral.
+                // reviewer dan dekan juga hanya melihat label netral.
                 $sembunyikanNamaReviewer = ! in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
             @endphp
             @if($reviewsDenganBiaya->isNotEmpty())
@@ -127,8 +126,10 @@
                 {{-- D2 (Batch 2): dokumen gabungan gaya YARSI — hanya
                      ketua pengusul, admin, dan lppm. Reviewer tidak
                      melihat tombol ini karena dokumen memuat identitas
-                     pengusul (butir 27 / Item 6). --}}
-                @if(in_array(auth()->user()->role, ['admin', 'lppm'], true) || (int) $proposal->user_id === (int) auth()->user()->id)
+                     pengusul (butir 27 / Item 6). Batch 3: Kepala LPPM
+                     dan Dekan (fakultasnya sendiri) juga boleh — keduanya
+                     pengesah dokumen ini (Bagian C). --}}
+                @if(in_array(auth()->user()->role, ['admin', 'lppm', 'kepala_lppm'], true) || (int) $proposal->user_id === (int) auth()->user()->id || (auth()->user()->role === 'dekan' && auth()->user()->fakultas_id && (int) $proposal->fakultas_prodi === (int) auth()->user()->fakultas_id))
                     <a href="{{ route('proposal.dokumenGabungan', $proposal->id) }}"
                        class="btn btn-success btn-sm" target="_blank">
                         <i class="bi bi-file-earmark-pdf"></i> Unduh Dokumen Gabungan
@@ -142,11 +143,17 @@
         </div>
     </div>
 
-    {{-- Formulir verifikasi administrasi (khusus verifikator, proposal masih Dikirim) --}}
-    @if(auth()->user()->role === 'verifikator' && $proposal->status === 'Dikirim')
+    {{-- Formulir verifikasi fakultas (Batch 3, revisi pasca-demo LPPM
+         7 Des 2026): hanya Dekan fakultas pengusul (atau LPPM sebagai
+         override), proposal masih Dikirim. $bisaVerifikasiFakultas
+         dihitung di ProposalController@tinjau. Mengesahkan (Lolos)
+         WAJIB disertai centang pernyataan tanggung jawab; pengesahan
+         Dekan (nama + waktu) tercatat dan tampil di Bagian C dokumen
+         gabungan. --}}
+    @if(($bisaVerifikasiFakultas ?? false) && $proposal->status === 'Dikirim')
     <div class="card mb-3">
         <div class="card-body">
-            <h5 class="mb-3">Verifikasi Administrasi</h5>
+            <h5 class="mb-3">{{ auth()->user()->role === 'lppm' ? 'Verifikasi Fakultas (Override LPPM)' : 'Verifikasi Fakultas — Pengesahan Dekan' }}</h5>
             {{-- Pesan hasil verifikasi + pesan validasi: sebelumnya tidak dirender
                  di halaman ini, sehingga pengembalian tanpa alasan ditolak
                  diam-diam (select ter-reset tanpa penjelasan). --}}
@@ -162,8 +169,8 @@
                     <label class="form-label">Hasil pemeriksaan</label>
                     <select name="hasil" class="form-select @error('hasil') is-invalid @enderror" required>
                         <option value="">— Pilih hasil —</option>
-                        <option value="Lolos" {{ old('hasil') === 'Lolos' ? 'selected' : '' }}>Lolos Administrasi</option>
-                        <option value="Revisi" {{ old('hasil') === 'Revisi' ? 'selected' : '' }}>Kembalikan untuk Revisi Administrasi</option>
+                        <option value="Lolos" {{ old('hasil') === 'Lolos' ? 'selected' : '' }}>Lolos Verifikasi Fakultas (Sahkan)</option>
+                        <option value="Revisi" {{ old('hasil') === 'Revisi' ? 'selected' : '' }}>Kembalikan untuk Revisi Verifikasi Fakultas</option>
                     </select>
                     @error('hasil')
                         <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -176,21 +183,36 @@
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
-                <button type="submit" class="btn btn-success btn-sm">Simpan Hasil Verifikasi</button>
+                <div class="form-check mb-2">
+                    <input type="checkbox" name="pernyataan_tanggung_jawab" value="1" id="pernyataanTanggungJawab"
+                           class="form-check-input @error('pernyataan_tanggung_jawab') is-invalid @enderror"
+                           {{ old('pernyataan_tanggung_jawab') ? 'checked' : '' }}>
+                    <label class="form-check-label" for="pernyataanTanggungJawab">
+                        Saya menyatakan bahwa proposal ini telah diperiksa sesuai ketentuan fakultas dan saya bertanggung jawab atas pengesahan ini. <span class="text-muted">(wajib dicentang bila mengesahkan)</span>
+                    </label>
+                    @error('pernyataan_tanggung_jawab')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                </div>
+                <button type="submit" class="btn btn-success btn-sm">Simpan Hasil Verifikasi Fakultas</button>
             </form>
         </div>
     </div>
     @endif
 
-    {{-- Riwayat verifikasi administrasi --}}
+    {{-- Riwayat verifikasi fakultas (Batch 3: pemeriksa adalah Dekan
+         fakultas pengusul, atau LPPM sebagai override) --}}
     @if($proposal->verifications->isNotEmpty())
     <div class="card mb-3">
         <div class="card-body">
-            <h5 class="mb-3">Riwayat Verifikasi</h5>
+            <h5 class="mb-3">Riwayat Verifikasi Fakultas</h5>
             @foreach($proposal->verifications->sortByDesc('created_at') as $v)
                 <p class="mb-1">
-                    <strong>{{ $v->hasil === 'Lolos' ? 'Lolos Administrasi' : 'Revisi Administrasi' }}</strong>
+                    <strong>{{ $v->hasil === 'Lolos' ? 'Lolos Verifikasi Fakultas' : 'Revisi Verifikasi Fakultas' }}</strong>
                     <small class="text-muted">— {{ $v->verifikator->name ?? '-' }}, {{ $v->created_at?->format('d M Y H:i') }}</small>
+                    @if($v->hasil === 'Lolos' && $v->pernyataan_tanggung_jawab)
+                        <small class="text-muted">· Disahkan dengan pernyataan tanggung jawab</small>
+                    @endif
                 </p>
                 @if($v->catatan)
                     <p class="mb-2">{{ $v->catatan }}</p>
@@ -215,8 +237,9 @@
             {{-- T6 uji manual regresi #12: rangkuman pendanaan sengaja
                  TIDAK dibuatkan form di halaman ini — titik pencatatan
                  yang dirancang adalah /proposal-selesai. Tautan ini
-                 hanya tampil untuk admin. --}}
-            @if (auth()->user()?->role === 'admin')
+                 hanya tampil untuk admin dan Kepala LPPM (Batch 3:
+                 Kepala LPPM meranking di sana). --}}
+            @if (in_array(auth()->user()?->role, ['admin', 'kepala_lppm'], true))
                 <a href="{{ route('monitoring.reviewSelesai') }}" class="btn btn-sm btn-outline-primary mt-2">
                     <i class="bi bi-check2-square me-1"></i>Rangkuman pendanaan dicatat di halaman Proposal Selesai
                 </a>

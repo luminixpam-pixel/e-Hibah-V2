@@ -3,7 +3,8 @@
 // H4 (Batch 2, revisi pasca-demo LPPM 7 Des 2026): status perantara
 // "Menunggu Keputusan" — LPPM meranking proposal yang sudah selesai
 // direview, lalu Yayasan memutuskan pendanaannya. Alur:
-//   Review Selesai -> Menunggu Keputusan -> Disetujui / Ditolak / Direvisi.
+//   Review Selesai -> Menunggu Keputusan -> Disetujui / Ditolak.
+//   (Batch 3: 'Direvisi' dihapus dari pilihan keputusan akhir.)
 // Selama menunggu, status_pendanaan tetap 'Proses' (belum diputuskan).
 // Helper berprefix smk* agar tidak bentrok dengan test lain.
 

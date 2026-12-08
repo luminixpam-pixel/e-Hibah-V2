@@ -46,47 +46,53 @@ function f3ProposalDikirim(User $user, Skema $skema, array $attrs = []): Proposa
     ], $attrs));
 }
 
-test('verifikator meloloskan proposal: status jadi Lolos Administrasi + notifikasi ke pengaju', function () {
+test('dekan fakultas mengesahkan proposal: status jadi Lolos Verifikasi Fakultas + pengesahan tercatat + notifikasi ke pengaju', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = f3User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = f3User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = f3Skema();
     $proposal = f3ProposalDikirim($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), [
             'hasil' => 'Lolos',
             'catatan' => 'Berkas lengkap.',
+            'pernyataan_tanggung_jawab' => '1',
         ]);
 
     $response->assertSessionHas('success');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas')
+        ->and($proposal->fresh()->disahkan_dekan_oleh)->toBe('Dekan FTI')
+        ->and($proposal->fresh()->disahkan_dekan_pada)->not->toBeNull();
 
     $this->assertDatabaseHas('verifications', [
         'proposal_id' => $proposal->id,
-        'verifikator_id' => $verifikator->id,
+        'verifikator_id' => $dekan->id,
         'hasil' => 'Lolos',
+        'pernyataan_tanggung_jawab' => true,
     ]);
     $this->assertDatabaseHas('notifications', [
         'user_id' => $pengaju->id,
         'proposal_id' => $proposal->id,
-        'title' => 'Verifikasi Lolos Administrasi',
+        'title' => 'Proposal Lolos Verifikasi Fakultas',
     ]);
 });
 
-test('verifikator mengembalikan proposal dengan alasan: status jadi Revisi Administrasi', function () {
+test('dekan fakultas mengembalikan proposal dengan alasan: status jadi Revisi Verifikasi Fakultas', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = f3User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = f3User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = f3Skema();
     $proposal = f3ProposalDikirim($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), [
             'hasil' => 'Revisi',
             'catatan' => 'File RAB belum dilampirkan.',
         ]);
 
     $response->assertSessionHas('success');
-    expect($proposal->fresh()->status)->toBe('Revisi Administrasi');
+    expect($proposal->fresh()->status)->toBe('Revisi Verifikasi Fakultas');
 
     $this->assertDatabaseHas('verifications', [
         'proposal_id' => $proposal->id,
@@ -96,17 +102,18 @@ test('verifikator mengembalikan proposal dengan alasan: status jadi Revisi Admin
     $this->assertDatabaseHas('notifications', [
         'user_id' => $pengaju->id,
         'proposal_id' => $proposal->id,
-        'title' => 'Perlu Revisi Administrasi',
+        'title' => 'Proposal Perlu Revisi Verifikasi Fakultas',
     ]);
 });
 
 test('pengembalian tanpa alasan ditolak validasi', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = f3User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = f3User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = f3Skema();
     $proposal = f3ProposalDikirim($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Revisi']);
 
     $response->assertSessionHasErrors('catatan');
@@ -126,22 +133,23 @@ test('pengaju tidak bisa memverifikasi proposal', function () {
 
 test('proposal yang sudah diverifikasi tidak bisa diverifikasi lagi', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = f3User('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = f3User('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = f3Skema();
     $proposal = f3ProposalDikirim($pengaju, $skema);
 
-    $this->actingAs($verifikator)
-        ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Lolos']);
+    $this->actingAs($dekan)
+        ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Lolos', 'pernyataan_tanggung_jawab' => '1']);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Revisi', 'catatan' => 'Terlambat.']);
 
     $response->assertSessionHas('error');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('verifications', 1);
 });
 
-test('pengaju bisa kirim ulang proposal Revisi Administrasi tanpa makan kuota baru', function () {
+test('pengaju bisa kirim ulang proposal Revisi Verifikasi Fakultas tanpa makan kuota baru', function () {
     Storage::fake('public');
     HibahPeriod::create([
         'nama' => 'Periode 2026',
@@ -153,7 +161,7 @@ test('pengaju bisa kirim ulang proposal Revisi Administrasi tanpa makan kuota ba
     $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
     $proposal = f3ProposalDikirim($pengaju, $skema, [
         'judul' => 'Proposal revisi admin',
-        'status' => 'Revisi Administrasi',
+        'status' => 'Revisi Verifikasi Fakultas',
         'file_path' => 'proposal_files/lama.pdf',
     ]);
 
@@ -186,7 +194,7 @@ test('halaman plotting LPPM menampilkan proposal lolos administrasi', function (
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     $skema = f3Skema();
-    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Administrasi']);
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Verifikasi Fakultas']);
     $dikirim = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal masih dikirim', 'status' => 'Dikirim']);
 
     $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
@@ -209,7 +217,7 @@ test('matching reviewer mengurutkan bidang cocok dulu dan mengeluarkan pengusul 
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi', 'bidang_keahlian' => 'Sistem Informasi', 'fakultas_id' => $fakultasTI->id]);
     $anggota = f3User('pengaju', ['name' => 'Budi Santoso']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal matching', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal matching', 'status' => 'Lolos Verifikasi Fakultas']);
 
     ProposalMember::create([
         'proposal_id' => $proposal->id,
@@ -238,7 +246,7 @@ test('LPPM menugaskan 2 reviewer: status jadi Sedang Direview + reviewer diberi 
     $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)
         ->post(route('proposal.assignReviewer', $proposal->id), [
@@ -271,7 +279,7 @@ test('anggota tim tidak bisa ditugaskan sebagai reviewer proposalnya sendiri', f
     $anggota = f3User('pengaju', ['name' => 'Budi Santoso']);
     $reviewer = f3User('reviewer', ['name' => 'Sinta']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     ProposalMember::create([
         'proposal_id' => $proposal->id,
@@ -288,7 +296,7 @@ test('anggota tim tidak bisa ditugaskan sebagai reviewer proposalnya sendiri', f
         ]);
 
     $response->assertSessionHas('error');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('proposal_reviewers', 0);
 });
 
@@ -329,7 +337,7 @@ test('penugasan reviewer yang sama ditolak dan pesannya tampil di halaman plotti
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     $reviewer = f3User('reviewer', ['name' => 'Sinta']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     // Sebelumnya penolakan ini tidak terlihat di halaman plotting (tidak ada
     // pesan error), sehingga penugasan tampak gagal diam-diam.
@@ -344,7 +352,7 @@ test('penugasan reviewer yang sama ditolak dan pesannya tampil di halaman plotti
 
     $response->assertOk();
     $response->assertSee('Reviewer 1 dan 2 tidak boleh orang yang sama.');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
     $this->assertDatabaseCount('proposal_reviewers', 0);
 });
 
@@ -353,7 +361,7 @@ test('halaman plotting memperingatkan bila kandidat reviewer kurang dari 2', fun
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     f3User('reviewer', ['name' => 'Sinta']);
     $skema = f3Skema();
-    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
 
@@ -486,7 +494,7 @@ test('t7: label opsi reviewer di plotting memuat ID', function () {
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     $reviewer = f3User('reviewer', ['name' => 'Sinta']);
     $skema = f3Skema();
-    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
 
@@ -500,7 +508,7 @@ test('t7: tenggat dengan tahun tak wajar ditolak validasi', function () {
     $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)
         ->post(route('proposal.assignReviewer', $proposal->id), [
@@ -510,7 +518,7 @@ test('t7: tenggat dengan tahun tak wajar ditolak validasi', function () {
         ]);
 
     $response->assertSessionHasErrors('review_deadline');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
 });
 
 test('t7: penolakan tenggat 2030 tampil sebagai pesan error di halaman plotting (temuan B uji #14)', function () {
@@ -519,7 +527,7 @@ test('t7: penolakan tenggat 2030 tampil sebagai pesan error di halaman plotting 
     $reviewer1 = f3User('reviewer', ['name' => 'Sinta']);
     $reviewer2 = f3User('reviewer', ['name' => 'Dewi']);
     $skema = f3Skema();
-    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    $proposal = f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     // followingRedirects: uji ujung-ke-ujung — pesan validasi harus
     // TERLIHAT di halaman plotting setelah redirect, bukan hanya ada
@@ -537,7 +545,7 @@ test('t7: penolakan tenggat 2030 tampil sebagai pesan error di halaman plotting 
     $response->assertSee('Tenggat waktu tidak boleh lebih dari 2 tahun dari sekarang.');
     // Nilai yang diketik tetap terisi (old input) — form tidak kosong.
     $response->assertSee('2030-01-01T10:00');
-    expect($proposal->fresh()->status)->toBe('Lolos Administrasi');
+    expect($proposal->fresh()->status)->toBe('Lolos Verifikasi Fakultas');
 });
 
 test('t7: input tenggat plotting punya batas maks 2 tahun di browser (temuan B uji #14)', function () {
@@ -545,7 +553,7 @@ test('t7: input tenggat plotting punya batas maks 2 tahun di browser (temuan B u
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     f3User('reviewer', ['name' => 'Sinta']);
     $skema = f3Skema();
-    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
 
@@ -593,7 +601,7 @@ test('t7: halaman plotting memperingatkan bila kandidat lebih dari 10', function
         f3User('reviewer', ['name' => 'Reviewer '.$i]);
     }
     $skema = f3Skema();
-    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Administrasi']);
+    f3ProposalDikirim($pengaju, $skema, ['judul' => 'Proposal plotting', 'status' => 'Lolos Verifikasi Fakultas']);
 
     $response = $this->actingAs($lppm)->get(route('lppm.plotting'));
 

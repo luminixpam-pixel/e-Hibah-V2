@@ -12,15 +12,44 @@ use Illuminate\Support\Facades\DB;
 class VerificationController extends Controller
 {
     /**
-     * Simpan hasil pemeriksaan administrasi (story 22).
-     * Hanya proposal berstatus 'Dikirim' yang bisa diperiksa; hasilnya
-     * menulis status proposal 'Lolos Administrasi' atau
-     * 'Revisi Administrasi' — status yang sebelumnya tidak pernah
-     * ditulis kode mana pun, sehingga antrean plotting LPPM selalu kosong.
+     * Simpan hasil verifikasi fakultas (Batch 3, revisi pasca-demo
+     * LPPM 7 Des 2026 — diputuskan user 8 Des 2026).
+     *
+     * Peran verifikator DIHAPUS; verifikasi dilakukan Dekan dari
+     * fakultas pengusul (hanya proposal fakultasnya sendiri).
+     * LPPM melihat semua proposal dan bisa override (memverifikasi
+     * bila Dekan belum bertindak).
+     *
+     * Hanya proposal berstatus 'Dikirim' yang bisa diperiksa;
+     * hasilnya menulis status proposal 'Lolos Verifikasi Fakultas'
+     * atau 'Revisi Verifikasi Fakultas' (menggantikan
+     * 'Lolos/Revisi Administrasi').
+     *
+     * Mengesahkan (hasil Lolos) oleh Dekan WAJIB disertai centang
+     * pernyataan tanggung jawab — tanpa itu validasi menolak.
+     * Pengesahan Dekan (nama + waktu) dicatat di proposal dan
+     * tampil di Bagian C dokumen gabungan. Bila yang mengesahkan
+     * adalah LPPM (override), pengesahan Dekan tetap kosong
+     * ('Belum disahkan') — yang tercatat adalah baris verifikasi
+     * atas nama LPPM.
      */
     public function store(Request $request, $proposalId)
     {
         $proposal = Proposal::findOrFail($proposalId);
+        $user = auth()->user();
+
+        if (! in_array($user->role, ['dekan', 'lppm'], true)) {
+            abort(403, 'Hanya Dekan fakultas pengusul atau LPPM yang boleh memverifikasi proposal.');
+        }
+
+        // Cakupan fakultas Dekan: hanya proposal dari fakultasnya
+        // sendiri. Dekan tanpa fakultas_id tidak bisa memverifikasi
+        // (cakupannya tidak dapat ditentukan).
+        if ($user->role === 'dekan') {
+            if (! $user->fakultas_id || (int) $proposal->fakultas_prodi !== (int) $user->fakultas_id) {
+                abort(403, 'Hanya Dekan dari fakultas pengusul yang boleh memverifikasi proposal ini.');
+            }
+        }
 
         if ($proposal->status !== 'Dikirim') {
             return redirect()->back()->with('error', 'Proposal ini sudah tidak menunggu verifikasi (status: '.$proposal->status.').');
@@ -29,20 +58,24 @@ class VerificationController extends Controller
         $request->validate([
             'hasil' => 'required|in:Lolos,Revisi',
             'catatan' => 'nullable|string|max:2000|required_if:hasil,Revisi',
+            'pernyataan_tanggung_jawab' => 'required_if:hasil,Lolos|accepted',
         ], [
             'catatan.required_if' => 'Alasan pengembalian wajib diisi bila proposal dikembalikan untuk revisi.',
+            'pernyataan_tanggung_jawab.required_if' => 'Pernyataan tanggung jawab wajib dicentang untuk mengesahkan proposal.',
+            'pernyataan_tanggung_jawab.accepted' => 'Pernyataan tanggung jawab wajib dicentang untuk mengesahkan proposal.',
         ]);
 
-        $statusBaru = $request->hasil === 'Lolos' ? 'Lolos Administrasi' : 'Revisi Administrasi';
+        $statusBaru = $request->hasil === 'Lolos' ? 'Lolos Verifikasi Fakultas' : 'Revisi Verifikasi Fakultas';
+        $pernyataan = $request->boolean('pernyataan_tanggung_jawab');
 
         // Kunci baris proposal selama pemeriksaan dan periksa ulang
-        // statusnya di dalam transaksi: dua verifikator yang menekan
+        // statusnya di dalam transaksi: dua pemeriksa yang menekan
         // bersamaan sebelumnya sama-sama membaca status Dikirim,
         // sehingga dua baris verifikasi bisa tersimpan untuk satu
         // proposal. Bila status sudah berubah, tidak ada yang ditulis.
         $gagal = null;
 
-        DB::transaction(function () use ($request, $proposal, $statusBaru, &$gagal) {
+        DB::transaction(function () use ($request, $proposal, $statusBaru, $pernyataan, $user, &$gagal) {
             $terkunci = Proposal::where('id', $proposal->id)->lockForUpdate()->firstOrFail();
 
             if ($terkunci->status !== 'Dikirim') {
@@ -53,36 +86,56 @@ class VerificationController extends Controller
 
             Verification::create([
                 'proposal_id' => $terkunci->id,
-                'verifikator_id' => auth()->user()->id,
+                'verifikator_id' => $user->id,
                 'hasil' => $request->hasil,
                 'catatan' => $request->catatan,
+                'pernyataan_tanggung_jawab' => $pernyataan,
             ]);
 
-            $terkunci->update(['status' => $statusBaru]);
+            $pembaruan = ['status' => $statusBaru];
+
+            // Pengesahan Dekan hanya bila yang mengesahkan memang
+            // Dekan (bukan LPPM override) dan hasilnya Lolos.
+            if ($request->hasil === 'Lolos' && $user->role === 'dekan') {
+                $pembaruan['disahkan_dekan_oleh'] = $user->name;
+                $pembaruan['disahkan_dekan_pada'] = now();
+            }
+
+            $terkunci->update($pembaruan);
         });
 
         if ($gagal) {
             return redirect()->back()->with('error', $gagal);
         }
 
+        $pelaku = $user->role === 'dekan' ? 'Dekan' : 'LPPM';
+
         // Beri tahu pengaju agar ia tahu proposalnya lolos atau perlu diperbaiki.
         NotificationHelper::send(
             (int) $proposal->user_id,
-            $request->hasil === 'Lolos' ? 'Verifikasi Lolos Administrasi' : 'Perlu Revisi Administrasi',
+            $request->hasil === 'Lolos' ? 'Proposal Lolos Verifikasi Fakultas' : 'Proposal Perlu Revisi Verifikasi Fakultas',
             $request->hasil === 'Lolos'
-                ? 'Proposal "'.$proposal->judul.'" lolos verifikasi administrasi dan diteruskan ke LPPM untuk plotting reviewer.'
+                ? 'Proposal "'.$proposal->judul.'" lolos verifikasi fakultas dan diteruskan ke LPPM untuk plotting reviewer.'
                 : 'Proposal "'.$proposal->judul.'" perlu diperbaiki: '.($request->catatan ?? '-'),
             $request->hasil === 'Lolos' ? 'success' : 'warning',
             $proposal->id
         );
 
+        if ($request->hasil === 'Lolos') {
+            $aktivitas = $user->role === 'dekan'
+                ? 'Dekan '.$user->name.' mengesahkan proposal "'.$proposal->judul.'" ('.$statusBaru.')'
+                : 'LPPM '.$user->name.' mengesahkan proposal "'.$proposal->judul.'" ('.$statusBaru.' — override Dekan)';
+        } else {
+            $aktivitas = $pelaku.' '.$user->name.' mengembalikan proposal "'.$proposal->judul.'" untuk revisi verifikasi fakultas ('.$statusBaru.')';
+        }
+
         ActivityLog::create([
-            'user_id' => auth()->user()->id,
-            'activity' => 'Verifikator '.auth()->user()->name.' '.($request->hasil === 'Lolos' ? 'meloloskan' : 'mengembalikan').' proposal "'.$proposal->judul.'" ('.$statusBaru.')',
+            'user_id' => $user->id,
+            'activity' => $aktivitas,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
 
-        return redirect()->back()->with('success', 'Hasil verifikasi tersimpan: '.$statusBaru.'.');
+        return redirect()->back()->with('success', 'Hasil verifikasi fakultas tersimpan: '.$statusBaru.'.');
     }
 }

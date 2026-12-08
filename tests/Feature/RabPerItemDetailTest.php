@@ -193,7 +193,7 @@ test('rab per item: submit ditolak bila Honorarium terhitung melebihi 20% total 
 
 test('rab per item: halaman tinjau menampilkan rincian satuan volume harga satuan', function () {
     $pengaju = rpdUser('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = rpdUser('verifikator');
+    $dekan = rpdUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => rpdFakultas()->id]);
     $skema = rpdSkema();
 
     $proposal = Proposal::create([
@@ -225,7 +225,7 @@ test('rab per item: halaman tinjau menampilkan rincian satuan volume harga satua
         'keterangan' => '',
     ]);
 
-    $response = $this->actingAs($verifikator)->get(route('proposal.tinjau', $proposal->id));
+    $response = $this->actingAs($dekan)->get(route('proposal.tinjau', $proposal->id));
 
     $response->assertOk()
         ->assertSee('Rincian RAB')

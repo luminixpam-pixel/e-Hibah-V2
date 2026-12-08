@@ -197,14 +197,21 @@ test('ub5c: kartu statistik dashboard reviewer menautkan ke daftar tugas review'
     $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-completed">', false);
 });
 
-test('ub5c: kartu statistik dashboard verifikator menautkan ke halaman yang sesuai', function () {
-    $verifikator = ub5cUser('verifikator', ['name' => 'Verifikator Uji']);
+test('ub5c: kartu statistik dashboard dekan menautkan ke halaman yang sesuai + antrean verifikasi fakultas tampil', function () {
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = ub5cUser('dekan', ['name' => 'Dekan Uji', 'fakultas_id' => $fakultas->id]);
+    $pengaju = ub5cUser('pengaju', ['name' => 'Dr. Andi']);
+    $skema = ub5cSkema();
+    ub5cProposal($pengaju, $skema, ['judul' => 'Proposal antrean dekan uji', 'status' => 'Dikirim']);
 
-    $response = $this->actingAs($verifikator)->get(route('dashboard.verifikator'));
+    $response = $this->actingAs($dekan)->get(route('dashboard.dekan'));
 
     $response->assertOk();
-    $response->assertSee('<a href="'.route('proposal.index').'" class="verif-stat-card">', false);
-    $response->assertSee('<a href="'.route('monitoring.proposalDirevisi').'" class="verif-stat-card">', false);
+    $response->assertSee('Antrean Verifikasi Fakultas');
+    $response->assertSee('Proposal antrean dekan uji');
+    $response->assertSee('<a href="'.route('proposal.index').'" class="card text-decoration-none text-dark">', false);
+    $response->assertSee('<a href="'.route('monitoring.proposalDisetujui').'" class="card text-decoration-none text-dark">', false);
+    $response->assertSee('<a href="'.route('monitoring.proposalDitolak').'" class="card text-decoration-none text-dark">', false);
 });
 
 // --- Butir 9: halaman error 405 kustom ---

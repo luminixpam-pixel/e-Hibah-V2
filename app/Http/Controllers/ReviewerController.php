@@ -228,7 +228,7 @@ class ReviewerController extends Controller
         }
 
         // ✅ Hanya pengaju yang bisa dijadikan reviewer. Sebelumnya
-        // user lppm/dekan/verifikator/kepala_lppm pun bisa diubah
+        // user lppm/dekan/kepala_lppm pun bisa diubah
         // menjadi reviewer lewat sini, sehingga role istimewanya
         // hilang diam-diam. Perubahan role lintas jabatan tetap bisa
         // lewat halaman manajemen user (AdminController@updateUser).

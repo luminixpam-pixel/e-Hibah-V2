@@ -459,7 +459,7 @@
      memakai pointer-events: auto sehingga kotak toast yang tampil
      (5 detik untuk flash, 8 detik untuk pop-up tenggat saat login)
      menutupi menu pengguna di header dan menelan klik — dropdown
-     pengguna (termasuk verifikator) kadang tidak terbuka dan tautan di
+     pengguna (termasuk dekan) kadang tidak terbuka dan tautan di
      area atas tidak merespons.
    - Bug #3: lebar wadah dibatasi min(420px, 100vw - 2rem) dan teks
      alert membungkus penuh, supaya toast tidak lebih lebar dari
@@ -745,7 +745,7 @@ body {
 #mainContent .stat-label {
     line-height: 1.35;
 }
-/* Kartu verifikator/kepala LPPM/LPPM: baris atas (ikon + label) dibuat
+/* Kartu dekan/kepala LPPM/LPPM: baris atas (ikon + label) dibuat
    setinggi ikon supaya angka di bawahnya sejajar antar kartu walau
    label melipat dua baris; label boleh menyusut, bukan mendorong. */
 #mainContent .verif-stat-top,
@@ -1830,8 +1830,9 @@ body.sidebar-collapsed .sidebar-toggle {
         </div>
         @endif
 
-        {{-- VERIFIKASI --}}
-        @if(in_array(Auth::user()->role, ['verifikator', 'admin']))
+        {{-- VERIFIKASI FAKULTAS (Batch 3: verifikator dihapus,
+             verifikasi dilakukan Dekan; LPPM bisa override) --}}
+        @if(in_array(Auth::user()->role, ['dekan', 'lppm', 'admin']))
         <div class="sidebar-group">
             <a class="main-nav-link dropdown-toggle"
                data-bs-toggle="collapse"
@@ -1841,9 +1842,9 @@ body.sidebar-collapsed .sidebar-toggle {
             </a>
 
             <div class="collapse sidebar-submenu" id="menuVerifikasi">
-                @if(Auth::user()->role === 'verifikator')
-                <a href="{{ route('dashboard.verifikator') }}">
-                    <i class="bi bi-hourglass-split"></i> Antrean Verifikasi
+                @if(Auth::user()->role === 'dekan')
+                <a href="{{ route('dashboard.dekan') }}">
+                    <i class="bi bi-hourglass-split"></i> Antrean Verifikasi Fakultas
                 </a>
                 @endif
                 <a href="{{ route('proposal.index') }}">

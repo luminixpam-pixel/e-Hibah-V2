@@ -58,7 +58,7 @@ class DashboardController extends Controller
             // Sebelumnya kartu antrean hanya menghitung status
             // 'Perlu Direview' sehingga angkanya lebih kecil dari isi
             // halaman tujuannya.
-            'perluDireviewCount' => (clone $baseQuery)->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Administrasi', 'Sedang Direview', 'Hasil Revisi'])->count(),
+            'perluDireviewCount' => (clone $baseQuery)->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Verifikasi Fakultas', 'Sedang Direview', 'Hasil Revisi'])->count(),
             'sedangDireviewCount' => (clone $baseQuery)->where('status', 'Sedang Direview')->count(),
             'reviewSelesaiCount' => (clone $baseQuery)->whereIn('status', ['Review Selesai', 'Hasil Revisi', 'Disetujui'])->count(),
             'disetujuiCount' => (clone $baseQuery)->where('status_pendanaan', 'Disetujui')->count(),
@@ -230,7 +230,7 @@ class DashboardController extends Controller
         // validasi — string apa pun (mis. 'superadmin', '') bisa
         // masuk ke kolom role dan merusak alur role user itu.
         $request->validate([
-            'role' => 'required|in:admin,pengaju,reviewer,verifikator,lppm,dekan,kepala_lppm',
+            'role' => 'required|in:admin,pengaju,reviewer,lppm,dekan,kepala_lppm',
         ], PesanValidasi::pesan([
             'role' => 'Role',
         ]));

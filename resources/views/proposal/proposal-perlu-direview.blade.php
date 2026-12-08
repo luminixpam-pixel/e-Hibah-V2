@@ -99,7 +99,7 @@
 
     {{-- Pesan hasil aksi (sukses/gagal) — sebelumnya tidak ada di halaman
          ini, sehingga penolakan server (mis. plotting pada proposal yang
-         bukan Lolos Administrasi, atau perpanjangan tenggat yang ditolak)
+         bukan Lolos Verifikasi Fakultas, atau perpanjangan tenggat yang ditolak)
          terlihat gagal diam-diam. Pola sama seperti plotting.blade.php. --}}
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -215,11 +215,11 @@
                                         </div>
                                     @else
                                         {{-- Proposal belum ditugaskan reviewer (mis. masih
-                                             "Lolos Administrasi"): tombol toggle tetap dirender
+                                             "Lolos Verifikasi Fakultas"): tombol toggle tetap dirender
                                              di samping badge. Sebelumnya tombol hanya ada di
                                              cabang $isAssigned, padahal assignReviewer langsung
                                              mengubah status menjadi "Sedang Direview" — jadi
-                                             kombinasi "Lolos Administrasi" + reviewer >= 2 tidak
+                                             kombinasi "Lolos Verifikasi Fakultas" + reviewer >= 2 tidak
                                              pernah terjadi dan tombol "Ubah Tenggat & Reviewer"
                                              tidak pernah muncul untuk proposal yang menunggu
                                              di-plot. Form plotting di bawah sudah terlihat

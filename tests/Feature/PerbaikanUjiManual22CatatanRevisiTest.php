@@ -84,7 +84,7 @@ function u22rProposalReviewSelesai(User $pengaju, Skema $skema, array $attrs = [
     return [$proposal, $reviewer1, $reviewer2];
 }
 
-test('u22r: Direvisi dengan catatan "Perbaiki latar belakang" → tersimpan persis + notifikasi memuatnya', function () {
+test('u22r: keputusan Direvisi ditolak validasi (Batch 3 — final hanya Disetujui / Ditolak)', function () {
     $pengaju = u22rUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = u22rUser('admin', ['name' => 'Admin']);
     $skema = u22rSkema();
@@ -93,15 +93,15 @@ test('u22r: Direvisi dengan catatan "Perbaiki latar belakang" → tersimpan pers
     $this->actingAs($admin)->patch(route('proposal.keputusan', $proposal->id), [
         'status_pendanaan' => 'Direvisi',
         'catatan_revisi' => 'Perbaiki latar belakang',
-    ])->assertRedirect()->assertSessionHas('success');
+    ])->assertSessionHasErrors('status_pendanaan');
 
-    expect($proposal->fresh()->catatan_revisi)->toBe('Perbaiki latar belakang')
-        ->and($proposal->fresh()->status_pendanaan)->toBe('Direvisi');
+    expect($proposal->fresh()->status)->toBe('Review Selesai')
+        ->and($proposal->fresh()->status_pendanaan)->toBe('Proses');
 
-    $notif = Notification::where('user_id', $pengaju->id)
-        ->where('title', 'Proposal Perlu Direvisi')->first();
-    expect($notif)->not->toBeNull()
-        ->and($notif->message)->toContain('Catatan revisi: Perbaiki latar belakang');
+    $this->assertDatabaseMissing('notifications', [
+        'user_id' => $pengaju->id,
+        'title' => 'Proposal Perlu Direvisi',
+    ]);
 });
 
 test('u22r: submit keputusan status kosong + catatan nyasar tidak mengotori baris lain', function () {

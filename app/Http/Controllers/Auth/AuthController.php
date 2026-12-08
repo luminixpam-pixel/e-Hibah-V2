@@ -123,7 +123,6 @@ class AuthController extends Controller
             'admin' => route('dashboard.admin'),
             'pengaju' => route('dashboard.pengaju'),
             'reviewer' => route('dashboard.reviewer'),
-            'verifikator' => route('dashboard.verifikator'),
             'lppm' => route('dashboard.lppm'),
             'dekan' => route('dashboard.dekan'),
             'kepala_lppm' => route('dashboard.kepala-lppm'),

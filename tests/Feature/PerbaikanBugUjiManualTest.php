@@ -123,11 +123,12 @@ test('bug 3: halaman hasil review admin menampilkan review yang ada', function (
 
 test('bug 4: pengembalian tanpa alasan menampilkan pesan validasi di halaman tinjau', function () {
     $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
-    $verifikator = pbUser('verifikator', ['name' => 'Veri']);
+    $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
+    $dekan = pbUser('dekan', ['name' => 'Dekan FTI', 'fakultas_id' => $fakultas->id]);
     $skema = pbSkema();
     $proposal = pbProposal($pengaju, $skema);
 
-    $response = $this->actingAs($verifikator)
+    $response = $this->actingAs($dekan)
         ->from(route('proposal.tinjau', $proposal->id))
         ->followingRedirects()
         ->post(route('verifikasi.store', $proposal->id), ['hasil' => 'Revisi']);
@@ -168,7 +169,7 @@ test('bug 6: dropdown laporan kemajuan hanya menampilkan proposal Disetujui', fu
     $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
     $skema = pbSkema();
     $draft = pbProposal($pengaju, $skema, ['judul' => 'Proposal draft', 'status' => 'Draft']);
-    $lolos = pbProposal($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Administrasi']);
+    $lolos = pbProposal($pengaju, $skema, ['judul' => 'Proposal lolos', 'status' => 'Lolos Verifikasi Fakultas']);
     $disetujui = pbProposal($pengaju, $skema, ['judul' => 'Proposal disetujui', 'status' => 'Disetujui', 'status_pendanaan' => 'Disetujui']);
 
     $response = $this->actingAs($pengaju)->get(route('laporan.kemajuan.index'));
@@ -258,7 +259,7 @@ test('seeder membuat akun reviewer ketiga agar plotting tetap punya 2 kandidat b
 test('plotting proposal yang anggotanya Reviewer Proposal tetap punya 2 kandidat berkat reviewer3', function () {
     $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
     $skema = pbSkema();
-    $proposal = pbProposal($pengaju, $skema, ['judul' => 'Proposal uji EH-2026-0011', 'status' => 'Lolos Administrasi']);
+    $proposal = pbProposal($pengaju, $skema, ['judul' => 'Proposal uji EH-2026-0011', 'status' => 'Lolos Verifikasi Fakultas']);
 
     (new AkunRoleSeeder)->run();
 

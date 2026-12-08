@@ -43,7 +43,6 @@ class RoleMiddleware
             'lppm' => 'LPPM',
             'reviewer' => 'Reviewer',
             'pengaju' => 'Pengaju',
-            'verifikator' => 'Verifikator',
             'dekan' => 'Dekan',
             'kepala_lppm' => 'Kepala LPPM',
         ];

@@ -1,5 +1,5 @@
 {{-- resources/views/proposal/plotting.blade.php --}}
-{{-- Antrean plotting LPPM (Fase 3, story 16 + 19): proposal Lolos Administrasi
+{{-- Antrean plotting LPPM (Fase 3, story 16 + 19): proposal Lolos Verifikasi Fakultas
      beserta kandidat reviewer terurut skor kecocokan. --}}
 @extends('layouts.app')
 
