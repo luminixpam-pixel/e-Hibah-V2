@@ -39,6 +39,13 @@ class AppServiceProvider extends ServiceProvider
             if (Schema::hasTable('templates')) {
                 $view->with('template_kemajuan', Template::where('jenis', 'laporan_kemajuan')->first());
                 $view->with('template_akhir', Template::where('jenis', 'laporan_akhir')->first());
+                // Template laporan kemajuan per kategori (8 Des 2026):
+                // halaman /laporan-kemajuan menampilkan template sesuai
+                // kategori proposal terpilih; 'laporan_kemajuan'
+                // generik dipakai sebagai fallback bila template
+                // kategori belum diunggah.
+                $view->with('template_kemajuan_penelitian', Template::where('jenis', 'laporan_kemajuan_penelitian')->first());
+                $view->with('template_kemajuan_pkm', Template::where('jenis', 'laporan_kemajuan_pkm')->first());
                 // Template proposal (8 Des 2026): tautan unduh di form
                 // buat/edit proposal — tampil sesuai track skema terpilih
                 // (penelitian -> Template Proposal Penelitian, pkm ->

@@ -38,6 +38,8 @@ test('template admin: halaman bisa dibuka admin dan memuat form unggah', functio
     $response->assertSee('laporan_akhir');
     $response->assertSee('proposal_penelitian');
     $response->assertSee('proposal_pkm');
+    $response->assertSee('laporan_kemajuan_penelitian');
+    $response->assertSee('laporan_kemajuan_pkm');
 });
 
 test('template admin: GET /admin/template/upload tidak lagi 405', function () {
@@ -316,4 +318,183 @@ test('template proposal: tautan tidak tampil bila template belum diunggah', func
         ->assertDontSee('Template Proposal PkM')
         ->assertDontSee('<div id="tautanTemplatePenelitian"', false)
         ->assertDontSee('<div id="tautanTemplatePkm"', false);
+});
+
+// Jenis template laporan kemajuan per kategori (8 Des 2026): admin
+// bisa mengunggah laporan kemajuan penelitian dan laporan kemajuan
+// PkM; jenis generik 'laporan_kemajuan' dipertahankan sebagai
+// fallback bila template kategori belum diunggah.
+
+test('template admin: unggah template laporan kemajuan penelitian berhasil dan tampil di daftar', function () {
+    Storage::fake('public');
+
+    $response = $this->actingAs(u22tpAdmin())->post(route('admin.template.upload'), [
+        'jenis' => 'laporan_kemajuan_penelitian',
+        'file_template' => UploadedFile::fake()->create('template-kemajuan-penelitian.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertRedirect();
+    $this->assertDatabaseHas('templates', ['jenis' => 'laporan_kemajuan_penelitian', 'nama_template' => 'template-kemajuan-penelitian.docx']);
+
+    $this->actingAs(u22tpAdmin())->get(route('admin.template.index'))
+        ->assertOk()
+        ->assertSee('template-kemajuan-penelitian.docx')
+        ->assertSee('Laporan Kemajuan Penelitian');
+});
+
+test('template admin: unggah template laporan kemajuan pkm berhasil dan tampil di daftar', function () {
+    Storage::fake('public');
+
+    $response = $this->actingAs(u22tpAdmin())->post(route('admin.template.upload'), [
+        'jenis' => 'laporan_kemajuan_pkm',
+        'file_template' => UploadedFile::fake()->create('template-kemajuan-pkm.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertRedirect();
+    $this->assertDatabaseHas('templates', ['jenis' => 'laporan_kemajuan_pkm', 'nama_template' => 'template-kemajuan-pkm.docx']);
+
+    $this->actingAs(u22tpAdmin())->get(route('admin.template.index'))
+        ->assertOk()
+        ->assertSee('template-kemajuan-pkm.docx')
+        ->assertSee('Laporan Kemajuan PkM');
+});
+
+// Tautan template laporan kemajuan per kategori di /laporan-kemajuan
+// (8 Des 2026): tampil sesuai kategori proposal terpilih —
+// penelitian -> Template Laporan Kemajuan Penelitian, pkm ->
+// Template Laporan Kemajuan PkM; fallback ke template generik bila
+// template kategori belum diunggah; tanpa template sama sekali,
+// tampil 'Template belum tersedia.'. Nama tampil pendek, bukan nama
+// file. Proposal terpilih disimulasikan lewat old input (seperti
+// setelah validasi gagal) karena tautan berubah mengikuti dropdown.
+
+function u22tkDisetujui(User $user, Skema $skema, string $judul): Proposal
+{
+    return Proposal::create([
+        'user_id' => $user->id,
+        'judul' => $judul,
+        'nama_ketua' => $user->name,
+        'fakultas_prodi' => u22tplFakultas()->id,
+        'skema_id' => $skema->id,
+        'target_luaran' => 'Buku ajar',
+        'status' => 'Draft',
+        'status_pendanaan' => 'Disetujui',
+        'biaya' => 10000000,
+        'file_path' => 'proposal_files/lama.pdf',
+    ]);
+}
+
+test('template kemajuan: tanpa proposal dipilih, kedua tautan kategori tampil', function () {
+    $user = u22tplPengaju();
+    $skemaPenelitian = u22tplSkemaPenelitian();
+    $skemaPkm = u22tplSkemaPkm();
+    u22tkDisetujui($user, $skemaPenelitian, 'Proposal penelitian disetujui');
+    u22tkDisetujui($user, $skemaPkm, 'Proposal pkm disetujui');
+    $tPenelitian = u22tplTemplate('laporan_kemajuan_penelitian', 'template-kemajuan-penelitian.docx');
+    $tPkm = u22tplTemplate('laporan_kemajuan_pkm', 'template-kemajuan-pkm.docx');
+
+    $response = $this->actingAs($user)->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    // Option proposal membawa data-track per kategori.
+    $response->assertSee('data-track="penelitian"', false);
+    $response->assertSee('data-track="pkm"', false);
+    // Kedua tautan tampil dengan nama pendek + href download benar.
+    $response->assertSee('Template Laporan Kemajuan Penelitian');
+    $response->assertSee('Template Laporan Kemajuan PkM');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    // Belum ada proposal dipilih: tidak ada yang disembunyikan.
+    $response->assertSee('<span id="tautanTemplateKemajuanPenelitian">', false);
+    $response->assertSee('<span id="tautanTemplateKemajuanPkm">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPenelitian" class="d-none">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPkm" class="d-none">', false);
+    $response->assertSee('<span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic d-none">', false);
+});
+
+test('template kemajuan: proposal penelitian terpilih hanya menampilkan tautan penelitian', function () {
+    $user = u22tplPengaju();
+    $skemaPenelitian = u22tplSkemaPenelitian();
+    u22tplSkemaPkm();
+    $proposal = u22tkDisetujui($user, $skemaPenelitian, 'Proposal penelitian disetujui');
+    $tPenelitian = u22tplTemplate('laporan_kemajuan_penelitian', 'template-kemajuan-penelitian.docx');
+    $tPkm = u22tplTemplate('laporan_kemajuan_pkm', 'template-kemajuan-pkm.docx');
+
+    $response = $this->actingAs($user)
+        ->withSession(['_old_input' => ['proposal_id' => $proposal->id]])
+        ->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $response->assertSee('Template Laporan Kemajuan Penelitian');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    // Penelitian tampil, PkM disembunyikan (d-none) — tautan PkM tetap
+    // ada di DOM supaya JS bisa menampilkannya bila proposal diganti.
+    $response->assertSee('<span id="tautanTemplateKemajuanPenelitian">', false);
+    $response->assertSee('<span id="tautanTemplateKemajuanPkm" class="d-none">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPenelitian" class="d-none">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPkm">', false);
+    $response->assertSee('<span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic d-none">', false);
+});
+
+test('template kemajuan: proposal pkm terpilih hanya menampilkan tautan pkm', function () {
+    $user = u22tplPengaju();
+    u22tplSkemaPenelitian();
+    $skemaPkm = u22tplSkemaPkm();
+    $proposal = u22tkDisetujui($user, $skemaPkm, 'Proposal pkm disetujui');
+    $tPenelitian = u22tplTemplate('laporan_kemajuan_penelitian', 'template-kemajuan-penelitian.docx');
+    $tPkm = u22tplTemplate('laporan_kemajuan_pkm', 'template-kemajuan-pkm.docx');
+
+    $response = $this->actingAs($user)
+        ->withSession(['_old_input' => ['proposal_id' => $proposal->id]])
+        ->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $response->assertSee('Template Laporan Kemajuan PkM');
+    $response->assertSee(route('template.download', $tPenelitian->id));
+    $response->assertSee(route('template.download', $tPkm->id));
+    $response->assertSee('<span id="tautanTemplateKemajuanPkm">', false);
+    $response->assertSee('<span id="tautanTemplateKemajuanPenelitian" class="d-none">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPkm" class="d-none">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPenelitian">', false);
+    $response->assertSee('<span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic d-none">', false);
+});
+
+test('template kemajuan: fallback generik bila template kategori belum diunggah', function () {
+    $user = u22tplPengaju();
+    $skemaPenelitian = u22tplSkemaPenelitian();
+    $proposal = u22tkDisetujui($user, $skemaPenelitian, 'Proposal penelitian disetujui');
+    $tUmum = u22tplTemplate('laporan_kemajuan', 'template-kemajuan-umum.docx');
+
+    $response = $this->actingAs($user)
+        ->withSession(['_old_input' => ['proposal_id' => $proposal->id]])
+        ->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $response->assertSee('Template Laporan Kemajuan');
+    $response->assertSee(route('template.download', $tUmum->id));
+    // Hanya blok generik yang tampil; blok kategori tidak dirender
+    // karena template kategorinya belum ada.
+    $response->assertSee('<span id="tautanTemplateKemajuanUmum">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPenelitian"', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPkm"', false);
+    $response->assertDontSee('Template Laporan Kemajuan Penelitian');
+    $response->assertDontSee('Template Laporan Kemajuan PkM');
+    $response->assertSee('<span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic d-none">', false);
+});
+
+test('template kemajuan: tanpa template sama sekali tampil pesan belum tersedia', function () {
+    $user = u22tplPengaju();
+    $skemaPenelitian = u22tplSkemaPenelitian();
+    u22tkDisetujui($user, $skemaPenelitian, 'Proposal penelitian disetujui');
+
+    $response = $this->actingAs($user)->get(route('laporan.kemajuan.index'));
+
+    $response->assertOk();
+    $response->assertSee('<span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic">', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPenelitian"', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanPkm"', false);
+    $response->assertDontSee('<span id="tautanTemplateKemajuanUmum"', false);
+    $response->assertDontSee('Template Laporan Kemajuan Penelitian');
+    $response->assertDontSee('Template Laporan Kemajuan PkM');
 });

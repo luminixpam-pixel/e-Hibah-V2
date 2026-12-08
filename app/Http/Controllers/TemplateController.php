@@ -13,9 +13,13 @@ class TemplateController extends Controller
      * AppServiceProvider). Jenis lain tidak boleh dibuat lewat unggahan.
      * Sejak revisi template proposal (8 Des 2026): tambah proposal
      * penelitian dan proposal PkM agar keduanya bisa diunggah admin
-     * lewat /admin/template.
+     * lewat /admin/template. Sejak pemisahan template laporan
+     * kemajuan per kategori (8 Des 2026): tambah laporan kemajuan
+     * penelitian dan laporan kemajuan PkM; jenis generik
+     * 'laporan_kemajuan' TETAP dipertahankan sebagai fallback bila
+     * template kategori belum diunggah (baris lama tetap valid).
      */
-    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir', 'proposal_penelitian', 'proposal_pkm'];
+    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir', 'proposal_penelitian', 'proposal_pkm', 'laporan_kemajuan_penelitian', 'laporan_kemajuan_pkm'];
 
     /**
      * Label tampil untuk tiap jenis template (dipakai blade kelola
@@ -26,6 +30,8 @@ class TemplateController extends Controller
         'laporan_akhir' => 'Laporan Akhir',
         'proposal_penelitian' => 'Proposal Penelitian',
         'proposal_pkm' => 'Proposal PkM',
+        'laporan_kemajuan_penelitian' => 'Laporan Kemajuan Penelitian',
+        'laporan_kemajuan_pkm' => 'Laporan Kemajuan PkM',
     ];
 
     /**

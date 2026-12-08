@@ -166,7 +166,12 @@ class LaporanKemajuanController extends Controller
         // butir 5).
         $myProposals = collect();
         if ($user->role !== 'admin') {
-            $myProposals = Proposal::where(function ($q) use ($user) {
+            // Eager-load skema + pilih skema_id: dropdown proposal di
+            // blade menandai tiap option dengan data-track (penelitian
+            // atau pkm, dari Setting::trackDariKategori) supaya tautan
+            // template laporan kemajuan bisa mengikuti kategori
+            // proposal terpilih (8 Des 2026).
+            $myProposals = Proposal::with('skema')->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhereHas('members', function ($m) use ($user) {
                         $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
@@ -174,7 +179,7 @@ class LaporanKemajuanController extends Controller
             })
                 ->where('status_pendanaan', 'Disetujui')
                 ->latest()
-                ->get(['id', 'judul']);
+                ->get(['id', 'judul', 'skema_id']);
         }
 
         // Apakah user bisa mengunggah sama sekali: pemilik atau

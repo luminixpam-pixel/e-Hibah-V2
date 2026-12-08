@@ -4,7 +4,7 @@
 
 @section('content')
 <h4>Template Dokumen</h4>
-<p class="text-muted">Unggah template proposal penelitian, proposal PkM, laporan kemajuan, dan laporan akhir. Satu jenis hanya punya satu template aktif — mengunggah jenis yang sama akan menggantikan template lama.</p>
+<p class="text-muted">Unggah template proposal penelitian, proposal PkM, laporan kemajuan penelitian, laporan kemajuan PkM, laporan kemajuan (generik, dipakai bila template kategori belum diunggah), dan laporan akhir. Satu jenis hanya punya satu template aktif — mengunggah jenis yang sama akan menggantikan template lama.</p>
 
 <form action="{{ route('admin.template.upload') }}" method="POST" enctype="multipart/form-data">
 @csrf
@@ -13,7 +13,9 @@
     <select name="jenis" class="form-control" required>
         <option value="proposal_penelitian">Proposal Penelitian</option>
         <option value="proposal_pkm">Proposal PkM</option>
-        <option value="laporan_kemajuan">Laporan Kemajuan</option>
+        <option value="laporan_kemajuan_penelitian">Laporan Kemajuan Penelitian</option>
+        <option value="laporan_kemajuan_pkm">Laporan Kemajuan PkM</option>
+        <option value="laporan_kemajuan">Laporan Kemajuan (Generik)</option>
         <option value="laporan_akhir">Laporan Akhir</option>
     </select>
 </div>

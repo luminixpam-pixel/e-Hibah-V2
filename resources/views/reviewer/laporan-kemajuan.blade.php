@@ -176,34 +176,118 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan kemajuan</h5>
 
-                {{-- ✅ LINK DOWNLOAD DINAMIS DARI DATABASE --}}
+                {{-- Tautan template laporan kemajuan per kategori
+                     (8 Des 2026): tampil sesuai kategori proposal
+                     terpilih — penelitian -> Template Laporan Kemajuan
+                     Penelitian, pkm -> Template Laporan Kemajuan PkM;
+                     bila template kategori belum diunggah, pakai
+                     template generik 'laporan_kemajuan' sebagai
+                     fallback; bila tidak ada sama sekali, tampil pesan
+                     belum tersedia. Nama tampil pendek, bukan nama
+                     file. Visibilitas awal dihitung server (benar
+                     sebelum JS jalan); JS aturTautanTemplateKemajuan
+                     memegangnya saat proposal berubah. Tautan hanya
+                     dirender bila template jenis itu sudah diunggah. --}}
                 @php
-                    $template = \App\Models\Template::where('jenis', 'laporan_kemajuan')->first();
+                    $templateKemajuanPenelitian = $template_kemajuan_penelitian ?? null;
+                    $templateKemajuanPkm = $template_kemajuan_pkm ?? null;
+                    $templateKemajuanUmum = $template_kemajuan ?? null;
+                    $adaTemplateKemajuanPenelitian = $templateKemajuanPenelitian && $templateKemajuanPenelitian->file_path;
+                    $adaTemplateKemajuanPkm = $templateKemajuanPkm && $templateKemajuanPkm->file_path;
+                    $adaTemplateKemajuanUmum = $templateKemajuanUmum && $templateKemajuanUmum->file_path;
+                    // Track proposal terpilih (old input setelah
+                    // validasi gagal).
+                    $trackKemajuanTerpilih = null;
+                    if (old('proposal_id')) {
+                        $proposalKemajuanTerpilih = ($myProposals ?? collect())->firstWhere('id', (int) old('proposal_id'));
+                        $trackKemajuanTerpilih = $proposalKemajuanTerpilih ? \App\Models\Setting::trackDariKategori($proposalKemajuanTerpilih->skema?->kategori ?? '') : null;
+                    }
+                    // Blok mana yang tampil di awal: kategori terpilih
+                    // bila ada, kalau tidak fallback generik; bila
+                    // belum ada proposal dipilih, tampilkan kedua blok
+                    // kategori yang ada (supaya pengaju bisa mengunduh
+                    // template dulu sebelum memilih proposal); generik
+                    // hanya tampil bila kedua blok kategori tidak ada.
+                    if ($trackKemajuanTerpilih === 'penelitian') {
+                        $tampilKemajuanPenelitian = $adaTemplateKemajuanPenelitian;
+                        $tampilKemajuanPkm = false;
+                        $tampilKemajuanUmum = ! $adaTemplateKemajuanPenelitian && $adaTemplateKemajuanUmum;
+                    } elseif ($trackKemajuanTerpilih === 'pkm') {
+                        $tampilKemajuanPenelitian = false;
+                        $tampilKemajuanPkm = $adaTemplateKemajuanPkm;
+                        $tampilKemajuanUmum = ! $adaTemplateKemajuanPkm && $adaTemplateKemajuanUmum;
+                    } else {
+                        $tampilKemajuanPenelitian = $adaTemplateKemajuanPenelitian;
+                        $tampilKemajuanPkm = $adaTemplateKemajuanPkm;
+                        $tampilKemajuanUmum = ! $adaTemplateKemajuanPenelitian && ! $adaTemplateKemajuanPkm && $adaTemplateKemajuanUmum;
+                    }
+                    $tampilKemajuanBelumTersedia = ! ($tampilKemajuanPenelitian || $tampilKemajuanPkm || $tampilKemajuanUmum);
                 @endphp
-
-               @if($template && $template->file_path)
-                {{-- Gunakan asset() jika file ada di folder public, atau Storage::url() jika di storage/app/public --}}
-                <a href="{{ route('template.download', $template->id) }}"
-                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                style="border-radius: 8px;"
-                download="{{ $template->nama_template }}">
-                    <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
-                    Unduh Template laporan kemajuan
-                    </a>
-                <button type="button"
-                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                style="border-radius: 8px;"
-                data-preview-url="{{ route('template.preview', $template->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
-                data-preview-title="{{ $template->nama_template }}"
-                data-download-url="{{ route('template.download', $template->id) }}">
-                    <i class="bi bi-eye me-1"></i>
-                    Preview Template
-                    </button>
-            @else
-                <span class="text-muted small fst-italic">
-                    <i class="bi bi-info-circle me-1"></i> Template belum tersedia.
-                </span>
-            @endif
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @if($adaTemplateKemajuanPenelitian)
+                        <span id="tautanTemplateKemajuanPenelitian"{!! $tampilKemajuanPenelitian ? '' : ' class="d-none"' !!}>
+                            <a href="{{ route('template.download', $templateKemajuanPenelitian->id) }}"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            download="{{ $templateKemajuanPenelitian->nama_template }}">
+                                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
+                                Template Laporan Kemajuan Penelitian
+                            </a>
+                            <button type="button"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            data-preview-url="{{ route('template.preview', $templateKemajuanPenelitian->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPenelitian->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                            data-preview-title="{{ $templateKemajuanPenelitian->nama_template }}"
+                            data-download-url="{{ route('template.download', $templateKemajuanPenelitian->id) }}">
+                                <i class="bi bi-eye me-1"></i>
+                                Preview Template
+                            </button>
+                        </span>
+                    @endif
+                    @if($adaTemplateKemajuanPkm)
+                        <span id="tautanTemplateKemajuanPkm"{!! $tampilKemajuanPkm ? '' : ' class="d-none"' !!}>
+                            <a href="{{ route('template.download', $templateKemajuanPkm->id) }}"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            download="{{ $templateKemajuanPkm->nama_template }}">
+                                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
+                                Template Laporan Kemajuan PkM
+                            </a>
+                            <button type="button"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            data-preview-url="{{ route('template.preview', $templateKemajuanPkm->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPkm->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                            data-preview-title="{{ $templateKemajuanPkm->nama_template }}"
+                            data-download-url="{{ route('template.download', $templateKemajuanPkm->id) }}">
+                                <i class="bi bi-eye me-1"></i>
+                                Preview Template
+                            </button>
+                        </span>
+                    @endif
+                    @if($adaTemplateKemajuanUmum)
+                        <span id="tautanTemplateKemajuanUmum"{!! $tampilKemajuanUmum ? '' : ' class="d-none"' !!}>
+                            <a href="{{ route('template.download', $templateKemajuanUmum->id) }}"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            download="{{ $templateKemajuanUmum->nama_template }}">
+                                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>
+                                Template Laporan Kemajuan
+                            </a>
+                            <button type="button"
+                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                            style="border-radius: 8px;"
+                            data-preview-url="{{ route('template.preview', $templateKemajuanUmum->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanUmum->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                            data-preview-title="{{ $templateKemajuanUmum->nama_template }}"
+                            data-download-url="{{ route('template.download', $templateKemajuanUmum->id) }}">
+                                <i class="bi bi-eye me-1"></i>
+                                Preview Template
+                            </button>
+                        </span>
+                    @endif
+                    <span id="templateKemajuanBelumTersedia" class="text-muted small fst-italic{{ $tampilKemajuanBelumTersedia ? '' : ' d-none' }}">
+                        <i class="bi bi-info-circle me-1"></i> Template belum tersedia.
+                    </span>
+                </div>
             </div>
 
             <form action="{{ route('laporan.kemajuan.store') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
@@ -219,7 +303,7 @@
                              memakai $proposals sehingga Draft dan Lolos
                              Administrasi ikut tercantum. --}}
                         @foreach (($myProposals ?? collect()) as $proposal)
-                            <option value="{{ $proposal->id }}" {{ old('proposal_id') == $proposal->id ? 'selected' : '' }}>
+                            <option value="{{ $proposal->id }}" data-track="{{ \App\Models\Setting::trackDariKategori($proposal->skema?->kategori ?? '') }}" {{ old('proposal_id') == $proposal->id ? 'selected' : '' }}>
                                 {{ $proposal->judul }}
                             </option>
                         @endforeach
@@ -491,6 +575,47 @@
         window.addEventListener('pageshow', pulihkan);
     }
     pasangTombolUnggah('uploadForm', 'submitBtn', 'btnText', 'btnSpinner');
+
+    // Tautan template laporan kemajuan per kategori (8 Des 2026):
+    // tampilkan template sesuai kategori proposal terpilih
+    // (penelitian -> penelitian, pkm -> pkm); bila template kategori
+    // belum diunggah, pakai template generik sebagai fallback; bila
+    // belum ada proposal dipilih, tampilkan kedua blok kategori yang
+    // ada. Cermin logika visibilitas awal di server di atas.
+    function aturTautanTemplateKemajuan() {
+        var select = document.querySelector('#uploadForm select[name="proposal_id"]');
+        if (!select) return;
+        var opt = select.options[select.selectedIndex];
+        var track = opt ? opt.getAttribute('data-track') : null;
+        var blokPenelitian = document.getElementById('tautanTemplateKemajuanPenelitian');
+        var blokPkm = document.getElementById('tautanTemplateKemajuanPkm');
+        var blokUmum = document.getElementById('tautanTemplateKemajuanUmum');
+        var belum = document.getElementById('templateKemajuanBelumTersedia');
+        var tampilPenelitian, tampilPkm, tampilUmum;
+        if (track === 'penelitian') {
+            tampilPenelitian = !!blokPenelitian;
+            tampilPkm = false;
+            tampilUmum = !blokPenelitian && !!blokUmum;
+        } else if (track === 'pkm') {
+            tampilPenelitian = false;
+            tampilPkm = !!blokPkm;
+            tampilUmum = !blokPkm && !!blokUmum;
+        } else {
+            tampilPenelitian = !!blokPenelitian;
+            tampilPkm = !!blokPkm;
+            tampilUmum = !blokPenelitian && !blokPkm && !!blokUmum;
+        }
+        if (blokPenelitian) blokPenelitian.classList.toggle('d-none', !tampilPenelitian);
+        if (blokPkm) blokPkm.classList.toggle('d-none', !tampilPkm);
+        if (blokUmum) blokUmum.classList.toggle('d-none', !tampilUmum);
+        if (belum) belum.classList.toggle('d-none', tampilPenelitian || tampilPkm || tampilUmum);
+    }
+    (function () {
+        var select = document.querySelector('#uploadForm select[name="proposal_id"]');
+        if (!select) return;
+        select.addEventListener('change', aturTautanTemplateKemajuan);
+        aturTautanTemplateKemajuan();
+    })();
 </script>
 @endpush
 @endsection
