@@ -1446,6 +1446,8 @@ class ProposalController extends Controller
         // draft dibebaskan — selaras dengan cek plafon di atas.
         // Denominator persentase adalah total RAB proposal sendiri.
         if (! $isDraft && $skema) {
+            // SEMENTARA (diagnostik 8 Des 2026): ungkap total RAB yang dipakai cekBatasRab; hapus setelah penyebab ketemu.
+            \Log::info('CEK BATAS INPUT', ['items' => $this->itemsRabUntukCekBatas((array) $request->input('rab', [])), 'items_total' => array_sum(array_column($this->itemsRabUntukCekBatas((array) $request->input('rab', [])), 'jumlah')), 'total' => $rabTotal]);
             $errorRab = Setting::cekBatasRab(
                 $this->itemsRabUntukCekBatas((array) $request->input('rab', [])),
                 Setting::trackSkema($skema)
