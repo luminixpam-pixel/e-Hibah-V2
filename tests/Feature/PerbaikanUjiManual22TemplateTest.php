@@ -28,9 +28,12 @@ test('template admin: halaman bisa dibuka admin dan memuat form unggah', functio
 
     $response->assertOk();
     $response->assertSee('Template Laporan');
+    $response->assertSee('Template Dokumen');
     $response->assertSee('file_template');
     $response->assertSee('laporan_kemajuan');
     $response->assertSee('laporan_akhir');
+    $response->assertSee('proposal_penelitian');
+    $response->assertSee('proposal_pkm');
 });
 
 test('template admin: GET /admin/template/upload tidak lagi 405', function () {
@@ -76,4 +79,66 @@ test('template admin: hapus template dari halaman daftar', function () {
 
     $response->assertRedirect();
     $this->assertDatabaseMissing('templates', ['id' => $template->id]);
+});
+
+// Jenis template proposal (8 Des 2026): admin bisa mengunggah
+// template proposal penelitian dan proposal PkM lewat /admin/template.
+
+test('template admin: unggah template proposal penelitian berhasil dan tampil di daftar', function () {
+    Storage::fake('public');
+
+    $response = $this->actingAs(u22tpAdmin())->post(route('admin.template.upload'), [
+        'jenis' => 'proposal_penelitian',
+        'file_template' => UploadedFile::fake()->create('template-proposal-penelitian.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertRedirect();
+    $this->assertDatabaseHas('templates', ['jenis' => 'proposal_penelitian', 'nama_template' => 'template-proposal-penelitian.docx']);
+
+    $this->actingAs(u22tpAdmin())->get(route('admin.template.index'))
+        ->assertOk()
+        ->assertSee('template-proposal-penelitian.docx')
+        ->assertSee('Proposal Penelitian');
+});
+
+test('template admin: unggah template proposal pkm berhasil dan tampil di daftar', function () {
+    Storage::fake('public');
+
+    $response = $this->actingAs(u22tpAdmin())->post(route('admin.template.upload'), [
+        'jenis' => 'proposal_pkm',
+        'file_template' => UploadedFile::fake()->create('template-proposal-pkm.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertRedirect();
+    $this->assertDatabaseHas('templates', ['jenis' => 'proposal_pkm', 'nama_template' => 'template-proposal-pkm.docx']);
+
+    $this->actingAs(u22tpAdmin())->get(route('admin.template.index'))
+        ->assertOk()
+        ->assertSee('template-proposal-pkm.docx')
+        ->assertSee('Proposal PkM');
+});
+
+test('template admin: jenis di luar daftar ditolak', function () {
+    Storage::fake('public');
+
+    $response = $this->actingAs(u22tpAdmin())->post(route('admin.template.upload'), [
+        'jenis' => 'proposal',
+        'file_template' => UploadedFile::fake()->create('template-proposal.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertSessionHasErrors('jenis');
+    $this->assertDatabaseMissing('templates', ['jenis' => 'proposal']);
+});
+
+test('template admin: non-admin tidak bisa mengunggah template', function () {
+    Storage::fake('public');
+    $pengaju = User::factory()->create(['role' => 'pengaju']);
+
+    $response = $this->actingAs($pengaju)->post(route('admin.template.upload'), [
+        'jenis' => 'proposal_pkm',
+        'file_template' => UploadedFile::fake()->create('template-proposal-pkm.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]);
+
+    $response->assertForbidden();
+    $this->assertDatabaseMissing('templates', ['jenis' => 'proposal_pkm']);
 });

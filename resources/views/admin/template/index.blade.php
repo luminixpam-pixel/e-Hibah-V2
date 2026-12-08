@@ -1,16 +1,18 @@
 @extends('layouts.app')
 
-@section('title','Template Laporan')
+@section('title','Template Dokumen')
 
 @section('content')
-<h4>Template Laporan</h4>
-<p class="text-muted">Unggah template laporan kemajuan dan laporan akhir. Satu jenis hanya punya satu template aktif — mengunggah jenis yang sama akan menggantikan template lama.</p>
+<h4>Template Dokumen</h4>
+<p class="text-muted">Unggah template proposal penelitian, proposal PkM, laporan kemajuan, dan laporan akhir. Satu jenis hanya punya satu template aktif — mengunggah jenis yang sama akan menggantikan template lama.</p>
 
 <form action="{{ route('admin.template.upload') }}" method="POST" enctype="multipart/form-data">
 @csrf
 <div class="mb-3">
     <label>Jenis Template</label>
     <select name="jenis" class="form-control" required>
+        <option value="proposal_penelitian">Proposal Penelitian</option>
+        <option value="proposal_pkm">Proposal PkM</option>
         <option value="laporan_kemajuan">Laporan Kemajuan</option>
         <option value="laporan_akhir">Laporan Akhir</option>
     </select>
@@ -39,13 +41,13 @@
 <tbody>
 @forelse($templates as $template)
 <tr>
-    <td>{{ $template->jenis === 'laporan_akhir' ? 'Laporan Akhir' : 'Laporan Kemajuan' }}</td>
+    <td>{{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}</td>
     <td>{{ $template->nama_template }}</td>
     <td>{{ $template->created_at->format('d M Y') }}</td>
     <td>
         <a href="{{ route('template.preview', $template->id) }}" class="btn btn-sm btn-info" target="_blank">Preview</a>
         <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>
-        <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ $template->jenis === 'laporan_akhir' ? 'Laporan Akhir' : 'Laporan Kemajuan' }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
+        <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-sm btn-danger">Hapus</button>

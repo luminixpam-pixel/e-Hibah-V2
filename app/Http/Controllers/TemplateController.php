@@ -11,8 +11,22 @@ class TemplateController extends Controller
     /**
      * Jenis template yang dikenal aplikasi (dipakai view laporan dan
      * AppServiceProvider). Jenis lain tidak boleh dibuat lewat unggahan.
+     * Sejak revisi template proposal (8 Des 2026): tambah proposal
+     * penelitian dan proposal PkM agar keduanya bisa diunggah admin
+     * lewat /admin/template.
      */
-    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir'];
+    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir', 'proposal_penelitian', 'proposal_pkm'];
+
+    /**
+     * Label tampil untuk tiap jenis template (dipakai blade kelola
+     * template; kunci harus sama dengan JENIS_TEMPLATE).
+     */
+    public const LABEL_JENIS_TEMPLATE = [
+        'laporan_kemajuan' => 'Laporan Kemajuan',
+        'laporan_akhir' => 'Laporan Akhir',
+        'proposal_penelitian' => 'Proposal Penelitian',
+        'proposal_pkm' => 'Proposal PkM',
+    ];
 
     /**
      * Kelola template hanya boleh dilakukan admin. Route sudah di dalam
