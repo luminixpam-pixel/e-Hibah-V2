@@ -320,6 +320,13 @@ test('dokumen gabungan memakai logo resmi Universitas YARSI bila berkasnya ada',
 
     $logoYarsi = public_path('image/logo-universitas-yarsi.png');
 
+    // JANGAN hapus berkas logo asli tanpa mengembalikannya: versi
+    // lama tes ini selalu File::delete() di finally, sehingga setiap
+    // full suite menghapus logo-universitas-yarsi.png dari working
+    // tree dan dokumen gabungan jatuh ke logo E-Hibah lama (8 Des
+    // 2026). Simpan isi aslinya dulu, kembalikan di finally.
+    $logoAsli = File::exists($logoYarsi) ? File::get($logoYarsi) : null;
+
     try {
         File::copy(public_path('image/logo-e-hibah.png'), $logoYarsi);
 
@@ -338,7 +345,11 @@ test('dokumen gabungan memakai logo resmi Universitas YARSI bila berkasnya ada',
             ->toContain('<h2>UNIVERSITAS YARSI</h2>')
             ->not->toContain('logo-universitas-yarsi.png');
     } finally {
-        File::delete($logoYarsi);
+        if ($logoAsli !== null) {
+            File::put($logoYarsi, $logoAsli);
+        } else {
+            File::delete($logoYarsi);
+        }
     }
 });
 

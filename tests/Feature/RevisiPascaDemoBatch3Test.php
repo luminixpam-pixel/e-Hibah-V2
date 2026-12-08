@@ -313,6 +313,27 @@ test('b3: LPPM bisa override verifikasi, tetapi pengesahan Dekan tetap kosong', 
         ->and($proposal->fresh()->disahkan_dekan_pada)->toBeNull();
 });
 
+test('b3: formulir override LPPM me-render opsi Lolos/Revisi dengan nilai yang diterima controller', function () {
+    $pengaju = b3User('pengaju', ['name' => 'Dr. Andi']);
+    $lppm = b3User('lppm', ['name' => 'LPPM Uji']);
+    $skema = b3Skema();
+    $proposal = b3Proposal($pengaju, $skema);
+
+    // Bukti regresi (uji manual ulang 8 Des 2026, butir 7): select
+    // "Hasil pemeriksaan" di tinjau sempat dilaporkan tidak bisa
+    // diubah dari browser. Dari kode: satu form, satu select native
+    // dengan value Lolos/Revisi, tanpa disabled dan tanpa JS
+    // enhancement — dan POST override sebagai LPPM sudah dibuktikan
+    // tes di atas. Tes ini mengunci render-nya agar regresi markup
+    // (mis. opsi tanpa value) langsung ketahuan.
+    $this->actingAs($lppm)
+        ->get(route('proposal.tinjau', $proposal->id))
+        ->assertOk()
+        ->assertSee('Verifikasi Fakultas (Override LPPM)', false)
+        ->assertSee('<option value="Lolos"', false)
+        ->assertSee('<option value="Revisi"', false);
+});
+
 test('b3: dashboard dekan hanya menampilkan antrean verifikasi fakultasnya sendiri', function () {
     $pengaju = b3User('pengaju', ['name' => 'Dr. Andi']);
     $fakultasA = b3Fakultas('Fakultas Teknologi Informasi');
