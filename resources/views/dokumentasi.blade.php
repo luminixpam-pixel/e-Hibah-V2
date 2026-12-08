@@ -12,7 +12,7 @@
     <h5 class="fw-bold mt-4">Gambaran Sistem</h5>
     <p>
         E-Hibah adalah sistem informasi pengelolaan hibah penelitian dan pengabdian kepada masyarakat
-        Universitas YARSI. Sistem mengelola alur pengajuan proposal, verifikasi administrasi, penugasan
+        Universitas YARSI. Sistem mengelola alur pengajuan proposal, verifikasi fakultas, penugasan
         reviewer, penilaian berbobot, penetapan keputusan, sampai pelaporan pasca-hibah (logbook, luaran,
         dan Monev/RTL).
     </p>

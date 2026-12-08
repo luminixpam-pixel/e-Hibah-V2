@@ -171,7 +171,7 @@
         <div class="lppm-panel-header">
             <div>
                 <h4>Siap Plotting Reviewer</h4>
-                <p>Proposal yang telah lolos administrasi dan siap ditugaskan reviewer.</p>
+                <p>Proposal yang telah lolos verifikasi fakultas dan siap ditugaskan reviewer.</p>
             </div>
 
             <div class="lppm-panel-icon">
@@ -220,7 +220,7 @@
                     <h6>Belum ada proposal untuk plotting</h6>
 
                     <p>
-                        Proposal yang lolos administrasi akan ditampilkan
+                        Proposal yang lolos verifikasi fakultas akan ditampilkan
                         di bagian ini.
                     </p>
                 </div>

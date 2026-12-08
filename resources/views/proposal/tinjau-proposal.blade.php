@@ -54,6 +54,17 @@
                         </tbody>
                     </table>
                 </div>
+                {{-- Butir 21 uji manual menyeluruh 8 Des 2026: beri tahu
+                     pembaca bila ada item tanpa rincian (tampil '-'),
+                     memakai kalimat yang sama dengan footnote dokumen
+                     gabungan. --}}
+                @if($proposal->rabItems->contains(fn ($i) => $i->satuan === null || $i->volume === null || $i->harga_satuan === null))
+                    <p class="text-muted small mb-0">Item tanpa rincian satuan / volume / harga satuan menampilkan '-' pada kolom tersebut dan memakai jumlah tersimpan sebagai totalnya.</p>
+                @endif
+            @else
+                {{-- Rincian per item belum tersimpan sama sekali (proposal
+                     lama): total di atas memakai kolom biaya. --}}
+                <p class="text-muted small mb-0">Rincian per item belum tersimpan di sistem.</p>
             @endif
             <p><strong>Status:</strong> {{ $proposal->status ?? '-' }}</p>
 

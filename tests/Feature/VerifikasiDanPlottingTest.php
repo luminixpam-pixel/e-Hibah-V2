@@ -190,7 +190,7 @@ test('pengaju bisa kirim ulang proposal Revisi Verifikasi Fakultas tanpa makan k
     expect($proposal->fresh()->status)->toBe('Dikirim');
 });
 
-test('halaman plotting LPPM menampilkan proposal lolos administrasi', function () {
+test('halaman plotting LPPM menampilkan proposal lolos verifikasi fakultas', function () {
     $pengaju = f3User('pengaju', ['name' => 'Dr. Andi']);
     $lppm = f3User('lppm', ['name' => 'Lppm']);
     $skema = f3Skema();

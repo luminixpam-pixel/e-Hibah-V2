@@ -39,10 +39,7 @@ Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur
 Mahasiswa: Boleh dilibatkan membantu tugas akhir.
 
 RAB:
-- Honor maks 20%.
-- Penelitian/pengumpulan data/pengadaan barang maks 55%.
-- Perjalanan maks 15%.
-- Luaran maks 10%.
+- Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.
 SYARAT;
         $kompetisi = <<<'SYARAT'
 Tim: Ketua + 1 atau 2 anggota (maksimal 3 orang).
@@ -59,10 +56,7 @@ Durasi: 8–12 bulan.
 Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian.
 
 RAB:
-- Honor maks 20%.
-- Penelitian/pengumpulan data/pengadaan barang maks 55%.
-- Perjalanan maks 15%.
-- Luaran maks 10%.
+- Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.
 SYARAT;
         $khusus = <<<'SYARAT'
 Dana: Di atas Rp25 juta (plafon sistem Rp50 juta sesuai jawaban LPPM 27 November 2026).
@@ -81,10 +75,7 @@ Durasi: 8–12 bulan.
 Pengesahan: Proposal ditandatangani ketua tim, diketahui Dekan Fakultas/Direktur Sekolah Pascasarjana, dan disetujui Ketua Lembaga Penelitian.
 
 RAB:
-- Honor maks 20%.
-- Penelitian/pengumpulan data/pengadaan barang maks 55%.
-- Perjalanan maks 15%.
-- Luaran maks 10%.
+- Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.
 SYARAT;
         $humaniora = <<<'SYARAT'
 Bidang: hukum & HAM, ekonomi, TI, psikologi.
@@ -161,11 +152,7 @@ Luaran wajib:
 - Luaran akademik min 1 (artikel jurnal/prosiding, buku/modul ber-ISBN, policy brief, atau HKI).
 
 RAB:
-- Honorarium/upah/jasa maks 25% (honor tim maks 20%).
-- Teknologi/inovasi/intervensi min 35%.
-- Pelatihan & pemberdayaan maks 20%.
-- Perjalanan maks 15%.
-- Biaya lainnya maks 5%.
+- Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.
 
 Jadwal 2027:
 - Pelaksanaan Jun–Sep 2027.

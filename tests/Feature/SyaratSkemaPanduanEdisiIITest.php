@@ -39,7 +39,7 @@ test('sy1: seeder mengisi syarat kelima skema penelitian dari Panduan Edisi II',
     $pembinaanKes = Skema::where('kategori', 'Pembinaan')->where('bidang', 'Kesehatan')->firstOrFail();
     $this->assertStringContainsString('Peneliti tunggal atau lebih', $pembinaanKes->syarat);
     $this->assertStringContainsString('Durasi: 8–12 bulan', $pembinaanKes->syarat);
-    $this->assertStringContainsString('Honor maks 20%', $pembinaanKes->syarat);
+    $this->assertStringContainsString('Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.', $pembinaanKes->syarat);
     $this->assertStringContainsString('Boleh dilibatkan membantu tugas akhir', $pembinaanKes->syarat);
 
     $pembinaanHum = Skema::where('kategori', 'Pembinaan')->where('bidang', 'Humaniora')->firstOrFail();
@@ -50,7 +50,7 @@ test('sy1: seeder mengisi syarat kelima skema penelitian dari Panduan Edisi II',
     $this->assertStringContainsString('Ketua + 1 atau 2 anggota (maksimal 3 orang)', $kompetisiKes->syarat);
     $this->assertStringContainsString('Skor Sinta Overall >100', $kompetisiKes->syarat);
     $this->assertStringContainsString('Durasi: 8–12 bulan', $kompetisiKes->syarat);
-    $this->assertStringContainsString('Penelitian/pengumpulan data/pengadaan barang maks 55%', $kompetisiKes->syarat);
+    $this->assertStringContainsString('Batas persentase tiap komponen mengikuti ketentuan LPPM yang berlaku.', $kompetisiKes->syarat);
 
     $kompetisiHum = Skema::where('kategori', 'Kompetisi')->where('bidang', 'Humaniora')->firstOrFail();
     $this->assertStringContainsString('Bidang: hukum & HAM, ekonomi, TI, psikologi.', $kompetisiHum->syarat);

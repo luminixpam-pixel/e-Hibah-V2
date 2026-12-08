@@ -89,7 +89,22 @@ class ProposalController extends Controller
      */
     private function dapatMengaksesProposal(Proposal $proposal, User $user): bool
     {
-        if (in_array($user->role, ['admin', 'lppm', 'dekan', 'kepala_lppm'], true)) {
+        if (in_array($user->role, ['admin', 'lppm', 'kepala_lppm'], true)) {
+            return true;
+        }
+
+        // Dekan hanya boleh mengakses proposal dari fakultasnya
+        // sendiri (perbaikan uji manual menyeluruh 8 Des 2026,
+        // butir 5: sebelumnya SEMUA dekan lolos di sini, sehingga
+        // Dekan Sekolah Pascasarjana bisa membuka tinjau proposal
+        // FTI — bocor baca lintas fakultas). Dekan tanpa
+        // fakultas_id tidak punya cakupan (seperti
+        // VerificationController@store). Bila fakultasnya tidak
+        // cocok, lanjut ke cek pemilik/anggota/reviewer di bawah —
+        // Dekan yang menjadi anggota tim proposal itu tetap boleh
+        // membukanya sebagai anggota.
+        if ($user->role === 'dekan' && $user->fakultas_id
+            && (int) $proposal->fakultas_prodi === (int) $user->fakultas_id) {
             return true;
         }
 

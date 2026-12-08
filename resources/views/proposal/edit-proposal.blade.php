@@ -865,14 +865,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const addBtn = document.getElementById('addAnggotaBtn');
 
     addBtn.addEventListener('click', function() {
-        /* Batas ukuran tim (temuan B1 uji #22 Fase B): cegah tambah baris
-           anggota bila tim sudah di batas — hitung baris yang terisi
-           nama. Server tetap menegakkan batas yang sama saat simpan. */
+        /* Batas ukuran tim (temuan B1 uji #22 Fase B; diperbaiki uji
+           manual menyeluruh 8 Des 2026 butir 14): cegah tambah baris
+           anggota bila tim sudah di batas — hitung SEMUA baris anggota,
+           bukan hanya yang terisi nama. Baris kosong adalah slot anggota:
+           menghitung hanya yang terisi membuat pengguna bisa menambah
+           baris kosong tanpa batas lalu mengisinya (Kompetisi: ketua +
+           3 anggota lolos dari cek klien). Server tetap menegakkan batas
+           yang sama saat simpan (cekBatasTim). */
         const infoSkema = skemaTerpilih();
         if (infoSkema && infoSkema.maksTim) {
-            const terisi = Array.from(container.querySelectorAll('input.anggota-search'))
-                .filter(input => input.value.trim() !== '').length;
-            if (1 + terisi >= infoSkema.maksTim) {
+            const jumlahBaris = container.querySelectorAll('input.anggota-search').length;
+            if (1 + jumlahBaris >= infoSkema.maksTim) {
                 const pesanBatas = infoSkema.maksTim === 1
                     ? 'Skema Khusus hanya boleh diajukan oleh 1 orang (ketua saja, tanpa anggota).'
                     : 'Skema ' + infoSkema.kategori + ' maksimal ' + infoSkema.maksTim + ' orang per tim (ketua + anggota).';

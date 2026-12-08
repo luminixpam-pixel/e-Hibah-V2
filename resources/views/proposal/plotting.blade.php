@@ -9,7 +9,7 @@
 <div class="container mt-4">
 
     <h4 class="mb-1">Plotting Reviewer</h4>
-    <p class="text-muted mb-4">Proposal yang telah lolos administrasi dan siap ditugaskan reviewer.</p>
+    <p class="text-muted mb-4">Proposal yang telah lolos verifikasi fakultas dan siap ditugaskan reviewer.</p>
 
     {{-- Pesan hasil penugasan (sukses/gagal) — sebelumnya tidak ada di halaman
          ini, sehingga penugasan yang ditolak server terlihat gagal diam-diam. --}}
@@ -151,7 +151,7 @@
         <div class="card">
             <div class="card-body text-center py-5">
                 <h6 class="fw-bold">Belum ada proposal untuk plotting</h6>
-                <p class="text-muted small mb-0">Proposal yang lolos administrasi akan ditampilkan di halaman ini.</p>
+                <p class="text-muted small mb-0">Proposal yang lolos verifikasi fakultas akan ditampilkan di halaman ini.</p>
             </div>
         </div>
     @endforelse
