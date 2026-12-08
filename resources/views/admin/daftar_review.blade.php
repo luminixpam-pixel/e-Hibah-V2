@@ -35,8 +35,16 @@
                                 <td>{{ $p->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $p->nama_ketua }}</td>
                                 <td><span class="badge bg-info">{{ $p->status }}</span></td>
                                 <td>
+                                    @php
+                                        // G1 susulan (8 Des 2026): nama reviewer
+                                        // disembunyikan dari sesama reviewer —
+                                        // hanya admin/lppm/kepala_lppm yang boleh
+                                        // melihat nama; yang lain hanya label
+                                        // netral "Reviewer" (pola proposal-direvisi).
+                                        $bolehLihatNamaReviewer = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
+                                    @endphp
                                     @forelse ($p->reviewers as $rv)
-                                        <div>{{ $rv->name ?? '-' }}</div>
+                                        <div>{{ $bolehLihatNamaReviewer ? ($rv->name ?? '-') : 'Reviewer' }}</div>
                                     @empty
                                         <span class="text-muted">Belum ditugaskan</span>
                                     @endforelse

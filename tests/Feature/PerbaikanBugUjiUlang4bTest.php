@@ -330,3 +330,64 @@ test('pu4b: pdf hasil review menyembunyikan nama reviewer dari sesama reviewer',
 
     expect($html)->toContain('Reviewer Proposal');
 });
+
+// --- G1 (susulan 8 Des 2026): nama co-reviewer di /daftar-review +
+// /proposal-sedang-direview disembunyikan dari sesama reviewer
+// (temuan uji manual browser 8 Des 2026) ---
+
+test('pu4b: halaman daftar-review menyembunyikan nama co-reviewer dari reviewer', function () {
+    $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
+    $skema = pu4bSkema();
+    $proposal = pu4bProposal($pengaju, $skema, [
+        'judul' => 'Proposal daftar review uji',
+        'status' => 'Sedang Direview',
+    ]);
+    $reviewer1 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal']);
+    $reviewer2 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal 2']);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    // Reviewer1 hanya melihat label netral 'Reviewer', bukan nama
+    // dirinya sendiri maupun co-reviewernya.
+    $response = $this->actingAs($reviewer1)->get(route('monitoring.daftarReview'));
+
+    $response->assertOk();
+    $response->assertDontSee('Reviewer Proposal');
+    $response->assertDontSee('Reviewer Proposal 2');
+    $response->assertSee('<div>Reviewer</div>', false);
+
+    // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
+    $response = $this->actingAs($admin)->get(route('monitoring.daftarReview'));
+
+    $response->assertOk();
+    $response->assertSee('Reviewer Proposal');
+    $response->assertSee('Reviewer Proposal 2');
+});
+
+test('pu4b: halaman proposal-sedang-direview menyembunyikan nama co-reviewer dari reviewer', function () {
+    $pengaju = pu4bUser('pengaju', ['name' => 'Dr. Andi']);
+    $admin = pu4bUser('admin', ['name' => 'Admin Uji']);
+    $skema = pu4bSkema();
+    $proposal = pu4bProposal($pengaju, $skema, [
+        'judul' => 'Proposal sedang direview uji',
+        'status' => 'Sedang Direview',
+    ]);
+    $reviewer1 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal']);
+    $reviewer2 = pu4bUser('reviewer', ['name' => 'Reviewer Proposal 2']);
+    $proposal->reviewers()->sync([$reviewer1->id, $reviewer2->id]);
+
+    // Reviewer1 hanya melihat label netral 'Reviewer' pada badge,
+    // bukan nama dirinya sendiri maupun co-reviewernya.
+    $response = $this->actingAs($reviewer1)->get(route('monitoring.proposalSedangDireview'));
+
+    $response->assertOk();
+    $response->assertDontSee('Reviewer Proposal');
+    $response->assertDontSee('Reviewer Proposal 2');
+
+    // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
+    $response = $this->actingAs($admin)->get(route('monitoring.proposalSedangDireview'));
+
+    $response->assertOk();
+    $response->assertSee('Reviewer Proposal');
+    $response->assertSee('Reviewer Proposal 2');
+});

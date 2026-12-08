@@ -49,6 +49,13 @@
                         $totalReviewer = $reviewers->count();
                         $doneReviewer = ($proposal->reviews ?? collect())->pluck('reviewer_id')->unique()->count();
                         $deadline = $proposal->review_deadline ? \Carbon\Carbon::parse($proposal->review_deadline) : null;
+
+                        // G1 susulan (8 Des 2026): nama reviewer
+                        // disembunyikan dari sesama reviewer — hanya
+                        // admin/lppm/kepala_lppm yang boleh melihat nama;
+                        // yang lain hanya label netral "Reviewer"
+                        // (pola proposal-direvisi).
+                        $bolehLihatNamaReviewer = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true);
                     @endphp
 
                     <tr>
@@ -56,7 +63,7 @@
                         <td>
                             @foreach($reviewers as $rev)
                                 <span class="badge badge-reviewer small">
-                                    <i class="bi bi-person"></i> {{ $rev->name }}
+                                    <i class="bi bi-person"></i> {{ $bolehLihatNamaReviewer ? $rev->name : 'Reviewer' }}
                                 </span>
                             @endforeach
                         </td>
