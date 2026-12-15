@@ -1958,9 +1958,10 @@ class ProposalController extends Controller
 
             $data = array_merge([
                 'judul' => $request->judul,
-                // Nama ketua dari form edit (16 Des 2026); kosong
-                // mempertahankan nama ketua yang tersimpan.
-                'nama_ketua' => trim((string) $request->input('nama_ketua')) ?: $proposal->nama_ketua,
+                // Nama ketua dari nama lengkap profil pemilik
+                // (16 Des 2026); belum terisi mempertahankan nama
+                // ketua yang tersimpan.
+                'nama_ketua' => ($proposal->user->nama_lengkap ?? null) ?: $proposal->nama_ketua,
                 'target_luaran' => $request->target_luaran,
                 'fakultas_prodi' => $request->fakultas_prodi,
                 'anggota' => array_column($anggotaResolved, 'nama'),
