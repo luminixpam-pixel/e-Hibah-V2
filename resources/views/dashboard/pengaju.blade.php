@@ -263,7 +263,7 @@
 
                     @forelse ($myProposals ?? [] as $p)
 
-                        <div class="proposal-item">
+                        <div class="proposal-item{{ $loop->index >= 5 ? ' proposal-item-sembunyi d-none' : '' }}">
 
                             <div class="proposal-icon">
                                 <i class="bi bi-file-earmark-richtext"></i>
@@ -423,6 +423,23 @@
                     @endforelse
 
                 </div>
+
+                    @if (($myProposals ?? collect())->count() > 5)
+                        <div class="text-center py-3">
+                            <button type="button" id="btnTampilkanSemuaProposal" class="btn btn-sm btn-outline-success rounded-pill px-4">
+                                Tampilkan semua ({{ ($myProposals ?? collect())->count() }} proposal)
+                            </button>
+                        </div>
+                        <script>
+                        document.getElementById('btnTampilkanSemuaProposal').addEventListener('click', function () {
+                            var tersembunyi = document.querySelectorAll('.proposal-item-sembunyi');
+                            var membuka = tersembunyi.length && tersembunyi[0].classList.contains('d-none');
+                            tersembunyi.forEach(function (el) { el.classList.toggle('d-none', !membuka); });
+                            document.querySelector('.proposal-list').classList.toggle('proposal-list-scroll', membuka);
+                            this.textContent = membuka ? 'Tampilkan lebih sedikit' : 'Tampilkan semua ({{ ($myProposals ?? collect())->count() }} proposal)';
+                        });
+                        </script>
+                    @endif
 
             </div>
 
@@ -857,11 +874,16 @@
 }
 
 /* PROPOSAL */
+.proposal-list-scroll {
+    max-height: 560px;
+    overflow-y: auto;
+}
+
 .proposal-item {
     display: flex;
     align-items: flex-start;
-    gap: 15px;
-    padding: 20px 22px;
+    gap: 12px;
+    padding: 13px 18px;
     border-bottom: 1px solid #eef2ef;
     transition: .2s ease;
 }
@@ -875,9 +897,9 @@
 }
 
 .proposal-icon {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
