@@ -1238,12 +1238,19 @@ class ProposalController extends Controller
             // yang diikuti sebagai anggota tim, bukan hanya yang
             // diketuai.
             $query = $this->batasiDaftarMonitoring($query);
-        } elseif ($role === 'dekan' && $user->fakultas_id) {
+        } elseif ($role === 'dekan') {
             // F11: samakan dengan dashboard dekan
             // (RoleDashboardController::dekan): dekan hanya melihat
             // proposal fakultasnya. Bila fakultas_id kosong,
             // tampilkan semua (perilaku lama dashboard dekan).
-            $query->where('fakultas_prodi', $user->fakultas_id);
+            if ($user->fakultas_id) {
+                $query->where('fakultas_prodi', $user->fakultas_id);
+            }
+            // Draft milik pengusul belum masuk fakultas: tidak
+            // ditampilkan ke dekan, sama seperti kartu Proposal
+            // Fakultas di dashboard yang tidak menghitungnya
+            // (16 Des 2026 — kartu 15, daftar sempat 21).
+            $query->where('status', '!=', 'Draft');
         }
 
         // Pengelompokan daftar proposal (16 Des 2026): urut per
