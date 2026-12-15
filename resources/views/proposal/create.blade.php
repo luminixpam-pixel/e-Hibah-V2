@@ -493,10 +493,7 @@
                     <div class="proposal-team-info">
                         <i class="bi bi-calculator"></i>
                         <span>
-                            Tambahkan tiap komponen biaya. Nama komponen harus dipilih dari daftar yang tersedia
-                            (komponen kustom ditambahkan admin di menu Setelan). Total RAB dihitung
-                            otomatis dan tidak boleh melebihi plafon skema. Isi Satuan, Volume, dan Harga Satuan
-                            bila ada — Jumlah (Rp) terisi otomatis dari Volume × Harga Satuan.
+                            Isi tiap komponen biaya: pilih nama komponen, satuan, volume, dan harga satuan. Jumlah terisi otomatis (volume × harga satuan), dan totalnya tidak boleh melebihi plafon skema.
                         </span>
                     </div>
 
@@ -515,21 +512,20 @@
                         $batasRabAwal = \App\Models\Setting::batasRab($trackRabAwal);
                     @endphp
                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
-                        <div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>
+                        <div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>
                         @foreach ($batasRabAwal['aturan'] as $aturan)
                             @php
                                 $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
-                                // Sub-batas (T4b uji manual #13): tanpa
-                                // catatan ini pengguna hanya melihat maks
-                                // bucket 25% lalu bingung saat peringatan
-                                // sub-batas 20% muncul.
                                 if (isset($aturan['subBatas'])) {
                                     $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
                                 }
                             @endphp
-                            <div class="small text-muted">{{ $aturan['label'] }} ({{ $teksBatasRab }}): {{ implode(', ', $aturan['komponen']) }}</div>
+                            <div class="rab-kelompok-baris">
+                                <span class="rab-kelompok-nama">{{ $aturan['label'] }} <span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></span>
+                                <span class="rab-kelompok-isi">{{ implode(', ', $aturan['komponen']) }}</span>
+                            </div>
                         @endforeach
-                        <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                        <div class="small text-muted mt-1">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                     </div>
 
                     <div id="rab-wrap">
@@ -1070,7 +1066,7 @@ function renderDaftarKomponenRab(info) {
     if (!wadah || !info || !info.batas) {
         return;
     }
-    var html = '<div class="small fw-bold mb-1">Nama komponen yang diizinkan</div>';
+    var html = '<div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>';
     info.batas.aturan.forEach(function (aturan) {
         var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
         // Sub-batas (T4b): tampilkan juga di daftar JS supaya konsisten
@@ -1078,9 +1074,9 @@ function renderDaftarKomponenRab(info) {
         if (aturan.subBatas) {
             batas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
         }
-        html += '<div class="small text-muted">' + escapeHtml(aturan.label) + ' (' + batas + '): ' + aturan.komponen.map(escapeHtml).join(', ') + '</div>';
+        html += '<div class="rab-kelompok-baris"><span class="rab-kelompok-nama">' + escapeHtml(aturan.label) + ' <span class="rab-kelompok-batas">' + batas + '</span></span><span class="rab-kelompok-isi">' + aturan.komponen.map(escapeHtml).join(', ') + '</span></div>';
     });
-    html += '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+    html += '<div class="small text-muted mt-1">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
     wadah.innerHTML = html;
 }
 
@@ -2207,6 +2203,47 @@ updateRabButtons();
     background: #eef6f1;
     font-weight: 700;
     color: #20563c;
+}
+
+.rab-kelompok-baris {
+    display: flex;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2ece4;
+    font-size: 13px;
+}
+
+.rab-kelompok-nama {
+    flex: 0 0 190px;
+    font-weight: 600;
+    color: #33523f;
+}
+
+.rab-kelompok-batas {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 8px;
+    background: #eef6f1;
+    border: 1px solid #cfe3d6;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #216b45;
+    white-space: nowrap;
+}
+
+.rab-kelompok-isi {
+    color: #6c7a6e;
+}
+
+@media (max-width: 640px) {
+    .rab-kelompok-baris {
+        flex-direction: column;
+        gap: 2px;
+    }
+    .rab-kelompok-nama {
+        flex: none;
+    }
 }
 
 .rab-duplikat {
