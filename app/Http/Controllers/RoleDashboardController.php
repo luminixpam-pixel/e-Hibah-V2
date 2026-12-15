@@ -315,11 +315,19 @@ class RoleDashboardController extends Controller
         // diranking) DAN 'Menunggu Keputusan' (sudah diranking,
         // menunggu Yayasan) supaya angka kartu sama dengan isi
         // halaman tujuannya.
+        // Angka kartu disamakan persis dengan isi halaman
+        // tujuannya (16 Des 2026), sama seperti dashboard LPPM:
+        // Review Selesai juga memuat yang sudah diputuskan
+        // pendanaannya; Disetujui/Ditolak/Direvisi memakai status
+        // alur halaman masing-masing.
         $stats = [
-            'menungguKeputusan' => Proposal::whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])->count(),
-            'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
-            'ditolak' => Proposal::where('status_pendanaan', 'Ditolak')->count(),
-            'direvisi' => Proposal::where('status_pendanaan', 'Direvisi')->count(),
+            'menungguKeputusan' => Proposal::where(function ($q) {
+                $q->whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])
+                    ->orWhereIn('status_pendanaan', ['Disetujui', 'Ditolak', 'Direvisi']);
+            })->count(),
+            'disetujui' => Proposal::where('status', 'Disetujui')->count(),
+            'ditolak' => Proposal::where('status', 'Ditolak')->count(),
+            'direvisi' => Proposal::whereIn('status', ['Ditolak', 'Direvisi', 'Revisi Verifikasi Fakultas', 'Revisi'])->count(),
         ];
 
         // H4 (Batch 2): proposal yang sudah diranking ('Menunggu
