@@ -332,11 +332,11 @@
     border: 1px solid #b9e3c5;
 }
 
-/* Status lolos verifikasi fakultas: hitam (permintaan 15 Des 2026) */
+/* Status lolos verifikasi fakultas: teal (15 Des 2026) */
 .bg-lolos-verifikasi {
-    background: #000;
+    background: #0f766e;
     color: #fff;
-    border: 1px solid #000;
+    border: 1px solid #0f766e;
 }
 
 /* Kotak tenggat */

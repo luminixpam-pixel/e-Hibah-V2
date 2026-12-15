@@ -40,7 +40,7 @@
                                 </td>
 
                                 <td>
-                                    <span class="badge badge-status" @if($p->status === 'Lolos Verifikasi Fakultas') style="background: #000; color: #fff;" @endif>
+                                    <span class="badge badge-status" @if($p->status === 'Lolos Verifikasi Fakultas') style="background: #0f766e; color: #fff;" @endif>
                                         {{ $p->status }}
                                     </span>
                                 </td>
