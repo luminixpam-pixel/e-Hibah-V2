@@ -717,6 +717,41 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                                             </div>
 
                                                         </div>
+
+                                                        {{-- Panel Kanan: Pratinjau Dokumen.
+                                                             Panel ini hilang saat penulisan ulang
+                                                             responsif 15 Des 2026 (e1cd83f) sehingga
+                                                             modal hanya menampilkan panel kiri dan
+                                                             area kanan kosong; dikembalikan 15 Des 2026. --}}
+                                                        <div class="col-lg-8 p-0" style="background-color: #f1f3f4; min-height: 650px;">
+                                                            @if($proposal->file_path)
+                                                                @php $ekstensi = strtolower(pathinfo($proposal->file_path, PATHINFO_EXTENSION)); @endphp
+
+                                                                @if($ekstensi === 'pdf')
+                                                                    <iframe src="{{ route('proposal.preview', $proposal->id) }}#toolbar=0" width="100%" height="700px" style="border: none;" loading="lazy" title="Pratinjau {{ $proposal->judul }}"></iframe>
+                                                                @elseif(in_array($ekstensi, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true))
+                                                                    <div class="d-flex align-items-center justify-content-center h-100 p-4">
+                                                                        <img src="{{ route('proposal.preview', $proposal->id) }}" alt="Pratinjau {{ $proposal->judul }}" class="img-fluid" style="max-height: 680px;">
+                                                                    </div>
+                                                                @else
+                                                                    <div class="d-flex flex-column align-items-center justify-content-center h-100 p-5 text-center">
+                                                                        <div class="bg-white p-4 rounded-circle shadow-sm mb-4">
+                                                                            <i class="bi bi-file-earmark-word text-primary" style="font-size: 4rem;"></i>
+                                                                        </div>
+                                                                        <h5 class="fw-bold text-dark">Pratinjau Tidak Tersedia</h5>
+                                                                        <p class="text-muted px-md-5">Berkas {{ strtoupper($ekstensi) }} tidak dapat ditampilkan langsung di browser. Silakan unduh untuk meninjau dokumen secara lengkap.</p>
+                                                                        <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-outline-primary rounded-pill px-4">
+                                                                            <i class="bi bi-download me-2"></i>Unduh Sekarang
+                                                                        </a>
+                                                                    </div>
+                                                                @endif
+                                                            @else
+                                                                <div class="d-flex flex-column align-items-center justify-content-center h-100 opacity-50" style="min-height: 650px;">
+                                                                    <i class="bi bi-file-earmark-x display-1"></i>
+                                                                    <p class="mt-2 fw-bold">Berkas tidak ditemukan</p>
+                                                                </div>
+                                                            @endif
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
