@@ -553,7 +553,7 @@
                                 @foreach (($daftarFakultas ?? []) as $fak)
                                     <option value="{{ $fak->id }}"
                                         {{ (int) ($u->fakultas_id ?? 0) === (int) $fak->id ? 'selected' : '' }}>
-                                        {{ $fak->nama }}
+                                        {{ $fak->nama_fakultas }}
                                     </option>
                                 @endforeach
                             </select>

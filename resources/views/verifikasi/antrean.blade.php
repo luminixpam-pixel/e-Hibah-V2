@@ -46,7 +46,7 @@
                                         @endif
                                     </td>
                                     <td>{{ $p->user->name ?? '-' }}</td>
-                                    <td>{{ $p->fakultas->nama ?? '-' }}</td>
+                                    <td>{{ $p->fakultas->nama_fakultas ?? '-' }}</td>
                                     <td class="text-center">
                                         <a href="{{ route('proposal.tinjau', $p->id) }}"
                                            class="btn btn-sm {{ $perluAksi ? 'btn-success' : 'btn-outline-success' }}">

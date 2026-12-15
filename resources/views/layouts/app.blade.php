@@ -3170,6 +3170,55 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         </script>
     @endif
+
+    {{-- Pop-up fakultas (16 Des 2026): pengaju/reviewer/dekan yang
+         belum punya fakultas wajib memilih dulu, supaya proposal
+         terkelompok per fakultas dan masuk antrean dekan yang
+         benar. Muncul setelah nama lengkap terisi. --}}
+    @if (!empty(auth()->user()->nama_lengkap)
+        && empty(auth()->user()->fakultas_id)
+        && in_array(auth()->user()->role, ['pengaju', 'reviewer', 'dekan'], true))
+        <div class="modal fade" id="modalFakultas" tabindex="-1" aria-hidden="true"
+             data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 16px;">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">Pilih Fakultas Anda</h5>
+                    </div>
+                    <form action="{{ route('profile.fakultas') }}" method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            <p class="text-muted small">
+                                Fakultas Anda belum terisi. Pilih fakultas tempat Anda
+                                bernaung — proposal yang Anda ajukan akan dikelompokkan
+                                ke fakultas ini dan diverifikasi oleh dekan fakultas tersebut.
+                            </p>
+                            <label class="form-label fw-bold small text-muted">Fakultas</label>
+                            <select name="fakultas_id" class="form-select" required
+                                    style="border-radius: 10px; padding: 10px;">
+                                <option value="">— Pilih Fakultas —</option>
+                                @foreach (\App\Models\Fakultas::orderBy('nama_fakultas')->get() as $fak)
+                                    <option value="{{ $fak->id }}">{{ $fak->nama_fakultas }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <a href="{{ route('profile.show') }}" class="btn btn-outline-secondary">Edit Profil</a>
+                            <button type="submit" class="btn btn-success fw-bold">Simpan &amp; Lanjutkan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var el = document.getElementById('modalFakultas');
+            if (el && typeof bootstrap !== 'undefined') {
+                new bootstrap.Modal(el).show();
+            }
+        });
+        </script>
+    @endif
 @endauth
 </body>
 </html>

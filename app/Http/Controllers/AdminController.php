@@ -128,7 +128,7 @@ class AdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $daftarFakultas = \App\Models\Fakultas::orderBy('nama')->get();
+        $daftarFakultas = \App\Models\Fakultas::orderBy('nama_fakultas')->get();
 
         return view('admin.users.index', compact('users', 'search', 'daftarFakultas'));
     }

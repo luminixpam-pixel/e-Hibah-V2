@@ -94,4 +94,28 @@ class ProfileController extends Controller
 
         return back()->with('success', 'Nama lengkap berhasil disimpan.');
     }
+
+    /**
+     * Simpan fakultas dari pop-up wajib (16 Des 2026): pengusul
+     * yang belum memilih fakultas diminta memilih dulu supaya
+     * proposalnya terkelompok ke fakultas yang benar dan masuk
+     * antrean dekan fakultas itu.
+     */
+    public function simpanFakultas(Request $request)
+    {
+        $request->validate([
+            'fakultas_id' => 'required|exists:fakultas,id',
+        ], PesanValidasi::pesan([
+            'fakultas_id' => 'Fakultas',
+        ]));
+
+        $fakultas = Fakultas::findOrFail($request->fakultas_id);
+
+        $user = Auth::user();
+        $user->fakultas_id = $fakultas->id;
+        $user->fakultas = $fakultas->nama_fakultas;
+        $user->save();
+
+        return back()->with('success', 'Fakultas berhasil disimpan.');
+    }
 }

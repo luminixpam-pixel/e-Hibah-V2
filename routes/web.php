@@ -122,6 +122,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/nama-lengkap', [ProfileController::class, 'simpanNamaLengkap'])->name('profile.nama-lengkap');
+    Route::post('/profile/fakultas', [ProfileController::class, 'simpanFakultas'])->name('profile.fakultas');
 
     // Monitoring & Info Umum
     Route::get('/monitoring-kalender', [CalendarController::class, 'index'])->name('monitoring.kalender');
