@@ -919,47 +919,30 @@ function tambahAnggota() {
     row.className = 'proposal-member-row';
 
     row.innerHTML = `
-        <div class="rab-kepala">
-            <span class="rab-nomor">Komponen</span>
-            <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
-                <i class="bi bi-trash"></i>
-            </button>
+        <div class="proposal-member-number">
+            <i class="bi bi-person"></i>
         </div>
-        <div class="rab-field">
-            <label>Nama komponen</label>
-            <div class="rab-nama-wrap">
-                <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Pilih atau ketik nama komponen">
-                <div class="autocomplete-box d-none"></div>
-            </div>
-            <div class="rab-duplikat d-none"></div>
+
+        <div class="anggota-input-wrap">
+            <input
+                type="text"
+                name="anggota[]"
+                class="proposal-input anggota-input anggota-search"
+                autocomplete="off"
+                placeholder="Nama anggota ${n}"
+            >
+            <div class="autocomplete-box d-none"></div>
+            <div class="anggota-info small text-muted mt-1 d-none"></div>
         </div>
-        <div class="rab-detail-wrap">
-            <div class="rab-field">
-                <label>Satuan</label>
-                <select name="rab[${rabIndex}][satuan]" class="proposal-input rab-satuan">
-                    <option value="">-- Pilih satuan --</option>
-                    @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
-                    <option value="{{ $opsiSatuan }}">{{ $opsiSatuan }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="rab-field">
-                <label>Volume</label>
-                <input type="number" name="rab[${rabIndex}][volume]" class="proposal-input rab-volume" placeholder="Contoh: 20" min="0" step="any">
-            </div>
-            <div class="rab-field">
-                <label>Harga satuan (Rp)</label>
-                <input type="number" name="rab[${rabIndex}][harga_satuan]" class="proposal-input rab-harga-satuan" placeholder="Contoh: 10000" min="0" step="1">
-            </div>
-            <div class="rab-field">
-                <label>Jumlah (otomatis)</label>
-                <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Volume × harga" title="Dihitung otomatis: volume × harga satuan" min="0" step="1">
-            </div>
-        </div>
-        <div class="rab-field">
-            <label>Keterangan (opsional)</label>
-            <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan tambahan bila ada">
-        </div>
+
+        <button
+            type="button"
+            class="proposal-remove-member"
+            onclick="hapusAnggota(this)"
+            title="Hapus anggota"
+        >
+            <i class="bi bi-trash"></i>
+        </button>
     `;
 
     wrap.appendChild(row);
@@ -1389,26 +1372,46 @@ function tambahRab() {
     row.className = 'proposal-rab-row';
 
     row.innerHTML = `
-        <div class="rab-nama-wrap">
-            <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Nama komponen">
-            <div class="autocomplete-box d-none"></div>
-        </div>
-        <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Jumlah (Rp)" title="Dihitung otomatis: volume × harga satuan" min="0" step="1">
-        <div class="rab-sisa-wrap">
-            <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan (opsional)">
+        <div class="rab-kepala">
+            <span class="rab-nomor">Komponen</span>
             <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
                 <i class="bi bi-trash"></i>
             </button>
         </div>
+        <div class="rab-field">
+            <label>Nama komponen</label>
+            <div class="rab-nama-wrap">
+                <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Pilih atau ketik nama komponen">
+                <div class="autocomplete-box d-none"></div>
+            </div>
+            <div class="rab-duplikat d-none"></div>
+        </div>
         <div class="rab-detail-wrap">
-            <select name="rab[${rabIndex}][satuan]" class="proposal-input rab-satuan">
-                <option value="">-- Pilih satuan --</option>
-                @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
-                <option value="{{ $opsiSatuan }}">{{ $opsiSatuan }}</option>
-                @endforeach
-            </select>
-            <input type="number" name="rab[${rabIndex}][volume]" class="proposal-input rab-volume" placeholder="Volume" min="0" step="any">
-            <input type="number" name="rab[${rabIndex}][harga_satuan]" class="proposal-input rab-harga-satuan" placeholder="Harga satuan (Rp)" min="0" step="1">
+            <div class="rab-field">
+                <label>Satuan</label>
+                <select name="rab[${rabIndex}][satuan]" class="proposal-input rab-satuan">
+                    <option value="">-- Pilih satuan --</option>
+                    @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
+                    <option value="{{ $opsiSatuan }}">{{ $opsiSatuan }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="rab-field">
+                <label>Volume</label>
+                <input type="number" name="rab[${rabIndex}][volume]" class="proposal-input rab-volume" placeholder="Contoh: 20" min="0" step="any">
+            </div>
+            <div class="rab-field">
+                <label>Harga satuan (Rp)</label>
+                <input type="number" name="rab[${rabIndex}][harga_satuan]" class="proposal-input rab-harga-satuan" placeholder="Contoh: 10000" min="0" step="1">
+            </div>
+            <div class="rab-field">
+                <label>Jumlah (otomatis)</label>
+                <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Volume × harga" title="Dihitung otomatis: volume × harga satuan" min="0" step="1">
+            </div>
+        </div>
+        <div class="rab-field">
+            <label>Keterangan (opsional)</label>
+            <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan tambahan bila ada">
         </div>
     `;
 
@@ -1568,14 +1571,24 @@ document.getElementById('anggota-wrap').addEventListener('input', function (e) {
 function saranRab(input) {
     var box = input.parentElement.querySelector('.autocomplete-box');
     var query = input.value.trim().toLowerCase();
+    /* Komponen yang sudah dipilih di kartu lain tidak ditawarkan
+       lagi (16 Des 2026) supaya tidak terpilih dua kali. */
+    var sudahDipilih = {};
+    document.querySelectorAll('.proposal-rab-row .rab-nama').forEach(function (lain) {
+        if (lain !== input && lain.value.trim() !== '') {
+            sudahDipilih[lain.value.trim().toLowerCase()] = true;
+        }
+    });
     var cocok = DAFTAR_KOMPONEN_RAB.filter(function (nama) {
-        return nama.toLowerCase().indexOf(query) !== -1;
+        return nama.toLowerCase().indexOf(query) !== -1
+            && !sudahDipilih[nama.toLowerCase()];
     });
     isiKotakSaran(box, cocok.map(function (nama) {
         return { nama: nama, sub: labelBucketRab(nama), nilai: nama };
     }), function (item) {
         input.value = item.nilai;
         box.classList.add('d-none');
+        hitungTotalRab();
     });
 }
 document.getElementById('rab-wrap').addEventListener('input', function (e) {
@@ -1942,8 +1955,6 @@ updateRabButtons();
 }
 
 .rab-nama-wrap {
-    flex: 3 1 200px;
-    min-width: 200px;
     position: relative;
 }
 
