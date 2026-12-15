@@ -138,9 +138,62 @@ class TemplateController extends Controller
      * Mengunduh template (menggantikan link asset('storage/...')
      * langsung di view — lewat controller agar file dicek dulu).
      */
+    /**
+     * Editor isi template (16 Des 2026): admin mengubah isi template
+     * langsung di sistem. Isi awal diambil dari isi_html tersimpan,
+     * atau dari berkas .docx yang ada bila belum pernah diedit.
+     */
+    public function editIsi($id)
+    {
+        $this->ensureAdmin();
+        $template = Template::findOrFail($id);
+
+        $isiHtml = $template->isi_html;
+        if (! $isiHtml && $template->file_path
+            && strtolower(pathinfo($template->file_path, PATHINFO_EXTENSION)) === 'docx'
+            && Storage::disk('public')->exists($template->file_path)) {
+            $isiHtml = \App\Support\DocxPreview::keHtml(
+                Storage::disk('public')->path($template->file_path)
+            );
+        }
+
+        return view('admin.template.edit', [
+            'template' => $template,
+            'labelJenis' => self::LABEL_JENIS_TEMPLATE[$template->jenis] ?? $template->jenis,
+            'isiHtml' => $isiHtml ?: '<p>Tuliskan isi template di sini.</p>',
+        ]);
+    }
+
+    public function updateIsi(Request $request, $id)
+    {
+        $this->ensureAdmin();
+        $template = Template::findOrFail($id);
+
+        $request->validate(['isi_html' => 'required|string']);
+
+        $template->update(['isi_html' => $request->isi_html]);
+
+        return redirect()->route('admin.template.index')
+            ->with('success', 'Isi template berhasil diperbarui.');
+    }
+
     public function download($id)
     {
         $template = Template::findOrFail($id);
+
+        // Isi hasil edit admin di sistem didahulukan: unduhan
+        // dibuatkan berkas .docx dari isinya.
+        if ($template->isi_html) {
+            $docx = \App\Support\HtmlKeDocx::buat($template->isi_html);
+            if ($docx !== null) {
+                $nama = pathinfo($template->nama_template, PATHINFO_FILENAME).'.docx';
+
+                return response($docx, 200, [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'Content-Disposition' => 'attachment; filename="'.$nama.'"',
+                ]);
+            }
+        }
 
         if (! $template->file_path || ! Storage::disk('public')->exists($template->file_path)) {
             return back()->with('error', 'File tidak ditemukan di server.');
@@ -160,6 +213,15 @@ class TemplateController extends Controller
     public function preview($id)
     {
         $template = Template::findOrFail($id);
+
+        if ($template->isi_html) {
+            return response()
+                ->view('admin.template.preview-docx', [
+                    'template' => $template,
+                    'isiHtml' => $template->isi_html,
+                ])
+                ->header('Content-Disposition', 'inline');
+        }
 
         if (! $template->file_path || ! Storage::disk('public')->exists($template->file_path)) {
             return back()->with('error', 'File tidak ditemukan di server.');

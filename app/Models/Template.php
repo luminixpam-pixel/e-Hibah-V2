@@ -22,6 +22,7 @@ class Template extends Model
         'nama_template',
         'file_path',
         'jenis',
+        'isi_html',
     ];
 
     /**

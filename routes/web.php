@@ -422,6 +422,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/template/upload', [TemplateController::class, 'index'])->name('admin.template.upload.page');
     Route::post('/admin/template/upload', [TemplateController::class, 'store'])->name('admin.template.upload');
     Route::delete('/admin/template/{id}', [TemplateController::class, 'destroy'])->name('admin.template.destroy');
+    Route::get('/admin/template/{id}/edit', [TemplateController::class, 'editIsi'])->name('admin.template.edit');
+    Route::put('/admin/template/{id}/isi', [TemplateController::class, 'updateIsi'])->name('admin.template.update-isi');
 
     // Audit Log (Fase 6, story 29) — baca saja, admin only.
     Route::get('/admin/audit-log', [AuditLogController::class, 'index'])->name('admin.audit-log.index');

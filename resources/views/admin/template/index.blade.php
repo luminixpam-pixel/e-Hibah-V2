@@ -17,6 +17,8 @@
         <option value="laporan_kemajuan_pkm">Laporan Kemajuan PkM</option>
         <option value="laporan_kemajuan">Laporan Kemajuan (Generik)</option>
         <option value="laporan_akhir">Laporan Akhir</option>
+        <option value="laporan_akhir_penelitian">Laporan Akhir Penelitian</option>
+        <option value="laporan_akhir_pkm">Laporan Akhir PkM</option>
     </select>
 </div>
 
@@ -57,10 +59,11 @@
                  kosong; untuk PDF/gambar modal menampilkan isi berkas. --}}
             <button type="button" class="btn btn-sm btn-info"
                     data-preview-url="{{ route('template.preview', $template->id) }}"
-                    data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
+                    data-previewable="{{ $template->isi_html || in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                     data-preview-title="{{ $template->nama_template }}"
                     data-download-url="{{ route('template.download', $template->id) }}">Preview</button>
             <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>
+            <a href="{{ route('admin.template.edit', $template->id) }}" class="btn btn-sm btn-warning">Edit Isi</a>
             <form action="{{ route('admin.template.destroy', $template->id) }}" method="POST" style="display:inline;" data-ehibah-confirm="Hapus template {{ \App\Http\Controllers\TemplateController::LABEL_JENIS_TEMPLATE[$template->jenis] ?? ucwords(str_replace('_', ' ', $template->jenis)) }}?" data-ehibah-confirm-title="Hapus Template" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
             @csrf
             @method('DELETE')
