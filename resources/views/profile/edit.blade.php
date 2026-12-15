@@ -10,7 +10,15 @@
         @csrf
 
         <div class="mb-3">
-            <label>Nama Lengkap</label>
+            <label>Nama Lengkap (sesuai dokumen resmi)</label>
+            <input type="text" name="nama_lengkap" class="form-control"
+                   value="{{ old('nama_lengkap', $user->nama_lengkap) }}"
+                   placeholder="Contoh: Dr. Ahmad Rusdan, M.Si.">
+            <small class="text-muted">Dipakai sebagai nama ketua pengusul pada proposal.</small>
+        </div>
+
+        <div class="mb-3">
+            <label>Nama Akun</label>
             <input type="text" name="name" class="form-control"
                    value="{{ $user->name }}" required>
         </div>

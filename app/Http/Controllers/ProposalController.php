@@ -1558,11 +1558,11 @@ class ProposalController extends Controller
 
                 $proposal = Proposal::create(array_merge([
                     'judul' => $request->judul,
-                    // Nama ketua diisi sendiri di form (16 Des 2026,
-                    // menggantikan aturan E1 nama dari akun login —
-                    // nama akun sering berupa username). Kosong
-                    // jatuh ke nama akun sebagai cadangan.
-                    'nama_ketua' => trim((string) $request->input('nama_ketua')) ?: $user->name,
+                    // Nama ketua dari nama lengkap profil (16 Des
+                    // 2026): pop-up wajib di halaman ajukan
+                    // memastikan nama_lengkap terisi sebelum
+                    // proposal dibuat.
+                    'nama_ketua' => $user->nama_lengkap ?: $user->name,
                     'target_luaran' => $request->target_luaran,
                     'fakultas_prodi' => $request->fakultas_prodi,
                     'file_path' => $filePath,

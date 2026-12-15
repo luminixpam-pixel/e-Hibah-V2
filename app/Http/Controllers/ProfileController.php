@@ -38,6 +38,7 @@ class ProfileController extends Controller
         // tanpa daftar field yang diizinkan.
         $request->validate([
             'name' => 'required|string|max:255',
+            'nama_lengkap' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'password' => 'nullable|min:8',
             'nidn' => 'nullable|string|max:50',
@@ -57,6 +58,7 @@ class ProfileController extends Controller
         ]));
 
         $user->name = $request->name;
+        $user->nama_lengkap = trim((string) $request->input('nama_lengkap')) ?: null;
         $user->email = $request->email;
         $user->nidn = $request->nidn;
         $user->phone = $request->phone;
@@ -72,5 +74,24 @@ class ProfileController extends Controller
         $user->save();
 
         return redirect()->route('profile.show')->with('success', 'Profil berhasil diperbarui!');
+    }
+
+    /**
+     * Simpan nama lengkap dari pop-up wajib sebelum mengajukan
+     * proposal (16 Des 2026), lalu kembali ke halaman sebelumnya.
+     */
+    public function simpanNamaLengkap(Request $request)
+    {
+        $request->validate([
+            'nama_lengkap' => 'required|string|max:255',
+        ], PesanValidasi::pesan([
+            'nama_lengkap' => 'Nama lengkap',
+        ]));
+
+        $user = Auth::user();
+        $user->nama_lengkap = trim($request->nama_lengkap);
+        $user->save();
+
+        return back()->with('success', 'Nama lengkap berhasil disimpan.');
     }
 }

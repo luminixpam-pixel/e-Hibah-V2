@@ -18,6 +18,7 @@ class User extends Authenticatable implements LdapAuthenticatable
 
     protected $fillable = [
         'name',
+        'nama_lengkap',
         'username',
         'email',
         'password',

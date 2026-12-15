@@ -85,7 +85,46 @@
          memblokir submit sebelum request sampai ke server, sehingga
          pesan validasi Indonesia dari server tidak pernah tampil.
          Validasi tetap berjalan di server. --}}
-    <form action="{{ route('proposal.store') }}"
+        {{-- Pop-up wajib nama lengkap (16 Des 2026): selama profil
+         belum punya nama lengkap, pop-up ini selalu muncul dan
+         form tidak bisa diisi. Setelah disimpan, nama ketua
+         pengusul terisi dari nama lengkap itu. --}}
+    @if (empty(auth()->user()->nama_lengkap))
+        <div class="modal fade" id="modalNamaLengkap" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="modalNamaLengkapLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 16px;">
+                    <form method="POST" action="{{ route('profile.nama-lengkap') }}">
+                        @csrf
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="modal-title fw-bold" id="modalNamaLengkapLabel" style="color: #216b45;">
+                                <i class="bi bi-person-badge me-2"></i>Lengkapi Nama Lengkap
+                            </h5>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted small mb-3">
+                                Sebelum mengajukan proposal, isi dulu nama lengkap Anda sesuai dokumen resmi.
+                                Nama ini dipakai sebagai nama ketua pengusul.
+                            </p>
+                            <label class="form-label fw-semibold" for="nama_lengkap_popup">Nama Lengkap</label>
+                            <input type="text" name="nama_lengkap" id="nama_lengkap_popup" class="form-control"
+                                   placeholder="Contoh: Dr. Ahmad Rusdan, M.Si." required autofocus>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <a href="{{ route('profile.edit') }}" class="btn btn-outline-success rounded-pill px-4">Edit Profil</a>
+                            <button type="submit" class="btn btn-success rounded-pill px-4">Simpan &amp; Lanjutkan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new bootstrap.Modal(document.getElementById('modalNamaLengkap')).show();
+        });
+        </script>
+    @endif
+
+<form action="{{ route('proposal.store') }}"
           method="POST"
           enctype="multipart/form-data"
           novalidate
@@ -142,14 +181,14 @@
                             name="nama_ketua"
                             id="nama_ketua"
                             class="proposal-input"
-                            value="{{ old('nama_ketua', '') }}"
-                            placeholder="Tulis nama lengkap ketua pengusul"
-                            required
+                            value="{{ auth()->user()->nama_lengkap ?? '' }}"
+                            placeholder="Nama lengkap dari profil Anda"
+                            readonly
                         >
                     </div>
 
                     <small>
-                        Tulis nama lengkap ketua pengusul sesuai dokumen resmi.
+                        Diambil dari nama lengkap di profil Anda. Ubah lewat menu Profil bila perlu.
                     </small>
                 </div>
 
