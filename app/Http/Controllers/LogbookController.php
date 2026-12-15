@@ -104,7 +104,7 @@ class LogbookController extends Controller
             // Tanggal kegiatan tidak boleh di masa depan.
             'tanggal' => 'required|date|before_or_equal:today',
             'uraian_kegiatan' => 'required|string',
-            'file_bukti' => 'nullable|file|mimes:pdf|max:2048',
+            'file_bukti' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
         $path = null;
@@ -155,7 +155,7 @@ class LogbookController extends Controller
             // Tanggal kegiatan tidak boleh di masa depan.
             'tanggal' => 'required|date|before_or_equal:today',
             'uraian_kegiatan' => 'required|string',
-            'file_bukti' => 'nullable|file|mimes:pdf|max:2048',
+            'file_bukti' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
         $data = [

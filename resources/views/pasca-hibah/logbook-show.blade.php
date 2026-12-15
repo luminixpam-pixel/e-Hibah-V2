@@ -93,8 +93,8 @@
                         @enderror
                     </div>
                     <div class="col-md-8 mb-3">
-                        <label class="form-label fw-bold small text-muted">File Bukti (PDF, maks 2 MB, opsional)</label>
-                        <input type="file" name="file_bukti" class="form-control @error('file_bukti') is-invalid @enderror" accept=".pdf" style="border-radius: 10px; padding: 10px;">
+                        <label class="form-label fw-bold small text-muted">File Bukti (PDF atau foto JPG/PNG, maks 5 MB) <span class="text-danger">*</span></label>
+                        <input type="file" name="file_bukti" class="form-control @error('file_bukti') is-invalid @enderror" accept=".pdf,.jpg,.jpeg,.png" required style="border-radius: 10px; padding: 10px;">
                         @error('file_bukti')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

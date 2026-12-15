@@ -55,8 +55,8 @@
                         @enderror
                     </div>
                     <div class="col-md-8 mb-3">
-                        <label class="form-label fw-bold small text-muted">File Bukti Baru (PDF, maks 2 MB, opsional — file lama dihapus bila diganti)</label>
-                        <input type="file" name="file_bukti" class="form-control @error('file_bukti') is-invalid @enderror" accept=".pdf" style="border-radius: 10px; padding: 10px;">
+                        <label class="form-label fw-bold small text-muted">File Bukti Baru (PDF atau foto JPG/PNG, maks 5 MB — kosongkan bila tidak diganti)</label>
+                        <input type="file" name="file_bukti" class="form-control @error('file_bukti') is-invalid @enderror" accept=".pdf,.jpg,.jpeg,.png" style="border-radius: 10px; padding: 10px;">
                         @error('file_bukti')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
