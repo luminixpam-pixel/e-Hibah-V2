@@ -20,6 +20,16 @@ class Setting extends Model
     public const RAB_KOMPONEN_KUSTOM_KEY = 'rab_komponen_kustom';
 
     /**
+     * Key settings untuk DAFTAR LENGKAP komponen RAB (JSON array
+     * string). Sejak 15 Des 2026 LPPM meminta semua nama komponen
+     * bisa diubah admin, termasuk yang sebelumnya bawaan. Bila
+     * key ini ada dan valid, isinya dipakai apa adanya sebagai
+     * daftar pilihan form RAB; bila belum ada, dipakai gabungan
+     * bawaan + kustom lama (komponenRabBawaan/komponenRabKustom).
+     */
+    public const RAB_KOMPONEN_DAFTAR_KEY = 'rab_komponen_daftar';
+
+    /**
      * Key settings untuk batas persentase RAB per track (JSON object
      * bucket => persen, mis. {"honor":20,"penelitian":55,...}).
      * Bila key belum ada atau isinya tidak valid, dipakai nilai
@@ -112,10 +122,45 @@ class Setting extends Model
      */
     public static function daftarKomponenRab(): array
     {
+        $tersimpan = static::komponenRabTersimpan();
+
+        if ($tersimpan !== null) {
+            return $tersimpan;
+        }
+
         return array_values(array_unique(array_merge(
             static::komponenRabBawaan(),
             static::komponenRabKustom()
         )));
+    }
+
+    /**
+     * Daftar komponen tersimpan dari key rab_komponen_daftar,
+     * atau null bila key belum ada / isinya tidak valid / kosong
+     * (null berarti pakai bawaan + kustom lama).
+     *
+     * @return array<int, string>|null
+     */
+    public static function komponenRabTersimpan(): ?array
+    {
+        $raw = static::nilai(self::RAB_KOMPONEN_DAFTAR_KEY);
+
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded)) {
+            return null;
+        }
+
+        $nama = array_values(array_unique(array_filter(
+            array_map(fn ($v) => trim((string) $v), $decoded),
+            fn ($v) => $v !== ''
+        )));
+
+        return $nama === [] ? null : $nama;
     }
 
     /**

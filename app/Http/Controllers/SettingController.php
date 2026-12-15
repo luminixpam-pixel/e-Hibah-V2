@@ -23,15 +23,15 @@ class SettingController extends Controller
                 Setting::RAB_BATAS_PENELITIAN_KEY,
                 Setting::RAB_BATAS_PKM_KEY,
                 Setting::RAB_KOMPONEN_KUSTOM_KEY,
+                Setting::RAB_KOMPONEN_DAFTAR_KEY,
             ])
             ->get();
         $batasPenelitian = Setting::batasRabNilai('penelitian');
         $batasPkm = Setting::batasRabNilai('pkm');
-        $komponenKustom = Setting::komponenRabKustom();
-        $komponenBawaan = Setting::komponenRabBawaan();
+        $daftarKomponen = Setting::daftarKomponenRab();
 
         return view('admin.settings.index', compact(
-            'settings', 'batasPenelitian', 'batasPkm', 'komponenKustom', 'komponenBawaan'
+            'settings', 'batasPenelitian', 'batasPkm', 'daftarKomponen'
         ));
     }
 
@@ -128,6 +128,57 @@ class SettingController extends Controller
         );
 
         return back()->with('success', 'Batas persentase RAB berhasil diperbarui.');
+    }
+
+    /**
+     * Simpan DAFTAR LENGKAP komponen RAB dari form ramah: satu
+     * nama per baris, semua nama bisa diubah/dihapus/ditambah
+     * (permintaan LPPM, 15 Des 2026). Disimpan sebagai JSON
+     * array string pada key rab_komponen_daftar.
+     */
+    public function updateKomponenDaftar(Request $request)
+    {
+        $validated = $request->validate([
+            'komponen' => ['required', 'string', 'max:4000'],
+        ], PesanValidasi::pesan([
+            'komponen' => 'Daftar komponen RAB',
+        ]));
+
+        $nama = collect(preg_split('/\r\n|\r|\n/', $validated['komponen']))
+            ->map(fn ($baris) => trim($baris))
+            ->filter(fn ($baris) => $baris !== '')
+            ->unique()
+            ->values();
+
+        if ($nama->isEmpty()) {
+            return back()->withErrors([
+                'komponen' => 'Daftar komponen tidak boleh kosong — minimal satu nama komponen.',
+            ])->withInput();
+        }
+
+        if ($nama->contains(fn ($n) => mb_strlen($n) > 100)) {
+            return back()->withErrors([
+                'komponen' => 'Nama komponen maksimal 100 karakter per baris.',
+            ])->withInput();
+        }
+
+        Setting::updateOrCreate(
+            ['key' => Setting::RAB_KOMPONEN_DAFTAR_KEY],
+            ['value' => json_encode($nama->all())]
+        );
+
+        return back()->with('success', 'Daftar komponen RAB berhasil diperbarui.');
+    }
+
+    /**
+     * Kembalikan daftar komponen RAB ke daftar awal (bawaan +
+     * kustom lama): hapus key daftar lengkap tersimpan.
+     */
+    public function resetKomponenDaftar()
+    {
+        Setting::where('key', Setting::RAB_KOMPONEN_DAFTAR_KEY)->delete();
+
+        return back()->with('success', 'Daftar komponen RAB dikembalikan ke daftar awal.');
     }
 
     /**

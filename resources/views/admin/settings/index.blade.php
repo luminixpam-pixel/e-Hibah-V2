@@ -12,7 +12,25 @@
 @section('content')
 <div class="container mt-4 mb-5">
     <h4 class="fw-bold mb-1">Setelan Admin</h4>
-    <p class="text-muted">Pengaturan yang memengaruhi form pengajuan proposal. Ubah angkanya lalu simpan — berlaku untuk pengajuan berikutnya.</p>
+    <p class="text-muted">Pengaturan yang memengaruhi form pengajuan proposal. Perubahan berlaku untuk pengajuan berikutnya.</p>
+
+    {{-- Alur / tutorial singkat --}}
+    <div class="alert alert-info border-0 shadow-sm">
+        <div class="fw-bold mb-2"><i class="bi bi-info-circle me-1"></i> Cara mengubah setelan</div>
+        <ol class="mb-2 ps-3">
+            <li>Semua kotak isian <strong>terkunci</strong> secara bawaan supaya tidak terklik tanpa sengaja.</li>
+            <li>Klik tombol <strong>Edit</strong> pada bagian yang mau diubah — kotak isiannya terbuka.</li>
+            <li>Ubah nilainya, lalu klik <strong>Simpan</strong>. Klik <strong>Batal</strong> untuk membatalkan dan mengunci lagi tanpa menyimpan.</li>
+        </ol>
+        <div class="small">
+            <strong>Batas Persentase RAB</strong> diperiksa otomatis saat pengusul mengirim proposal.
+            <strong>Daftar Komponen RAB</strong> menjadi pilihan nama komponen pada form RAB pengajuan —
+            semua namanya bisa diubah, dihapus, atau ditambah, satu nama per baris.
+            Hati-hati mengganti nama komponen yang sudah dipakai proposal lama: proposal lama tetap
+            menyimpan nama lamanya, dan batas persentase mengenali komponen dari namanya persis
+            (mis. "Honorarium", "Perjalanan Dinas"), jadi nama yang diganti dihitung ke kelompok umum.
+        </div>
+    </div>
 
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
@@ -37,7 +55,7 @@
                 PkM — Honorarium dan Upah/Jasa maks 25% (Honorarium saja maks 20%), Teknologi dan Intervensi minimal 35%,
                 Pelatihan dan Pemberdayaan maks 20%, Perjalanan Dinas maks 15%, Biaya Lainnya maks 5%.
             </p>
-            <form action="{{ route('admin.settings.batas-rab') }}" method="POST">
+            <form action="{{ route('admin.settings.batas-rab') }}" method="POST" data-kunci-edit>
                 @csrf
                 <div class="row g-4">
                     <div class="col-md-6">
@@ -118,7 +136,11 @@
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
-                    <button type="submit" class="btn btn-primary">Simpan Batas RAB</button>
+                    <button type="button" class="btn btn-outline-primary" data-tombol-edit>
+                        <i class="bi bi-pencil-square me-1"></i> Edit
+                    </button>
+                    <button type="submit" class="btn btn-primary d-none" data-tombol-simpan>Simpan Batas RAB</button>
+                    <button type="button" class="btn btn-outline-secondary d-none" data-tombol-batal>Batal</button>
                 </div>
             </form>
             <form action="{{ route('admin.settings.batas-rab.reset') }}" method="POST" class="mt-2"
@@ -131,29 +153,36 @@
         </div>
     </div>
 
-    {{-- Komponen RAB kustom --}}
+    {{-- Daftar komponen RAB: semua nama bisa diubah (LPPM) --}}
     <div class="card mb-4">
         <div class="card-body">
-            <h6 class="fw-bold mb-2">Komponen RAB Tambahan</h6>
+            <h6 class="fw-bold mb-2">Daftar Komponen RAB</h6>
             <p class="text-muted small">
-                Nama komponen di bawah ini muncul sebagai pilihan tambahan pada form RAB pengajuan proposal,
-                di samping komponen bawaan. Tulis <strong>satu nama per baris</strong> — tidak perlu tanda kurung atau tanda kutip.
-                Kosongkan bila tidak ada komponen tambahan.
+                Nama-nama di bawah ini adalah pilihan komponen pada form RAB pengajuan proposal.
+                <strong>Semua nama bisa diubah, dihapus, atau ditambah</strong> — tulis satu nama per baris,
+                tanpa tanda kurung atau tanda kutip. Urutan baris menjadi urutan pilihan di form.
             </p>
-            <p class="small mb-3">
-                <span class="text-muted">Komponen bawaan (tidak bisa diubah):</span><br>
-                @foreach ($komponenBawaan as $nama)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $nama }}</span>
-                @endforeach
-            </p>
-            <form action="{{ route('admin.settings.komponen-kustom') }}" method="POST">
+            <form action="{{ route('admin.settings.komponen-daftar') }}" method="POST" data-kunci-edit>
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label" for="komponen-kustom">Komponen tambahan (satu nama per baris)</label>
-                    <textarea id="komponen-kustom" name="komponen" class="form-control" rows="4"
-                              placeholder="Sewa Lab&#10;Uji Sampel">{{ old('komponen', implode("\n", $komponenKustom)) }}</textarea>
+                    <label class="form-label" for="daftar-komponen">Nama komponen (satu nama per baris)</label>
+                    <textarea id="daftar-komponen" name="komponen" class="form-control" rows="10" required
+                              placeholder="Honorarium&#10;ATK&#10;Bahan Habis Pakai">{{ old('komponen', implode("\n", $daftarKomponen)) }}</textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">Simpan Komponen Tambahan</button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-primary" data-tombol-edit>
+                        <i class="bi bi-pencil-square me-1"></i> Edit
+                    </button>
+                    <button type="submit" class="btn btn-primary d-none" data-tombol-simpan>Simpan Daftar Komponen</button>
+                    <button type="button" class="btn btn-outline-secondary d-none" data-tombol-batal>Batal</button>
+                </div>
+            </form>
+            <form action="{{ route('admin.settings.komponen-daftar.reset') }}" method="POST" class="mt-2"
+                  data-ehibah-confirm="Kembalikan daftar komponen RAB ke daftar awal?" data-ehibah-confirm-title="Reset Daftar Komponen" data-ehibah-confirm-label="Kembalikan" data-ehibah-confirm-btn="btn-warning">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan ke Daftar Awal
+                </button>
             </form>
         </div>
     </div>
@@ -230,4 +259,42 @@
         </div>
     </details>
 </div>
+
+<script>
+// Kunci edit setelan (15 Des 2026): isian terkunci secara bawaan
+// agar tidak terklik tanpa sengaja. Tombol Edit membuka kunci dan
+// menampilkan Simpan/Batal; Batal mengembalikan nilai awal lalu
+// mengunci lagi.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-kunci-edit]').forEach(function (form) {
+        const isian = form.querySelectorAll('input, textarea, select');
+        const tombolEdit = form.querySelector('[data-tombol-edit]');
+        const tombolSimpan = form.querySelector('[data-tombol-simpan]');
+        const tombolBatal = form.querySelector('[data-tombol-batal]');
+        const nilaiAwal = new Map();
+
+        isian.forEach(function (el) {
+            nilaiAwal.set(el, el.value);
+            el.disabled = true;
+        });
+
+        function kunci(terkunci) {
+            isian.forEach(function (el) { el.disabled = terkunci; });
+            tombolEdit.classList.toggle('d-none', !terkunci);
+            tombolSimpan.classList.toggle('d-none', terkunci);
+            tombolBatal.classList.toggle('d-none', terkunci);
+        }
+
+        tombolEdit.addEventListener('click', function () {
+            kunci(false);
+            if (isian.length) isian[0].focus();
+        });
+
+        tombolBatal.addEventListener('click', function () {
+            isian.forEach(function (el) { el.value = nilaiAwal.get(el); });
+            kunci(true);
+        });
+    });
+});
+</script>
 @endsection
