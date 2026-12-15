@@ -118,6 +118,10 @@
                     </div>
 
                     <div class="row">
+                        <div class="col-md-12">
+                            <p class="label-minimal">Nama Lengkap</p>
+                            <p class="value-minimal">{{ $user->nama_lengkap ?: 'Belum diisi — wajib diisi sebelum mengajukan proposal' }}</p>
+                        </div>
                         <div class="col-md-6">
                             <p class="label-minimal">Username Akun</p>
                             <p class="value-minimal">{{ $user->username }}</p>
@@ -176,6 +180,13 @@
     @csrf
     @method('PUT')
     <div class="modal-body p-4">
+
+        {{-- Nama lengkap resmi (16 Des 2026): dipakai sebagai
+             nama ketua pengusul pada proposal. --}}
+        <div class="mb-3">
+            <label class="label-minimal">Nama Lengkap</label>
+            <input type="text" name="nama_lengkap" class="form-control bg-light border-0 py-3" style="border-radius: 10px;" value="{{ $user->nama_lengkap }}" placeholder="Sesuai dokumen resmi">
+        </div>
 
         {{-- Field Email (Bisa diedit keduanya) --}}
         <div class="mb-3">

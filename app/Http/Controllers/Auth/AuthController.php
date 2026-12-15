@@ -143,6 +143,7 @@ class AuthController extends Controller
         // Validasi input
         $request->validate([
             'email' => 'required|email|unique:users,email,'.$user->id,
+            'nama_lengkap' => 'nullable|string|max:255',
             'nidn' => 'nullable|string|max:50',
             'fakultas' => 'nullable|string|max:255',
         ], PesanValidasi::pesan([
@@ -154,6 +155,7 @@ class AuthController extends Controller
         // Update data
         $user->update([
             'email' => $request->email,
+            'nama_lengkap' => trim((string) $request->input('nama_lengkap')) ?: null,
             'nidn' => $request->nidn,
             'fakultas' => $request->fakultas,
         ]);
