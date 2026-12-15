@@ -57,7 +57,7 @@
                  kosong; untuk PDF/gambar modal menampilkan isi berkas. --}}
             <button type="button" class="btn btn-sm btn-info"
                     data-preview-url="{{ route('template.preview', $template->id) }}"
-                    data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                    data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                     data-preview-title="{{ $template->nama_template }}"
                     data-download-url="{{ route('template.download', $template->id) }}">Preview</button>
             <a href="{{ route('template.download', $template->id) }}" class="btn btn-sm btn-primary">Unduh</a>

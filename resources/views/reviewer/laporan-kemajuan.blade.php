@@ -650,7 +650,7 @@
                                 <button type="button"
                                 class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
                                 style="border-radius: 8px;"
-                                data-preview-url="{{ route('template.preview', $templateKemajuanPenelitian->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPenelitian->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanPenelitian->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPenelitian->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                 data-preview-title="{{ $templateKemajuanPenelitian->nama_template }}"
                                 data-download-url="{{ route('template.download', $templateKemajuanPenelitian->id) }}">
                                 <i class="bi bi-eye me-1"></i>
@@ -672,7 +672,7 @@
                                 <button type="button"
                                 class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
                                 style="border-radius: 8px;"
-                                data-preview-url="{{ route('template.preview', $templateKemajuanPkm->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPkm->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanPkm->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanPkm->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                 data-preview-title="{{ $templateKemajuanPkm->nama_template }}"
                                 data-download-url="{{ route('template.download', $templateKemajuanPkm->id) }}">
                                 <i class="bi bi-eye me-1"></i>
@@ -694,7 +694,7 @@
                                 <button type="button"
                                 class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
                                 style="border-radius: 8px;"
-                                data-preview-url="{{ route('template.preview', $templateKemajuanUmum->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanUmum->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                data-preview-url="{{ route('template.preview', $templateKemajuanUmum->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($templateKemajuanUmum->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                 data-preview-title="{{ $templateKemajuanUmum->nama_template }}"
                                 data-download-url="{{ route('template.download', $templateKemajuanUmum->id) }}">
                                 <i class="bi bi-eye me-1"></i>
@@ -739,8 +739,12 @@
                         <input type="file" name="file" class="form-control @error('file') is-invalid @enderror" accept=".pdf,.doc,.docx" required style="border-radius: 10px; padding: 10px;">
                     </div>
                     <div class="col-12 mb-4">
-                        <label class="form-label fw-bold small text-muted">Catatan Kemajuan (Opsional)</label>
-                        <textarea name="keterangan" class="form-control" rows="3" placeholder="Contoh: Progres sudah 50%..." style="border-radius: 10px;">{{ old('keterangan') }}</textarea>
+                        <label class="form-label fw-bold small text-muted">Catatan Kemajuan <span class="text-danger">*</span></label>
+                        <textarea name="keterangan" class="form-control @error('keterangan') is-invalid @enderror" rows="3" required minlength="20" placeholder="Tuliskan progres pelaksanaan minimal 20 karakter. Contoh: Progres sudah 50%, pengumpulan data selesai..." style="border-radius: 10px;">{{ old('keterangan') }}</textarea>
+                        <small class="text-muted">Wajib diisi, minimal 20 karakter.</small>
+                        @error('keterangan')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
                 <button type="submit" class="btn btn-success px-5 fw-bold shadow-sm" style="border-radius: 10px; height: 45px;" id="submitBtn">
@@ -820,7 +824,7 @@
                                             <i class="bi bi-file-earmark-check-fill fs-6"></i>
                                             <span>UNDUH LAPORAN</span>
                                         </a>
-                                        <button type="button" class="btn-laporan shadow-sm" data-preview-url="{{ route('laporan.kemajuan.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan - {{ $proposal->judul }}" data-download-url="{{ route('laporan.kemajuan.download', $proposal->id) }}">
+                                        <button type="button" class="btn-laporan shadow-sm" data-preview-url="{{ route('laporan.kemajuan.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan - {{ $proposal->judul }}" data-download-url="{{ route('laporan.kemajuan.download', $proposal->id) }}">
                                             <i class="bi bi-eye fs-6"></i>
                                             <span>PREVIEW LAPORAN</span>
                                         </button>
@@ -853,7 +857,7 @@
                                                          mengunduhnya; berkas docx langsung
                                                          diunduh, sama seperti tombol preview
                                                          laporan aktif). --}}
-                                                    <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan Versi {{ $v->nomor_versi }} - {{ $proposal->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
+                                                    <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan Versi {{ $v->nomor_versi }} - {{ $proposal->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
                                                     <span class="text-muted">({{ \Carbon\Carbon::parse($v->created_at)->format('d/m/Y') }})</span>
                                                 </div>
                                             @endforeach
@@ -891,7 +895,7 @@
                                         <button type="button"
                                            class="action-btn btn btn-light-primary"
                                            style="background: #e3f2fd; color: #1565c0;" title="Preview Laporan"
-                                           data-preview-url="{{ route('laporan.kemajuan.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                           data-preview-url="{{ route('laporan.kemajuan.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                            data-preview-title="Laporan Kemajuan - {{ $proposal->judul }}"
                                            data-download-url="{{ route('laporan.kemajuan.download', $proposal->id) }}">
                                             <i class="bi bi-eye"></i>

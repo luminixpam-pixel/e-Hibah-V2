@@ -240,7 +240,7 @@ class LaporanKemajuanController extends Controller
         $request->validate([
             'proposal_id' => 'required|exists:proposals,id', // ✅ pilih proposal
             'file' => 'required|mimes:pdf,doc,docx|max:10240',
-            'keterangan' => 'nullable|string',
+            'keterangan' => 'required|string|min:20',
         ]);
 
         if ($request->hasFile('file')) {

@@ -165,6 +165,22 @@ class TemplateController extends Controller
 
         $ekstensi = strtolower(pathinfo($template->file_path, PATHINFO_EXTENSION));
 
+        // DOCX dirender jadi HTML sederhana (16 Des 2026) supaya
+        // isi template bisa dibaca di modal tanpa mengunduh dulu.
+        if ($ekstensi === 'docx') {
+            $isiHtml = \App\Support\DocxPreview::keHtml(
+                Storage::disk('public')->path($template->file_path)
+            );
+            if ($isiHtml !== null) {
+                return response()
+                    ->view('admin.template.preview-docx', [
+                        'template' => $template,
+                        'isiHtml' => $isiHtml,
+                    ])
+                    ->header('Content-Disposition', 'inline');
+            }
+        }
+
         if (! in_array($ekstensi, ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
             return response()->view('admin.template.preview-tidak-tersedia', [
                 'template' => $template,

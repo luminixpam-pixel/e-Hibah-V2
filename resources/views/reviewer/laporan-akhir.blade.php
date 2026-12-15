@@ -630,7 +630,7 @@
                     <button type="button"
                             class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
                             style="border-radius: 8px;"
-                            data-preview-url="{{ route('template.preview', $template->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                            data-preview-url="{{ route('template.preview', $template->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                             data-preview-title="{{ $template->nama_template }}"
                             data-download-url="{{ route('template.download', $template->id) }}">
                         <i class="bi bi-eye me-1"></i> Preview Template
@@ -774,7 +774,7 @@
                                         <i class="bi bi-file-earmark-check-fill fs-6"></i>
                                         <span>UNDUH LAPORAN AKHIR</span>
                                     </a>
-                                    <button type="button" class="btn-laporan shadow-sm" data-preview-url="{{ route('laporan.akhir.preview', $p->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($p->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir - {{ $p->judul }}" data-download-url="{{ route('laporan.akhir.download', $p->id) }}">
+                                    <button type="button" class="btn-laporan shadow-sm" data-preview-url="{{ route('laporan.akhir.preview', $p->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($p->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir - {{ $p->judul }}" data-download-url="{{ route('laporan.akhir.download', $p->id) }}">
                                         <i class="bi bi-eye fs-6"></i>
                                         <span>PREVIEW LAPORAN AKHIR</span>
                                     </button>
@@ -800,7 +800,7 @@
                                         <div class="fw-bold text-muted mb-1">Riwayat versi:</div>
                                         @foreach($versiPerProposal[$p->id] as $v)
                                             <div>
-                                                <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir Versi {{ $v->nomor_versi }} - {{ $p->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
+                                                <button type="button" class="btn btn-link p-0 align-baseline text-decoration-none" style="font-size: 11px;" data-preview-url="{{ route('laporan.versi.preview', $v) }}" data-previewable="{{ in_array(strtolower(pathinfo($v->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir Versi {{ $v->nomor_versi }} - {{ $p->judul }}" data-download-url="{{ route('laporan.versi.download', $v) }}">Versi {{ $v->nomor_versi }}</button>
                                                 <span class="text-muted">({{ \Carbon\Carbon::parse($v->created_at)->format('d/m/Y') }})</span>
                                             </div>
                                         @endforeach
@@ -837,7 +837,7 @@
                                 <button type="button"
                                    class="action-btn btn btn-light-primary"
                                    style="background: #e3f2fd; color: #1565c0;" title="Preview Laporan"
-                                   data-preview-url="{{ route('laporan.akhir.preview', $p->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($p->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                   data-preview-url="{{ route('laporan.akhir.preview', $p->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($p->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                    data-preview-title="Laporan Akhir - {{ $p->judul }}"
                                    data-download-url="{{ route('laporan.akhir.download', $p->id) }}">
                                     <i class="bi bi-eye"></i>
