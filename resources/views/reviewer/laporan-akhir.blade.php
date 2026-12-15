@@ -617,24 +617,37 @@
                 <h5 class="fw-bold text-dark mb-0">Submit Laporan Akhir</h5>
 
                 @php
+                    $templateAkhirPenelitian = \App\Models\Template::where('jenis', 'laporan_akhir_penelitian')->first();
+                    $templateAkhirPkm = \App\Models\Template::where('jenis', 'laporan_akhir_pkm')->first();
                     $template = \App\Models\Template::where('jenis', 'laporan_akhir')->first();
+                    $daftarTemplateAkhir = collect([
+                        ['label' => 'Penelitian', 'template' => $templateAkhirPenelitian],
+                        ['label' => 'PkM', 'template' => $templateAkhirPkm],
+                    ])->filter(fn ($item) => $item['template'] && $item['template']->file_path);
+                    if ($daftarTemplateAkhir->isEmpty() && $template && $template->file_path) {
+                        $daftarTemplateAkhir = collect([['label' => '', 'template' => $template]]);
+                    }
                 @endphp
 
-                @if($template && $template->file_path)
-                    <a href="{{ route('template.download', $template->id) }}"
-                       class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                       style="border-radius: 8px;"
-                       download="{{ $template->nama_template }}">
-                        <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Laporan Akhir
-                    </a>
-                    <button type="button"
-                            class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
-                            style="border-radius: 8px;"
-                            data-preview-url="{{ route('template.preview', $template->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($template->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
-                            data-preview-title="{{ $template->nama_template }}"
-                            data-download-url="{{ route('template.download', $template->id) }}">
-                        <i class="bi bi-eye me-1"></i> Preview Template
-                    </button>
+                @if($daftarTemplateAkhir->isNotEmpty())
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach($daftarTemplateAkhir as $item)
+                            <a href="{{ route('template.download', $item['template']->id) }}"
+                               class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                               style="border-radius: 8px;"
+                               download="{{ $item['template']->nama_template }}">
+                                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template{{ $item['label'] ? ' '.$item['label'] : ' Laporan Akhir' }}
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
+                                    style="border-radius: 8px;"
+                                    data-preview-url="{{ route('template.preview', $item['template']->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($item['template']->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
+                                    data-preview-title="{{ $item['template']->nama_template }}"
+                                    data-download-url="{{ route('template.download', $item['template']->id) }}">
+                                <i class="bi bi-eye me-1"></i> Preview{{ $item['label'] ? ' '.$item['label'] : ' Template' }}
+                            </button>
+                        @endforeach
+                    </div>
                 @else
                     <span class="text-muted small fst-italic">
                         <i class="bi bi-info-circle me-1"></i> Template belum tersedia.

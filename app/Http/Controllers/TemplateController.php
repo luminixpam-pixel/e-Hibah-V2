@@ -19,7 +19,7 @@ class TemplateController extends Controller
      * 'laporan_kemajuan' TETAP dipertahankan sebagai fallback bila
      * template kategori belum diunggah (baris lama tetap valid).
      */
-    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir', 'proposal_penelitian', 'proposal_pkm', 'laporan_kemajuan_penelitian', 'laporan_kemajuan_pkm'];
+    private const JENIS_TEMPLATE = ['laporan_kemajuan', 'laporan_akhir', 'proposal_penelitian', 'proposal_pkm', 'laporan_kemajuan_penelitian', 'laporan_kemajuan_pkm', 'laporan_akhir_penelitian', 'laporan_akhir_pkm'];
 
     /**
      * Label tampil untuk tiap jenis template (dipakai blade kelola
@@ -32,6 +32,8 @@ class TemplateController extends Controller
         'proposal_pkm' => 'Proposal PkM',
         'laporan_kemajuan_penelitian' => 'Laporan Kemajuan Penelitian',
         'laporan_kemajuan_pkm' => 'Laporan Kemajuan PkM',
+        'laporan_akhir_penelitian' => 'Laporan Akhir Penelitian',
+        'laporan_akhir_pkm' => 'Laporan Akhir PkM',
     ];
 
     /**
