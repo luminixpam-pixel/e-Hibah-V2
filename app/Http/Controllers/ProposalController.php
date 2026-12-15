@@ -1545,9 +1545,12 @@ class ProposalController extends Controller
         // 1. Ambil data proposal yang akan diedit
         $proposal = \App\Models\Proposal::with(['rabItems', 'members', 'skema'])->findOrFail($id);
 
-        // Hanya pemilik proposal atau admin yang boleh membukanya.
+        // Hanya pemilik proposal yang boleh membukanya untuk diubah.
+        // Admin tidak boleh mengedit isi pengajuan pengaju (keputusan
+        // 15 Des 2026; daftar kebutuhan, wawancara, dan rapat Zoom
+        // LPPM tidak pernah meminta admin mengedit proposal).
         // auth()->id() = username, bukan users.id — pakai auth()->user()->id.
-        if (auth()->user()->role !== 'admin' && (int) $proposal->user_id !== (int) auth()->user()->id) {
+        if ((int) $proposal->user_id !== (int) auth()->user()->id) {
             abort(403, 'Anda tidak memiliki izin untuk mengubah proposal ini.');
         }
 
@@ -1614,9 +1617,10 @@ class ProposalController extends Controller
     {
         $proposal = \App\Models\Proposal::with('members')->findOrFail($id);
 
-        // Hanya pemilik proposal atau admin yang boleh mengubahnya.
+        // Hanya pemilik proposal yang boleh mengubahnya; admin tidak
+        // boleh mengedit isi pengajuan pengaju (keputusan 15 Des 2026).
         // auth()->id() = username, bukan users.id — pakai auth()->user()->id.
-        if (auth()->user()->role !== 'admin' && (int) $proposal->user_id !== (int) auth()->user()->id) {
+        if ((int) $proposal->user_id !== (int) auth()->user()->id) {
             abort(403, 'Anda tidak memiliki izin untuk mengubah proposal ini.');
         }
 

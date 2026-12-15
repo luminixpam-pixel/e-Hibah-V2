@@ -381,13 +381,17 @@
                             <td class="text-center">
                                 <div class="aksi-buttons">
 
-                                    {{-- REVISI --}}
+                                    {{-- REVISI: hanya pemilik proposal; admin
+                                         tidak boleh mengedit pengajuan pengaju
+                                         (keputusan 15 Des 2026) --}}
+                                    @if((int) $proposal->user_id === (int) auth()->user()->id)
                                     <a href="{{ route('proposal.edit', $proposal->id) }}"
                                         class="btn btn-icon btn-revisi-icon"
                                         title="Revisi"
                                         aria-label="Revisi">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
+                                    @endif
 
                                     {{-- DOWNLOAD --}}
                                     <a href="{{ route('proposal.download', $proposal->id) }}"

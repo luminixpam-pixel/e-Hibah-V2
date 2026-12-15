@@ -97,7 +97,7 @@ function b1bProposalDenganReview(User $pengaju, Skema $skema, User $reviewer, ar
 
 // --- (2) update() paksa nama_ketua ke nama pemilik proposal ---
 
-test('b1b: admin mengedit proposal orang lain tidak mengubah nama ketua', function () {
+test('b1b: admin tidak boleh mengedit proposal orang lain (403, tidak ada yang berubah)', function () {
     $pengaju = b1bUser('pengaju', ['name' => 'Dr. Andi']);
     $admin = b1bUser('admin', ['name' => 'Admin Pengedit']);
     $skema = b1bSkema();
@@ -113,6 +113,10 @@ test('b1b: admin mengedit proposal orang lain tidak mengubah nama ketua', functi
         'biaya' => 1000000,
     ]);
 
+    // Keputusan 15 Des 2026: admin tidak boleh mengedit isi pengajuan
+    // pengaju (daftar kebutuhan/wawancara/Zoom LPPM tidak memintanya).
+    $this->actingAs($admin)->get(route('proposal.edit', $proposal->id))->assertForbidden();
+
     $response = $this->actingAs($admin)->put(route('proposal.update', $proposal->id), [
         'aksi' => 'draft',
         'judul' => 'Proposal draft milik Andi (diperbarui admin)',
@@ -120,9 +124,9 @@ test('b1b: admin mengedit proposal orang lain tidak mengubah nama ketua', functi
         'fakultas_prodi' => b1bFakultas()->id,
     ]);
 
-    $response->assertRedirect(route('proposal.index'));
-    $response->assertSessionHas('success');
+    $response->assertForbidden();
     expect($proposal->fresh()->nama_ketua)->toBe('Dr. Andi');
+    expect($proposal->fresh()->judul)->toBe('Proposal draft milik Andi');
     $this->assertDatabaseMissing('proposals', ['id' => $proposal->id, 'nama_ketua' => 'Admin Pengedit']);
 });
 
