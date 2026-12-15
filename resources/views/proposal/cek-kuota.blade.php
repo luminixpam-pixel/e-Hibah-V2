@@ -4,7 +4,7 @@
 
 @extends('layouts.app')
 
-@section('title', 'Cek Kuota Dosen')
+@section('title', 'Keikutsertaan Pengajuan')
 
 @section('content')
 <style>
@@ -289,11 +289,11 @@
 
     {{-- HEADER --}}
     <div class="mb-4">
-        <h4 class="page-title mb-1">Cek Kuota Dosen</h4>
+        <h4 class="page-title mb-1">Keikutsertaan Pengajuan</h4>
         <p class="text-muted page-description mb-0">
-            Kuota keikutsertaan dihitung <strong>per kategori skema</strong>
+            Jumlah keikutsertaan Anda dihitung <strong>per kategori skema</strong>
             (sebagai ketua atau anggota). Hanya proposal yang sudah dikirim
-            yang dihitung; draft tidak menghabiskan kuota.
+            yang dihitung; draft tidak masuk hitungan.
         </p>
     </div>
 
@@ -308,8 +308,6 @@
                         <th class="text-center" style="min-width: 44px;">Ketua</th>
                         <th class="text-center" style="min-width: 48px;">Anggota</th>
                         <th class="text-center" style="min-width: 44px;">Total</th>
-                        <th class="text-center" style="min-width: 80px;">Kuota</th>
-                        <th class="text-center" style="min-width: 104px;">Sisa</th>
                     </tr>
                 </thead>
 
@@ -339,31 +337,10 @@
                                 {{ $row['total'] }}
                             </td>
 
-                            <td class="text-center">
-                                {{ $row['kuota'] > 0
-                                    ? $row['kuota']
-                                    : 'Belum ditetapkan' }}
-                            </td>
-
-                            <td class="text-center">
-                                @if ($row['kuota'] <= 0)
-                                    <span class="badge bg-secondary">
-                                        Belum ditetapkan
-                                    </span>
-                                @elseif ($row['sisa'] > 0)
-                                    <span class="badge bg-success">
-                                        {{ $row['sisa'] }} lagi
-                                    </span>
-                                @else
-                                    <span class="badge bg-danger">
-                                        Penuh
-                                    </span>
-                                @endif
-                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
+                            <td colspan="5" class="text-center py-5 text-muted">
                                 <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                                 Belum ada data skema. Hubungi admin LPPM.
                             </td>
@@ -377,8 +354,9 @@
     {{-- INFORMASI --}}
     <div class="info-note text-muted small mt-3 mb-4">
         <i class="bi bi-info-circle text-success me-1"></i>
-        Proposal yang dibuat sebelum sistem skema diberlakukan
-        (tanpa skema) tidak masuk hitungan per skema di atas.
+        Kuota pendanaan per skema ditentukan oleh <strong>Yayasan</strong>,
+        bukan oleh sistem ini. Proposal yang dibuat sebelum sistem skema
+        diberlakukan (tanpa skema) tidak masuk hitungan per skema di atas.
     </div>
 
     {{-- TOMBOL AKSI --}}
