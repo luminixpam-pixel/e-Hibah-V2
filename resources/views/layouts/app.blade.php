@@ -3129,5 +3129,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 })();
 </script>
+
+{{-- Pop-up nama lengkap untuk SEMUA role (16 Des 2026): muncul
+     terus sampai nama lengkap terisi, di halaman mana pun. --}}
+@auth
+    @if (empty(auth()->user()->nama_lengkap))
+        <div class="modal fade" id="modalNamaLengkap" tabindex="-1" aria-hidden="true"
+             data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 16px;">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">Lengkapi Nama Lengkap</h5>
+                    </div>
+                    <form action="{{ route('profile.nama-lengkap') }}" method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            <p class="text-muted small">
+                                Nama lengkap Anda belum terisi. Isi sesuai dokumen resmi —
+                                nama ini dipakai di proposal, laporan, dan dokumen resmi lainnya.
+                            </p>
+                            <label class="form-label fw-bold small text-muted">Nama Lengkap</label>
+                            <input type="text" name="nama_lengkap" class="form-control" required
+                                   maxlength="255" placeholder="Contoh: Dr. Budi Santoso, M.Kom."
+                                   style="border-radius: 10px; padding: 10px;">
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <a href="{{ route('profile.show') }}" class="btn btn-outline-secondary">Edit Profil</a>
+                            <button type="submit" class="btn btn-success fw-bold">Simpan &amp; Lanjutkan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var el = document.getElementById('modalNamaLengkap');
+            if (el && typeof bootstrap !== 'undefined') {
+                new bootstrap.Modal(el).show();
+            }
+        });
+        </script>
+    @endif
+@endauth
 </body>
 </html>
