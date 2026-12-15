@@ -1235,7 +1235,28 @@ class ProposalController extends Controller
             $query->where('fakultas_prodi', $user->fakultas_id);
         }
 
-        $proposals = $query->latest()->get();
+        // Pengelompokan daftar proposal (16 Des 2026): urut per
+        // kelompok status — Draft, Dikirim & Proses, Disetujui,
+        // Ditolak — lalu terbaru di dalam kelompoknya, supaya
+        // daftar tidak tercampur acak berdasarkan tanggal saja.
+        $urutanKelompok = [
+            'Draft' => 0,
+            'Dikirim' => 1,
+            'Revisi Verifikasi Fakultas' => 1,
+            'Lolos Verifikasi Fakultas' => 1,
+            'Perlu Direview' => 1,
+            'Sedang Direview' => 1,
+            'Review Selesai' => 1,
+            'Hasil Revisi' => 1,
+            'Direvisi' => 1,
+            'Menunggu Keputusan' => 1,
+            'Disetujui' => 2,
+            'Ditolak' => 3,
+        ];
+
+        $proposals = $query->latest()->get()
+            ->sortBy(fn ($proposal) => $urutanKelompok[$proposal->status] ?? 1)
+            ->values();
 
         // Pastikan semua variabel dipanggil dengan benar di compact()
         return view('proposal.daftar_proposal', compact(
