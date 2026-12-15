@@ -502,8 +502,10 @@
             'ditolak' => 'Ditolak',
         ];
         $jumlahKelompok = ['draft' => 0, 'proses' => 0, 'disetujui' => 0, 'ditolak' => 0];
+        $jumlahStatus = [];
         foreach ($proposals as $p) {
             $jumlahKelompok[$kelompokDariStatus[$p->status] ?? 'proses']++;
+            $jumlahStatus[$p->status] = ($jumlahStatus[$p->status] ?? 0) + 1;
         }
     @endphp
 
@@ -532,21 +534,20 @@
 
         function saring() {
             const kata = (inputCari.value || '').toLowerCase();
-            const terlihatPerKelompok = {};
+            const terlihatPerStatus = {};
 
             document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
                 const cocokKelompok = kelompokAktif === 'semua' || row.dataset.kelompok === kelompokAktif;
                 const cocokKata = row.textContent.toLowerCase().includes(kata);
                 const tampil = cocokKelompok && cocokKata;
                 row.style.display = tampil ? '' : 'none';
-                if (tampil) terlihatPerKelompok[row.dataset.kelompok] = true;
+                if (tampil) terlihatPerStatus[row.dataset.status] = true;
             });
 
-            // Kepala kelompok hanya tampil pada pilihan Semua dan
-            // bila kelompoknya punya baris yang terlihat.
+            // Kepala status tampil bila statusnya punya baris yang
+            // terlihat (pada pilihan Semua maupun filter kelompok).
             document.querySelectorAll('tr.kepala-kelompok').forEach(function (row) {
-                const tampil = kelompokAktif === 'semua' && terlihatPerKelompok[row.dataset.kelompok];
-                row.style.display = tampil ? '' : 'none';
+                row.style.display = terlihatPerStatus[row.dataset.status] ? '' : 'none';
             });
         }
 
@@ -580,25 +581,26 @@
                 </tr>
             </thead>
             <tbody>
-                @php $kelompokSebelumnya = null; $nomorKelompok = 0; @endphp
+                @php $statusSebelumnya = null; $nomorKelompok = 0; @endphp
                 @forelse ($proposals as $index => $proposal)
                     @php
                         $kelompok = $kelompokDariStatus[$proposal->status] ?? 'proses';
-                        if ($kelompok !== $kelompokSebelumnya) {
-                            $kelompokSebelumnya = $kelompok;
+                        if ($proposal->status !== $statusSebelumnya) {
+                            $statusSebelumnya = $proposal->status;
                             $nomorKelompok = 0;
                         }
                         $nomorKelompok++;
                     @endphp
                     @if ($nomorKelompok === 1)
-                        <tr class="kepala-kelompok" data-kelompok="{{ $kelompok }}">
+                        <tr class="kepala-kelompok" data-kelompok="{{ $kelompok }}" data-status="{{ $proposal->status }}">
                             <td colspan="6" class="fw-bold" style="background-color: #e8f5ed; color: #216b45;">
-                                {{ $labelKelompok[$kelompok] }}
-                                <span class="badge bg-success ms-1">{{ $jumlahKelompok[$kelompok] }}</span>
+                                {{ $proposal->status }}
+                                <span class="badge bg-success ms-1">{{ $jumlahStatus[$proposal->status] ?? 0 }}</span>
+                                <span class="text-muted fw-normal small ms-2">{{ $labelKelompok[$kelompok] }}</span>
                             </td>
                         </tr>
                     @endif
-                    <tr class="baris-proposal" data-kelompok="{{ $kelompok }}">
+                    <tr class="baris-proposal" data-kelompok="{{ $kelompok }}" data-status="{{ $proposal->status }}">
                         <td class="text-center">{{ $nomorKelompok }}</td>
                         <td class="text-center text-nowrap">
                             @if ($proposal->no_pengajuan)

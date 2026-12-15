@@ -1239,23 +1239,27 @@ class ProposalController extends Controller
         // kelompok status — Draft, Dikirim & Proses, Disetujui,
         // Ditolak — lalu terbaru di dalam kelompoknya, supaya
         // daftar tidak tercampur acak berdasarkan tanggal saja.
+        // Urutan status mengikuti alur pengajuan, supaya di dalam
+        // kelompok besar proposal juga terpisah per status persis
+        // (Dikirim, Lolos Verifikasi Fakultas, Sedang Direview,
+        // dst.) dan Disetujui/Ditolak terpisah di paling bawah.
         $urutanKelompok = [
             'Draft' => 0,
             'Dikirim' => 1,
-            'Revisi Verifikasi Fakultas' => 1,
-            'Lolos Verifikasi Fakultas' => 1,
-            'Perlu Direview' => 1,
-            'Sedang Direview' => 1,
-            'Review Selesai' => 1,
-            'Hasil Revisi' => 1,
-            'Direvisi' => 1,
-            'Menunggu Keputusan' => 1,
-            'Disetujui' => 2,
-            'Ditolak' => 3,
+            'Revisi Verifikasi Fakultas' => 2,
+            'Lolos Verifikasi Fakultas' => 3,
+            'Perlu Direview' => 4,
+            'Sedang Direview' => 5,
+            'Review Selesai' => 6,
+            'Hasil Revisi' => 7,
+            'Direvisi' => 8,
+            'Menunggu Keputusan' => 9,
+            'Disetujui' => 10,
+            'Ditolak' => 11,
         ];
 
         $proposals = $query->latest()->get()
-            ->sortBy(fn ($proposal) => $urutanKelompok[$proposal->status] ?? 1)
+            ->sortBy(fn ($proposal) => $urutanKelompok[$proposal->status] ?? 5)
             ->values();
 
         // Pastikan semua variabel dipanggil dengan benar di compact()
