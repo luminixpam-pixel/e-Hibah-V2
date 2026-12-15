@@ -633,31 +633,6 @@
                                 </div>
                             </div>
                         @endforeach
-                                        @if (! empty($rab['satuan']) && ! in_array($rab['satuan'], \App\Models\Proposal::SATUAN_RAB, true))
-                                            <option value="{{ $rab['satuan'] }}" selected>{{ $rab['satuan'] }} (nilai lama)</option>
-                                        @endif
-                                    </select>
-                                    <input
-                                        type="number"
-                                        name="rab[{{ $index }}][volume]"
-                                        class="proposal-input rab-volume"
-                                        value="{{ $rab['volume'] ?? '' }}"
-                                        placeholder="Volume"
-                                        min="0"
-                                        step="any"
-                                    >
-                                    <input
-                                        type="number"
-                                        name="rab[{{ $index }}][harga_satuan]"
-                                        class="proposal-input rab-harga-satuan"
-                                        value="{{ $rab['harga_satuan'] ?? '' }}"
-                                        placeholder="Harga satuan (Rp)"
-                                        min="0"
-                                        step="1"
-                                    >
-                                </div>
-                            </div>
-                        @endforeach
 
                     </div>
 
