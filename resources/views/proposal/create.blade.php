@@ -1337,22 +1337,25 @@ function hitungTotalRab() {
        tombol Simpan Draft tidak pernah diblokir JS ini. */
     var batasWarning = document.getElementById('rabBatasWarning');
     var pelanggaran = pelanggaranBatasRab(info, total);
+    var bucketKosong = daftarBucketKosongRab(info, total);
 
-    if (pelanggaran.length > 0) {
-        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
-        /* Penjelasan terpisah dari kalimat pelanggaran (yang
-           ditegaskan tes): angka batas dihitung dari total
-           sementara, jadi berubah sampai semua komponen terisi. */
+    /* Saran batas persen hanya muncul di akhir (16 Des 2026):
+       selama masih ada kelompok biaya yang kosong, persennya
+       belum final dan saran "kurangi" hanya membingungkan.
+       Yang ditampilkan cukup kelompok yang belum diisi; saran
+       persen muncul setelah semua kelompok terisi. */
+    if (total > 0 && bucketKosong.length > 0) {
+        document.getElementById('rabBatasWarningText').textContent =
+            'Kelompok biaya yang belum diisi: ' + gabungDaftar(bucketKosong) + '.';
         document.getElementById('rabBatasWarningPenjelasan').textContent =
-            'Angka ini mengikuti total saat ini (' + formatRupiah(total) + ') dan berubah selama komponen belum lengkap.';
-        var bucketKosong = daftarBucketKosongRab(info, total);
-        var kosongEl = document.getElementById('rabBatasWarningKosong');
-        if (bucketKosong.length > 0) {
-            kosongEl.textContent = 'Komponen ' + gabungDaftar(bucketKosong) + ' belum diisi.';
-            kosongEl.style.display = 'block';
-        } else {
-            kosongEl.style.display = 'none';
-        }
+            'Isi dulu semua kelompoknya. Saran batas persen muncul setelah lengkap, karena persennya dihitung dari total akhir.';
+        document.getElementById('rabBatasWarningKosong').style.display = 'none';
+        batasWarning.style.display = 'flex';
+    } else if (pelanggaran.length > 0) {
+        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
+        document.getElementById('rabBatasWarningPenjelasan').textContent =
+            'Sesuaikan jumlahnya sampai semua kelompok berada di dalam batasnya, baru proposal bisa dikirim. Simpan Draft tetap bisa kapan saja.';
+        document.getElementById('rabBatasWarningKosong').style.display = 'none';
         batasWarning.style.display = 'flex';
     } else {
         batasWarning.style.display = 'none';
