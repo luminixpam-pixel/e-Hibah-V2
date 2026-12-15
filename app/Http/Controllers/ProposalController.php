@@ -130,10 +130,13 @@ class ProposalController extends Controller
      * Batasi query daftar monitoring menurut role (keputusan audit #10).
      * Staf (ROLE_STAF_MONITORING) melihat semua proposal; pengaju
      * hanya proposalnya sendiri — sebagai ketua, atau sebagai anggota
-     * tim yang status konfirmasinya Menunggu/Diterima (selaras dengan
-     * dapatMengaksesProposal); reviewer hanya proposal yang ditugaskan
-     * kepadanya, ATAU yang diikutinya sebagai anggota tim
-     * (Menunggu/Diterima) — keanggotaan dicek lewat proposal_members,
+     * tim yang undangannya sudah Diterima (16 Des 2026: undangan
+     * yang masih Menunggu tidak boleh membuat proposal muncul di
+     * daftar penerima undangan; proposal itu hanya tampil di
+     * "Proposal yang Saya Ikuti" untuk dijawab undangannya);
+     * reviewer hanya proposal yang ditugaskan kepadanya, ATAU yang
+     * diikutinya sebagai anggota tim (Diterima) — keanggotaan dicek
+     * lewat proposal_members,
      * bukan lewat role (T3 uji manual regresi #12). Halaman yang murni
      * antrean kerja staf (perluDireview, proposalSedangDireview,
      * daftarReview) tidak memakai helper ini — pengaju ditolak 403
@@ -152,7 +155,7 @@ class ProposalController extends Controller
                 $q->where('user_id', $user->id)
                     ->orWhereHas('members', function ($m) use ($user) {
                         $m->where('user_id', $user->id)
-                            ->whereIn('status_konfirmasi', ['Menunggu', 'Diterima']);
+                            ->where('status_konfirmasi', 'Diterima');
                     });
             });
         }
@@ -162,7 +165,7 @@ class ProposalController extends Controller
                 $r->where('proposal_reviewers.reviewer_id', $user->id);
             })->orWhereHas('members', function ($m) use ($user) {
                 $m->where('user_id', $user->id)
-                    ->whereIn('status_konfirmasi', ['Menunggu', 'Diterima']);
+                    ->where('status_konfirmasi', 'Diterima');
             });
         });
     }
