@@ -17,7 +17,7 @@ test('komponenDaftar: daftar lengkap tersimpan dan dipakai form RAB', function (
 
     $this->actingAs($admin)
         ->post(route('admin.settings.komponen-daftar'), [
-            'komponen' => "Honorarium\nSewa Lab\nUji Sampel\n",
+            'komponen' => ['Honorarium', 'Sewa Lab', 'Uji Sampel', ''],
         ])
         ->assertRedirect();
 

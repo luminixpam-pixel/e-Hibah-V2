@@ -25,7 +25,7 @@
         <div class="small">
             <strong>Batas Persentase RAB</strong> diperiksa otomatis saat pengusul mengirim proposal.
             <strong>Daftar Komponen RAB</strong> menjadi pilihan nama komponen pada form RAB pengajuan —
-            semua namanya bisa diubah, dihapus, atau ditambah, satu nama per baris.
+            semua namanya bisa diubah, dihapus, atau ditambah per baris pada daftarnya.
             Hati-hati mengganti nama komponen yang sudah dipakai proposal lama: proposal lama tetap
             menyimpan nama lamanya, dan batas persentase mengenali komponen dari namanya persis
             (mis. "Honorarium", "Perjalanan Dinas"), jadi nama yang diganti dihitung ke kelompok umum.
@@ -159,16 +159,34 @@
             <h6 class="fw-bold mb-2">Daftar Komponen RAB</h6>
             <p class="text-muted small">
                 Nama-nama di bawah ini adalah pilihan komponen pada form RAB pengajuan proposal.
-                <strong>Semua nama bisa diubah, dihapus, atau ditambah</strong> — tulis satu nama per baris,
-                tanpa tanda kurung atau tanda kutip. Urutan baris menjadi urutan pilihan di form.
+                <strong>Semua nama bisa diubah, dihapus, atau ditambah.</strong>
+                Klik <strong>Edit</strong> dulu, lalu ubah nama pada barisnya, hapus baris dengan tombol
+                tempat sampah, atau tambah baris baru dengan tombol <strong>Tambah Komponen</strong>.
+                Urutan baris menjadi urutan pilihan di form.
             </p>
-            <form action="{{ route('admin.settings.komponen-daftar') }}" method="POST" data-kunci-edit>
+            <form action="{{ route('admin.settings.komponen-daftar') }}" method="POST" data-kunci-edit id="form-daftar-komponen">
                 @csrf
-                <div class="mb-3">
-                    <label class="form-label" for="daftar-komponen">Nama komponen (satu nama per baris)</label>
-                    <textarea id="daftar-komponen" name="komponen" class="form-control" rows="10" required
-                              placeholder="Honorarium&#10;ATK&#10;Bahan Habis Pakai">{{ old('komponen', implode("\n", $daftarKomponen)) }}</textarea>
+                <div id="list-komponen" class="mb-3">
+                    @foreach (old('komponen', $daftarKomponen) as $namaKomponen)
+                        <div class="input-group mb-2 baris-komponen">
+                            <span class="input-group-text nomor-komponen">{{ $loop->iteration }}</span>
+                            <input type="text" name="komponen[]" class="form-control" maxlength="100"
+                                   value="{{ $namaKomponen }}" placeholder="Nama komponen">
+                            <button type="button" class="btn btn-outline-secondary" data-geser="naik" title="Naikkan urutan" aria-label="Naikkan urutan">
+                                <i class="bi bi-arrow-up"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" data-geser="turun" title="Turunkan urutan" aria-label="Turunkan urutan">
+                                <i class="bi bi-arrow-down"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" data-hapus-baris title="Hapus komponen ini" aria-label="Hapus komponen ini">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    @endforeach
                 </div>
+                <button type="button" class="btn btn-outline-success btn-sm mb-3 d-none" id="tambah-komponen">
+                    <i class="bi bi-plus-circle me-1"></i> Tambah Komponen
+                </button>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-primary" data-tombol-edit>
                         <i class="bi bi-pencil-square me-1"></i> Edit
@@ -264,36 +282,101 @@
 // Kunci edit setelan (15 Des 2026): isian terkunci secara bawaan
 // agar tidak terklik tanpa sengaja. Tombol Edit membuka kunci dan
 // menampilkan Simpan/Batal; Batal mengembalikan nilai awal lalu
-// mengunci lagi.
+// mengunci lagi. Untuk daftar komponen, Batal juga memulihkan
+// baris-baris awal (tambah/hapus/geser ikut dibatalkan).
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-kunci-edit]').forEach(function (form) {
-        const isian = form.querySelectorAll('input, textarea, select');
         const tombolEdit = form.querySelector('[data-tombol-edit]');
         const tombolSimpan = form.querySelector('[data-tombol-simpan]');
         const tombolBatal = form.querySelector('[data-tombol-batal]');
+        const listKomponen = form.querySelector('#list-komponen');
+        const tombolTambah = form.querySelector('#tambah-komponen');
+        const htmlAwal = listKomponen ? listKomponen.innerHTML : null;
         const nilaiAwal = new Map();
 
-        isian.forEach(function (el) {
-            nilaiAwal.set(el, el.value);
-            el.disabled = true;
-        });
+        function isian() {
+            return form.querySelectorAll('input, textarea, select');
+        }
+
+        function catatNilaiAwal() {
+            nilaiAwal.clear();
+            isian().forEach(function (el) { nilaiAwal.set(el, el.value); });
+        }
+
+        function nomorUlang() {
+            if (!listKomponen) return;
+            listKomponen.querySelectorAll('.baris-komponen').forEach(function (baris, i) {
+                const nomor = baris.querySelector('.nomor-komponen');
+                if (nomor) nomor.textContent = i + 1;
+            });
+        }
 
         function kunci(terkunci) {
-            isian.forEach(function (el) { el.disabled = terkunci; });
+            isian().forEach(function (el) { el.disabled = terkunci; });
+            form.querySelectorAll('[data-hapus-baris], [data-geser]').forEach(function (btn) {
+                btn.disabled = terkunci;
+            });
+            if (tombolTambah) tombolTambah.classList.toggle('d-none', terkunci);
             tombolEdit.classList.toggle('d-none', !terkunci);
             tombolSimpan.classList.toggle('d-none', terkunci);
             tombolBatal.classList.toggle('d-none', terkunci);
         }
 
+        catatNilaiAwal();
+        kunci(true);
+
         tombolEdit.addEventListener('click', function () {
             kunci(false);
-            if (isian.length) isian[0].focus();
+            const pertama = form.querySelector('input:not([type="hidden"]), textarea');
+            if (pertama) pertama.focus();
         });
 
         tombolBatal.addEventListener('click', function () {
-            isian.forEach(function (el) { el.value = nilaiAwal.get(el); });
+            if (listKomponen && htmlAwal !== null) {
+                listKomponen.innerHTML = htmlAwal;
+                nomorUlang();
+            } else {
+                isian().forEach(function (el) {
+                    if (nilaiAwal.has(el)) el.value = nilaiAwal.get(el);
+                });
+            }
             kunci(true);
         });
+
+        if (listKomponen) {
+            listKomponen.addEventListener('click', function (event) {
+                const hapus = event.target.closest('[data-hapus-baris]');
+                const geser = event.target.closest('[data-geser]');
+                if (hapus) {
+                    hapus.closest('.baris-komponen').remove();
+                    nomorUlang();
+                } else if (geser) {
+                    const baris = geser.closest('.baris-komponen');
+                    if (geser.dataset.geser === 'naik' && baris.previousElementSibling) {
+                        listKomponen.insertBefore(baris, baris.previousElementSibling);
+                    } else if (geser.dataset.geser === 'turun' && baris.nextElementSibling) {
+                        listKomponen.insertBefore(baris.nextElementSibling, baris);
+                    }
+                    nomorUlang();
+                }
+            });
+        }
+
+        if (tombolTambah && listKomponen) {
+            tombolTambah.addEventListener('click', function () {
+                const baris = document.createElement('div');
+                baris.className = 'input-group mb-2 baris-komponen';
+                baris.innerHTML =
+                    '<span class="input-group-text nomor-komponen"></span>' +
+                    '<input type="text" name="komponen[]" class="form-control" maxlength="100" placeholder="Nama komponen baru">' +
+                    '<button type="button" class="btn btn-outline-secondary" data-geser="naik" title="Naikkan urutan" aria-label="Naikkan urutan"><i class="bi bi-arrow-up"></i></button>' +
+                    '<button type="button" class="btn btn-outline-secondary" data-geser="turun" title="Turunkan urutan" aria-label="Turunkan urutan"><i class="bi bi-arrow-down"></i></button>' +
+                    '<button type="button" class="btn btn-outline-danger" data-hapus-baris title="Hapus komponen ini" aria-label="Hapus komponen ini"><i class="bi bi-trash"></i></button>';
+                listKomponen.appendChild(baris);
+                nomorUlang();
+                baris.querySelector('input').focus();
+            });
+        }
     });
 });
 </script>

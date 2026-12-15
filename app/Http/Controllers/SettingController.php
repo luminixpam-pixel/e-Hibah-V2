@@ -139,13 +139,14 @@ class SettingController extends Controller
     public function updateKomponenDaftar(Request $request)
     {
         $validated = $request->validate([
-            'komponen' => ['required', 'string', 'max:4000'],
+            'komponen' => ['required', 'array', 'min:1'],
+            'komponen.*' => ['nullable', 'string', 'max:100'],
         ], PesanValidasi::pesan([
             'komponen' => 'Daftar komponen RAB',
         ]));
 
-        $nama = collect(preg_split('/\r\n|\r|\n/', $validated['komponen']))
-            ->map(fn ($baris) => trim($baris))
+        $nama = collect($validated['komponen'])
+            ->map(fn ($baris) => trim((string) $baris))
             ->filter(fn ($baris) => $baris !== '')
             ->unique()
             ->values();
