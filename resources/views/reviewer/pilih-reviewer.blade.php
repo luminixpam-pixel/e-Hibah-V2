@@ -557,7 +557,7 @@ form[action*="reviewer"] .btn-outline-secondary {
     {{-- Pagination 20/halaman (uji ke-5 butir 10), pola yang sama
          dengan /admin/users. --}}
     <div class="d-flex justify-content-center mt-3">
-        {{ $users->links() }}
+        {{ $users->links('pagination.e-hibah') }}
     </div>
 
 </div>

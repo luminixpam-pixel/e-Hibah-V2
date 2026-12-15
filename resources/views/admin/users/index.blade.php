@@ -472,7 +472,7 @@
 
         {{-- PAGINATION BOOTSTRAP 5 --}}
         <div class="d-flex justify-content-center mt-3">
-            {{ $users->links('pagination::bootstrap-5') }}
+            {{ $users->links('pagination.e-hibah') }}
         </div>
 
     </div>

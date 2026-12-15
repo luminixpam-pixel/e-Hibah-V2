@@ -39,7 +39,7 @@
             </div>
 
             <div class="mt-3">
-                {{ $logs->links() }}
+                {{ $logs->links('pagination.e-hibah') }}
             </div>
         </div>
     </div>
