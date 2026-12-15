@@ -16,9 +16,10 @@
                     <i class="bi bi-search"></i>
                 </button>
             </form>
-            <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+            <a href="{{ route('admin.riwayatDosen.cetak', array_filter(['search' => request('search')])) }}"
+               target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-printer me-1"></i> Cetak Laporan
-            </button>
+            </a>
         </div>
     </div>
 

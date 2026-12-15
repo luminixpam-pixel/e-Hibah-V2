@@ -373,6 +373,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Monitoring Admin
     Route::get('/riwayat-dosen', [DashboardController::class, 'riwayatDosen'])->name('admin.riwayatDosen');
+    Route::get('/riwayat-dosen/cetak', [DashboardController::class, 'cetakRiwayatDosen'])->name('admin.riwayatDosen.cetak');
     Route::get('/riwayat-dosen/{id}', [DashboardController::class, 'detailDosen'])->name('admin.dosen.detail');
     Route::get('/admin/hasil-review', [AdminController::class, 'hasilReview'])->name('admin.hasil-review');
     Route::get('/admin/calendar', [AdminController::class, 'calendar'])->name('admin.calendar');

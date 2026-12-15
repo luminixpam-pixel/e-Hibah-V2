@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\PesanValidasi;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\DokumenResmi;
 use App\Models\Fakultas;
 use App\Models\Notification;
@@ -128,9 +129,46 @@ class DashboardController extends Controller
      */
     public function riwayatDosen(Request $request)
     {
-        $search = $request->get('search');
+        $riwayatDosen = $this->dataRiwayatDosen($request->get('search'));
 
-        $riwayatDosen = User::whereIn('role', ['pengaju', 'reviewer']) // Menampilkan keduanya
+        return view('admin.riwayat_dosen', compact('riwayatDosen'));
+    }
+
+    /**
+     * Cetak Laporan Indeks Produktivitas Dosen sebagai PDF resmi
+     * (kop LPPM + ringkasan + tabel ranking), menggantikan cetak
+     * halaman browser yang hasilnya seperti tangkapan layar
+     * (permintaan 15 Des 2026). Mengikuti filter pencarian yang
+     * sedang aktif di halaman Indeks Produktivitas Dosen.
+     */
+    public function cetakRiwayatDosen(Request $request)
+    {
+        $search = trim((string) $request->get('search', ''));
+
+        // Ranking sesungguhnya: pengajuan terbanyak dulu, lalu dana
+        // terserap terbesar, lalu nama.
+        $riwayatDosen = $this->dataRiwayatDosen($search !== '' ? $search : null)
+            ->sortBy([
+                ['total_pengajuan', 'desc'],
+                ['total_dana', 'desc'],
+                ['name', 'asc'],
+            ])
+            ->values();
+
+        $pdf = Pdf::loadView('admin.laporan-produktivitas-dosen', [
+            'riwayatDosen' => $riwayatDosen,
+            'search' => $search,
+            'dicetakPada' => now(),
+            'dicetakOleh' => auth()->user()->name ?? '-',
+        ]);
+
+        return $pdf->setPaper('a4', 'portrait')
+            ->stream('Laporan-Indeks-Produktivitas-Dosen-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    private function dataRiwayatDosen($search)
+    {
+        return User::whereIn('role', ['pengaju', 'reviewer']) // Menampilkan keduanya
             // Temuan 3 (uji #11): muat relasi fakultas untuk kolom
             // "Fakultas" — tanpa ini `getRelationValue('fakultas')`
             // di blade mengembalikan null dan sel jatuh ke string
@@ -153,8 +191,6 @@ class DashboardController extends Controller
                 $query->where('status_pendanaan', 'Disetujui');
             }], 'biaya') // 'biaya' adalah kolom nominal uang di tabel proposals
             ->get();
-
-        return view('admin.riwayat_dosen', compact('riwayatDosen'));
     }
 
     /**
