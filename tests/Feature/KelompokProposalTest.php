@@ -37,18 +37,20 @@ test('kelompokProposal: daftar terurut per kelompok status dengan kepala kelompo
         ]);
     }
 
-    // Halaman bawaan membuka kelompok pertama yang ada isinya
-    // (Draft) dan hanya menampilkan kelompok itu.
+    // Tanpa pilihan kelompok: tampil kartu pilihan saja,
+    // tabel proposal belum ditampilkan.
     $this->actingAs($pengaju)->get(route('proposal.index'))
         ->assertOk()
+        ->assertSee('Dikirim & Proses')
+        ->assertDontSee('Proposal Draft')
+        ->assertDontSee('Proposal Dikirim');
+
+    // Klik kelompok Draft: hanya draft yang tampil, tombol
+    // kelompok lain disembunyikan, tersisa tombol kembali.
+    $this->actingAs($pengaju)->get(route('proposal.index', ['kelompok' => 'draft']))
+        ->assertOk()
         ->assertSee('Proposal Draft')
+        ->assertSee('Kembali')
         ->assertDontSee('Proposal Dikirim')
         ->assertDontSee('Proposal Disetujui');
-
-    // Chip Dikirim & Proses membuka halaman kelompok itu saja.
-    $this->actingAs($pengaju)->get(route('proposal.index', ['kelompok' => 'proses']))
-        ->assertOk()
-        ->assertSee('Proposal Dikirim')
-        ->assertDontSee('Proposal Draft')
-        ->assertDontSee('Proposal Ditolak');
 });

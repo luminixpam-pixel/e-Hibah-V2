@@ -477,8 +477,10 @@
         </div>
     @endif
 
-    {{-- Satu halaman satu kelompok status (16 Des 2026): chip
-         membuka halaman kelompok itu saja. --}}
+    {{-- Satu halaman satu kelompok status (16 Des 2026): tanpa
+         pilihan tampil kartu kelompok; setelah satu kelompok
+         diklik, tombol kelompok lain disembunyikan dan hanya
+         tersisa tombol kembali + tabel kelompok itu. --}}
     @php
         $labelKelompok = [
             'draft' => 'Draft',
@@ -486,34 +488,68 @@
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
         ];
+        $ikonKelompok = [
+            'draft' => 'bi-pencil-square',
+            'proses' => 'bi-send',
+            'disetujui' => 'bi-check-circle',
+            'ditolak' => 'bi-x-circle',
+        ];
+        $keteranganKelompok = [
+            'draft' => 'Proposal yang belum dikirim.',
+            'proses' => 'Sudah dikirim dan sedang diproses.',
+            'disetujui' => 'Proposal yang disetujui pendanaannya.',
+            'ditolak' => 'Proposal yang ditolak.',
+        ];
     @endphp
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-        <div class="d-flex flex-wrap gap-2">
+    @if ($kelompokAktif === null)
+        <div class="row g-3 mb-3">
             @foreach ($labelKelompok as $kunci => $label)
-                <a href="{{ route('proposal.index', ['tahun' => $tahun, 'kelompok' => $kunci]) }}"
-                   class="btn btn-sm rounded-pill px-3 {{ $kelompokAktif === $kunci ? 'btn-success' : 'btn-outline-success' }}">
-                    {{ $label }}
-                    <span class="badge {{ $kelompokAktif === $kunci ? 'bg-white text-success' : 'bg-success-subtle text-success' }} ms-1">{{ $jumlahKelompok[$kunci] ?? 0 }}</span>
-                </a>
+                <div class="col-md-6 col-xl-3">
+                    <a href="{{ route('proposal.index', ['tahun' => $tahun, 'kelompok' => $kunci]) }}"
+                       class="d-block text-decoration-none bg-white border rounded-4 p-4 h-100 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center"
+                                  style="width: 48px; height: 48px; background-color: #e7f3ec; color: #246b4b; font-size: 21px;">
+                                <i class="bi {{ $ikonKelompok[$kunci] }}"></i>
+                            </span>
+                            <span class="badge bg-success rounded-pill fs-6">{{ $jumlahKelompok[$kunci] ?? 0 }}</span>
+                        </div>
+                        <h6 class="fw-bold mt-3 mb-1" style="color: #294e3b;">{{ $label }}</h6>
+                        <p class="text-muted small mb-0">{{ $keteranganKelompok[$kunci] }}</p>
+                    </a>
+                </div>
             @endforeach
         </div>
-        <div class="input-group shadow-sm" style="max-width: 350px;">
-            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
-            <input type="text" id="table-search" class="form-control border-start-0" placeholder="Cari data proposal...">
+    @else
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <a href="{{ route('proposal.index', ['tahun' => $tahun]) }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Kembali
+                </a>
+                <h5 class="fw-bold mb-0" style="color: #216b45;">
+                    {{ $labelKelompok[$kelompokAktif] }}
+                    <span class="badge bg-success ms-1">{{ $jumlahKelompok[$kelompokAktif] ?? 0 }}</span>
+                </h5>
+            </div>
+            <div class="input-group shadow-sm" style="max-width: 350px;">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                <input type="text" id="table-search" class="form-control border-start-0" placeholder="Cari data proposal...">
+            </div>
         </div>
-    </div>
 
-    <script>
-    document.getElementById('table-search').addEventListener('keyup', function () {
-        const kata = this.value.toLowerCase();
-        document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
-            row.style.display = row.textContent.toLowerCase().includes(kata) ? '' : 'none';
+        <script>
+        document.getElementById('table-search').addEventListener('keyup', function () {
+            const kata = this.value.toLowerCase();
+            document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
+                row.style.display = row.textContent.toLowerCase().includes(kata) ? '' : 'none';
+            });
         });
-    });
-    </script>
+        </script>
+    @endif
 
     {{-- TABEL --}}
+    @if ($kelompokAktif !== null)
     <div class="table-responsive shadow-sm" style="border-radius: 12px;">
         <table class="table table-bordered table-hover align-middle bg-white mb-0 table-compact table-padat">
             <thead class="table-light text-center">
@@ -649,6 +685,8 @@
                                     </div>
                                 </div>
 
+
+    @endif
 
                                 {{-- --- MODAL SECTION (DI LUAR CONTAINER) --- --}}
                                 @foreach ($proposals as $proposal)
