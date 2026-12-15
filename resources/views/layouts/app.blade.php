@@ -1826,7 +1826,7 @@ body.sidebar-collapsed .sidebar-toggle {
                     <i class="bi bi-x-circle"></i> Proposal Ditolak
                 </a>
                 <a href="{{ route('dosen.cek-kuota') }}">
-                    <i class="bi bi-speedometer2"></i> Cek Kuota Pengajuan
+                    <i class="bi bi-speedometer2"></i> Keikutsertaan Pengajuan
                 </a>
                 {{-- Batch 1b (perbaikan tertunda pasca-demo, disetujui
                      7 Des 11:38 WIB): Laporan Kemajuan, Laporan Akhir,

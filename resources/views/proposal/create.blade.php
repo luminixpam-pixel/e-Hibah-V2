@@ -42,7 +42,7 @@
                 boleh melebihi <strong>plafon skema</strong>. Skema Kompetisi
                 maksimal 3 orang per tim (ketua + anggota); skema Khusus hanya
                 ketua saja (1 orang). Cek sisa kuota Anda
-                di <a href="{{ route('dosen.cek-kuota') }}">halaman Cek Kuota</a>.
+                di <a href="{{ route('dosen.cek-kuota') }}">halaman Keikutsertaan Pengajuan</a>.
                 Pastikan data dan dokumen yang diunggah telah sesuai.
             </p>
         </div>
