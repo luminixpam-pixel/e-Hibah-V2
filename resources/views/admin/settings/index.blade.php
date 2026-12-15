@@ -1,5 +1,10 @@
 {{-- resources/views/admin/settings/index.blade.php --}}
-{{-- Setelan Admin (SettingController) — hanya admin --}}
+{{-- Setelan Admin (SettingController) — hanya admin.
+     Dirapikan 15 Des 2026: semua setelan yang dipakai sistem
+     diedit lewat form berlabel (batas RAB dalam persen, komponen
+     kustom satu nama per baris). Key-value mentah disembunyikan
+     di bagian "Setelan Teknis" paling bawah; format penyimpanan
+     di database tidak berubah. --}}
 @extends('layouts.app')
 
 @section('title', 'Setelan Admin')
@@ -7,7 +12,7 @@
 @section('content')
 <div class="container mt-4 mb-5">
     <h4 class="fw-bold mb-1">Setelan Admin</h4>
-    <p class="text-muted">Daftar key–value yang mengatur perilaku sistem. Key wajib snake_case (huruf kecil, angka, garis bawah) dan unik.</p>
+    <p class="text-muted">Pengaturan yang memengaruhi form pengajuan proposal. Ubah angkanya lalu simpan — berlaku untuk pengajuan berikutnya.</p>
 
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
@@ -22,83 +27,155 @@
         </div>
     @endif
 
-    {{-- Form batas persentase RAB (Batch 2, C2) --}}
+    {{-- Batas persentase RAB --}}
     <div class="card mb-4">
         <div class="card-body">
-            <h6 class="fw-bold mb-3">Batas Persentase RAB</h6>
+            <h6 class="fw-bold mb-2">Batas Persentase RAB</h6>
             <p class="text-muted small">
-                Batas tiap bucket dihitung dari total RAB proposal itu sendiri. Hanya angkanya yang bisa diubah;
-                pemetaan komponen ke bucket tetap mengikuti panduan. Nilai awal adalah nilai panduan
-                (Penelitian: Honorarium 20%, Penelitian 55%, Perjalanan Dinas 15%, Luaran 10%;
-                PkM: Honorarium dan Upah/Jasa 25% dengan Honorarium saja 20%, Teknologi minimal 35%,
-                Pelatihan 20%, Perjalanan Dinas 15%, Biaya Lainnya 5%).
-                Bila baris <code>rab_batas_penelitian</code> / <code>rab_batas_pkm</code> dihapus di tabel bawah
-                (atau isinya bukan JSON yang valid), batas kembali ke nilai panduan.
+                Persentase dihitung dari total RAB proposal itu sendiri dan diperiksa saat proposal dikirim.
+                Nilai panduan: Penelitian — Honorarium maks 20%, Penelitian maks 55%, Perjalanan Dinas maks 15%, Luaran maks 10%.
+                PkM — Honorarium dan Upah/Jasa maks 25% (Honorarium saja maks 20%), Teknologi dan Intervensi minimal 35%,
+                Pelatihan dan Pemberdayaan maks 20%, Perjalanan Dinas maks 15%, Biaya Lainnya maks 5%.
             </p>
             <form action="{{ route('admin.settings.batas-rab') }}" method="POST">
                 @csrf
-                <div class="row g-3">
+                <div class="row g-4">
                     <div class="col-md-6">
-                        <h6 class="fw-bold">Penelitian (Pembinaan / Kompetisi / Khusus)</h6>
-                        <div class="mb-2">
-                            <label class="form-label">Honorarium — maks (%) *</label>
-                            <input type="number" name="penelitian[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.honor', $batasPenelitian['honor']) }}">
+                        <h6 class="fw-bold">Penelitian <span class="text-muted fw-normal small">(Pembinaan / Kompetisi / Khusus)</span></h6>
+                        <div class="mb-3">
+                            <label class="form-label">Honorarium — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="penelitian[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.honor', $batasPenelitian['honor']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Penelitian — maks (%) *</label>
-                            <input type="number" name="penelitian[penelitian]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.penelitian', $batasPenelitian['penelitian']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Penelitian — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="penelitian[penelitian]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.penelitian', $batasPenelitian['penelitian']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Perjalanan Dinas — maks (%) *</label>
-                            <input type="number" name="penelitian[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.perjalanan', $batasPenelitian['perjalanan']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Perjalanan Dinas — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="penelitian[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.perjalanan', $batasPenelitian['perjalanan']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Luaran — maks (%) *</label>
-                            <input type="number" name="penelitian[luaran]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.luaran', $batasPenelitian['luaran']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Luaran — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="penelitian[luaran]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.luaran', $batasPenelitian['luaran']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <h6 class="fw-bold">PkM</h6>
-                        <div class="mb-2">
-                            <label class="form-label">Honorarium dan Upah/Jasa — maks (%) *</label>
-                            <input type="number" name="pkm[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor', $batasPkm['honor']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Honorarium dan Upah/Jasa — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor', $batasPkm['honor']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Honorarium saja — maks (%) *</label>
-                            <input type="number" name="pkm[honor_sub]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor_sub', $batasPkm['honor_sub']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Honorarium saja — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[honor_sub]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor_sub', $batasPkm['honor_sub']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Teknologi dan Intervensi — min (%) *</label>
-                            <input type="number" name="pkm[teknologi]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.teknologi', $batasPkm['teknologi']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Teknologi dan Intervensi — minimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[teknologi]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.teknologi', $batasPkm['teknologi']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Pelatihan dan Pemberdayaan — maks (%) *</label>
-                            <input type="number" name="pkm[pelatihan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.pelatihan', $batasPkm['pelatihan']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Pelatihan dan Pemberdayaan — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[pelatihan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.pelatihan', $batasPkm['pelatihan']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Perjalanan Dinas — maks (%) *</label>
-                            <input type="number" name="pkm[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.perjalanan', $batasPkm['perjalanan']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Perjalanan Dinas — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.perjalanan', $batasPkm['perjalanan']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label">Biaya Lainnya — maks (%) *</label>
-                            <input type="number" name="pkm[lainnya]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.lainnya', $batasPkm['lainnya']) }}">
+                        <div class="mb-3">
+                            <label class="form-label">Biaya Lainnya — maksimal</label>
+                            <div class="input-group">
+                                <input type="number" name="pkm[lainnya]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.lainnya', $batasPkm['lainnya']) }}">
+                                <span class="input-group-text">%</span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary mt-2">Simpan Batas RAB</button>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="submit" class="btn btn-primary">Simpan Batas RAB</button>
+                </div>
+            </form>
+            <form action="{{ route('admin.settings.batas-rab.reset') }}" method="POST" class="mt-2"
+                  data-ehibah-confirm="Kembalikan semua batas RAB ke nilai panduan?" data-ehibah-confirm-title="Reset Batas RAB" data-ehibah-confirm-label="Kembalikan" data-ehibah-confirm-btn="btn-warning">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan ke Nilai Panduan
+                </button>
             </form>
         </div>
     </div>
 
-    {{-- Form tambah setelan --}}
+    {{-- Komponen RAB kustom --}}
     <div class="card mb-4">
         <div class="card-body">
-            <h6 class="fw-bold mb-3">Tambah Setelan</h6>
-            <form action="{{ route('admin.settings.store') }}" method="POST" class="row g-3">
+            <h6 class="fw-bold mb-2">Komponen RAB Tambahan</h6>
+            <p class="text-muted small">
+                Nama komponen di bawah ini muncul sebagai pilihan tambahan pada form RAB pengajuan proposal,
+                di samping komponen bawaan. Tulis <strong>satu nama per baris</strong> — tidak perlu tanda kurung atau tanda kutip.
+                Kosongkan bila tidak ada komponen tambahan.
+            </p>
+            <p class="small mb-3">
+                <span class="text-muted">Komponen bawaan (tidak bisa diubah):</span><br>
+                @foreach ($komponenBawaan as $nama)
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $nama }}</span>
+                @endforeach
+            </p>
+            <form action="{{ route('admin.settings.komponen-kustom') }}" method="POST">
+                @csrf
+                <div class="mb-3">
+                    <label class="form-label" for="komponen-kustom">Komponen tambahan (satu nama per baris)</label>
+                    <textarea id="komponen-kustom" name="komponen" class="form-control" rows="4"
+                              placeholder="Sewa Lab&#10;Uji Sampel">{{ old('komponen', implode("\n", $komponenKustom)) }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Komponen Tambahan</button>
+            </form>
+        </div>
+    </div>
+
+    {{-- Setelan teknis mentah: hanya untuk keperluan pengembangan --}}
+    <details class="card">
+        <summary class="card-body py-3 fw-bold" style="cursor: pointer;">
+            Setelan Teknis <span class="text-muted fw-normal small">(lanjutan — biasanya tidak perlu dibuka)</span>
+        </summary>
+        <div class="card-body pt-0">
+            <p class="text-muted small">
+                Daftar key–value mentah untuk keperluan pengembangan. Batas RAB dan komponen tambahan
+                diatur lewat form di atas dan sengaja tidak ditampilkan di sini agar tidak teredit dua kali.
+                Key wajib snake_case (huruf kecil, angka, garis bawah) dan unik.
+            </p>
+
+            <h6 class="fw-bold mb-3">Tambah Setelan Teknis</h6>
+            <form action="{{ route('admin.settings.store') }}" method="POST" class="row g-3 mb-4">
                 @csrf
                 <div class="col-md-4">
                     <label class="form-label fw-bold">Key *</label>
-                    <input type="text" name="key" class="form-control" required value="{{ old('key') }}" placeholder="mis. rab_komponen_kustom">
+                    <input type="text" name="key" class="form-control" required value="{{ old('key') }}" placeholder="mis. nama_setelan_baru">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-bold">Value</label>
@@ -108,19 +185,9 @@
                     <button type="submit" class="btn btn-primary w-100">Tambah</button>
                 </div>
             </form>
-            <p class="text-muted small mb-0 mt-3">
-                Komponen RAB kustom: buat setelan dengan key <code>rab_komponen_kustom</code> dan value berupa JSON array string,
-                contoh: <code>["Sewa Lab", "Uji Sampel"]</code>. Nama-nama itu lalu muncul sebagai pilihan di form RAB pengajuan proposal
-                dan lolos validasi; bila key belum ada, daftar kustom dianggap kosong.
-            </p>
-        </div>
-    </div>
 
-    {{-- Daftar setelan --}}
-    <div class="card">
-        <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" style="min-width: 640px;">
                     <thead>
                         <tr>
                             <th>Key</th>
@@ -138,7 +205,7 @@
                                 <td>
                                     <input type="text" name="value" form="update-setting-{{ $setting->id }}" class="form-control form-control-sm" value="{{ $setting->value }}">
                                 </td>
-                                <td class="text-nowrap small text-muted">{{ $setting->updated_at?->format('d M Y H:i') }}</td>
+                                <td class="text-nowrap small text-muted">{{ $setting->updated_at?->translatedFormat('d M Y H:i') }}</td>
                                 <td class="text-nowrap">
                                     <form id="update-setting-{{ $setting->id }}" action="{{ route('admin.settings.update', $setting->id) }}" method="POST" class="d-inline">
                                         @csrf
@@ -154,13 +221,13 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center text-muted">Belum ada setelan.</td>
+                                <td colspan="4" class="text-center text-muted">Tidak ada setelan teknis lain.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
-    </div>
+    </details>
 </div>
 @endsection

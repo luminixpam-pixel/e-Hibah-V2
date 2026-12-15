@@ -14,11 +14,73 @@ class SettingController extends Controller
      */
     public function index()
     {
-        $settings = Setting::orderBy('key')->get();
+        // Setelan yang sudah punya form ramah di halaman ini
+        // (batas RAB + komponen kustom) tidak ditampilkan lagi
+        // sebagai baris key-value mentah — admin mengeditnya lewat
+        // form berlabel, bukan JSON (15 Des 2026).
+        $settings = Setting::orderBy('key')
+            ->whereNotIn('key', [
+                Setting::RAB_BATAS_PENELITIAN_KEY,
+                Setting::RAB_BATAS_PKM_KEY,
+                Setting::RAB_KOMPONEN_KUSTOM_KEY,
+            ])
+            ->get();
         $batasPenelitian = Setting::batasRabNilai('penelitian');
         $batasPkm = Setting::batasRabNilai('pkm');
+        $komponenKustom = Setting::komponenRabKustom();
+        $komponenBawaan = Setting::komponenRabBawaan();
 
-        return view('admin.settings.index', compact('settings', 'batasPenelitian', 'batasPkm'));
+        return view('admin.settings.index', compact(
+            'settings', 'batasPenelitian', 'batasPkm', 'komponenKustom', 'komponenBawaan'
+        ));
+    }
+
+    /**
+     * Kembalikan batas RAB ke nilai panduan: hapus kedua key
+     * tersimpan; batasRab() otomatis memakai nilai bawaan.
+     */
+    public function resetBatasRab()
+    {
+        Setting::whereIn('key', [
+            Setting::RAB_BATAS_PENELITIAN_KEY,
+            Setting::RAB_BATAS_PKM_KEY,
+        ])->delete();
+
+        return back()->with('success', 'Batas persentase RAB dikembalikan ke nilai panduan.');
+    }
+
+    /**
+     * Simpan komponen RAB kustom dari form ramah: satu nama per
+     * baris. Disimpan tetap sebagai JSON array string pada key
+     * rab_komponen_kustom — format penyimpanan tidak berubah,
+     * hanya cara mengisinya yang tidak lagi JSON mentah.
+     */
+    public function updateKomponenKustom(Request $request)
+    {
+        $validated = $request->validate([
+            'komponen' => ['nullable', 'string', 'max:2000'],
+        ], PesanValidasi::pesan([
+            'komponen' => 'Daftar komponen kustom',
+        ]));
+
+        $nama = collect(preg_split('/\r\n|\r|\n/', $validated['komponen'] ?? ''))
+            ->map(fn ($baris) => trim($baris))
+            ->filter(fn ($baris) => $baris !== '')
+            ->unique()
+            ->values();
+
+        if ($nama->contains(fn ($n) => mb_strlen($n) > 100)) {
+            return back()->withErrors([
+                'komponen' => 'Nama komponen maksimal 100 karakter per baris.',
+            ])->withInput();
+        }
+
+        Setting::updateOrCreate(
+            ['key' => Setting::RAB_KOMPONEN_KUSTOM_KEY],
+            ['value' => json_encode($nama->all())]
+        );
+
+        return back()->with('success', 'Komponen RAB kustom berhasil diperbarui.');
     }
 
     /**

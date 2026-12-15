@@ -429,6 +429,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/setelan', [SettingController::class, 'index'])->name('admin.settings.index');
     Route::post('/admin/setelan', [SettingController::class, 'store'])->name('admin.settings.store');
     Route::post('/admin/setelan/batas-rab', [SettingController::class, 'updateBatasRab'])->name('admin.settings.batas-rab');
+    Route::post('/admin/setelan/batas-rab/reset', [SettingController::class, 'resetBatasRab'])->name('admin.settings.batas-rab.reset');
+    Route::post('/admin/setelan/komponen-kustom', [SettingController::class, 'updateKomponenKustom'])->name('admin.settings.komponen-kustom');
     Route::put('/admin/setelan/{id}', [SettingController::class, 'update'])->name('admin.settings.update');
     Route::delete('/admin/setelan/{id}', [SettingController::class, 'destroy'])->name('admin.settings.destroy');
 
