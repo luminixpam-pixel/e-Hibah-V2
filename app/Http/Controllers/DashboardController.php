@@ -199,6 +199,36 @@ class DashboardController extends Controller
      */
     public function detailDosen($id)
     {
+        [$dosen, $proposals, $stats] = $this->dataDetailDosen($id);
+
+        return view('admin.detail_riwayat_dosen', compact('dosen', 'proposals', 'stats'));
+    }
+
+    /**
+     * Cetak Detail Produktivitas Dosen sebagai PDF resmi (kop LPPM
+     * + identitas dosen + ringkasan + daftar proposal), menggantikan
+     * cetak halaman browser (permintaan 15 Des 2026).
+     */
+    public function cetakDetailDosen($id)
+    {
+        [$dosen, $proposals, $stats] = $this->dataDetailDosen($id);
+
+        $pdf = Pdf::loadView('admin.laporan-detail-dosen', [
+            'dosen' => $dosen,
+            'proposals' => $proposals,
+            'stats' => $stats,
+            'dicetakPada' => now(),
+            'dicetakOleh' => auth()->user()->name ?? '-',
+        ]);
+
+        $nama = preg_replace('/[^A-Za-z0-9]+/', '-', (string) $dosen->name);
+
+        return $pdf->setPaper('a4', 'portrait')
+            ->stream('Laporan-Detail-Produktivitas-'.$nama.'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    private function dataDetailDosen($id): array
+    {
         $dosen = User::with('fakultas')->where('role', 'pengaju')->findOrFail($id);
 
         $proposals = Proposal::with(['fakultas'])
@@ -222,7 +252,7 @@ class DashboardController extends Controller
             'successRate'
         );
 
-        return view('admin.detail_riwayat_dosen', compact('dosen', 'proposals', 'stats'));
+        return [$dosen, $proposals, $stats];
     }
 
     // ================= HELPER METHODS (Private) =================

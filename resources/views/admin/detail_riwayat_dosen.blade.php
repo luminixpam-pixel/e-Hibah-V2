@@ -14,9 +14,10 @@
             </div>
             <p class="text-muted mb-0 small">Ringkasan dan daftar pengajuan hibah untuk dosen terpilih.</p>
         </div>
-        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+        <a href="{{ route('admin.dosen.cetak', $dosen->id) }}" target="_blank" rel="noopener"
+           class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-printer me-1"></i> Cetak
-        </button>
+        </a>
     </div>
 
     {{-- ===================== PROFIL DOSEN ==================== --}}
