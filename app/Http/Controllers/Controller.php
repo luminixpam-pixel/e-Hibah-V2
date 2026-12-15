@@ -55,6 +55,20 @@ class Controller extends BaseController
             };
         }
 
+        // DOCX dirender jadi HTML sederhana (16 Des 2026) supaya
+        // isinya bisa dibaca di modal pratinjau tanpa mengunduh.
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'docx') {
+            $isiHtml = \App\Support\DocxPreview::keHtml(Storage::disk('public')->path($path));
+            if ($isiHtml !== null) {
+                return response()
+                    ->view('admin.template.preview-docx', [
+                        'template' => (object) ['nama_template' => $displayName],
+                        'isiHtml' => $isiHtml,
+                    ])
+                    ->header('Content-Disposition', 'inline');
+            }
+        }
+
         if ($mimeType && in_array($mimeType, self::PREVIEWABLE_MIME_TYPES, true)) {
             $safeName = str_replace(['"', "\r", "\n"], '', $displayName);
 

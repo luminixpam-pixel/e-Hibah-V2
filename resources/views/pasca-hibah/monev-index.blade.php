@@ -227,7 +227,7 @@
                                          membuka modal bersama). Hanya tampil
                                          bila berkasnya ada. --}}
                                     @if ($finding->file_rtl)
-                                        <button type="button" class="btn-monev-file" data-preview-url="{{ route('monev.preview', [$finding, 'rtl']) }}" data-previewable="{{ in_array(strtolower(pathinfo($finding->file_rtl ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="RTL - {{ $finding->proposal->judul ?? '' }}" data-download-url="{{ route('monev.download', [$finding, 'rtl']) }}">
+                                        <button type="button" class="btn-monev-file" data-preview-url="{{ route('monev.preview', [$finding, 'rtl']) }}" data-previewable="{{ in_array(strtolower(pathinfo($finding->file_rtl ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="RTL - {{ $finding->proposal->judul ?? '' }}" data-download-url="{{ route('monev.download', [$finding, 'rtl']) }}">
                                             <i class="bi bi-eye-fill"></i><span>Preview RTL</span>
                                         </button>
                                         <a href="{{ route('monev.download', [$finding, 'rtl']) }}" class="btn-monev-file">
@@ -235,7 +235,7 @@
                                         </a>
                                     @endif
                                     @if ($finding->bukti_perbaikan)
-                                        <button type="button" class="btn-monev-file" data-preview-url="{{ route('monev.preview', [$finding, 'bukti']) }}" data-previewable="{{ in_array(strtolower(pathinfo($finding->bukti_perbaikan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="Bukti Perbaikan - {{ $finding->proposal->judul ?? '' }}" data-download-url="{{ route('monev.download', [$finding, 'bukti']) }}">
+                                        <button type="button" class="btn-monev-file" data-preview-url="{{ route('monev.preview', [$finding, 'bukti']) }}" data-previewable="{{ in_array(strtolower(pathinfo($finding->bukti_perbaikan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Bukti Perbaikan - {{ $finding->proposal->judul ?? '' }}" data-download-url="{{ route('monev.download', [$finding, 'bukti']) }}">
                                             <i class="bi bi-eye-fill"></i><span>Preview Bukti</span>
                                         </button>
                                         <a href="{{ route('monev.download', [$finding, 'bukti']) }}" class="btn-monev-file">

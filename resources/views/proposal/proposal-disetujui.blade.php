@@ -492,7 +492,7 @@
                                         <button type="button"
                                             class="btn btn-icon btn-preview-icon"
                                             data-preview-url="{{ route('proposal.preview', $proposal->id) }}"
-                                            data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
+                                            data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}"
                                             data-preview-title="{{ $judul }}"
                                             data-download-url="{{ route('proposal.download', $proposal->id) }}"
                                             title="Preview"
