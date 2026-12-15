@@ -7,7 +7,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h4 class="fw-bold mb-1">Kelola Pengumuman</h4>
-            <p class="text-muted small mb-0">Pengumuman yang diterbitkan tampil di landing page (maksimal 5 terbaru).</p>
+            <p class="text-muted small mb-0">Pengumuman tampil di landing page (maksimal 5 terbaru) setelah tanggal terbitnya tiba. Tanggal terbit di masa depan berarti pengumuman terjadwal dan belum tampil.</p>
         </div>
         <a href="{{ route('admin.pengumuman.create') }}" class="btn btn-success">
             <i class="bi bi-plus-circle me-1"></i> Buat Pengumuman
@@ -27,6 +27,7 @@
                     <th>Judul</th>
                     <th>Kategori</th>
                     <th>Tanggal Terbit</th>
+                    <th>Status Tampil</th>
                     <th>Dibuat Oleh</th>
                     <th>Aksi</th>
                 </tr>
@@ -37,6 +38,16 @@
                         <td>{{ $item->judul }}</td>
                         <td>{{ $item->kategori === 'eksternal' ? 'Eksternal' : 'Internal' }}</td>
                         <td>{{ $item->published_at ? $item->published_at->format('d M Y H:i') : '-' }}</td>
+                        <td>
+                            @if ($item->published_at && $item->published_at->isFuture())
+                                <span class="badge bg-warning text-dark">Terjadwal</span>
+                                <div class="small text-muted">Belum tampil di landing page, tampil mulai {{ $item->published_at->format('d M Y H:i') }}.</div>
+                            @elseif ($item->published_at)
+                                <span class="badge bg-success">Tampil di landing page</span>
+                            @else
+                                <span class="badge bg-secondary">Belum diterbitkan</span>
+                            @endif
+                        </td>
                         <td>{{ $item->creator?->name ?? '-' }}</td>
                         <td>
                             @if ($item->file)
