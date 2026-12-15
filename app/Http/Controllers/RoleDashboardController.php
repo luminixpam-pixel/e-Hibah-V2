@@ -260,10 +260,14 @@ class RoleDashboardController extends Controller
             $base->where('fakultas_prodi', $user->fakultas_id);
         }
 
+        // Pengelompokan dekan (16 Des 2026): Draft milik pengusul
+        // belum masuk fakultas, jadi tidak dihitung; Disetujui /
+        // Ditolak memakai status alur yang sama dengan halaman
+        // tujuannya, bukan kolom keputusan pendanaan.
         $stats = [
-            'total' => (clone $base)->count(),
-            'disetujui' => (clone $base)->where('status_pendanaan', 'Disetujui')->count(),
-            'ditolak' => (clone $base)->where('status_pendanaan', 'Ditolak')->count(),
+            'total' => (clone $base)->where('status', '!=', 'Draft')->count(),
+            'disetujui' => (clone $base)->where('status', 'Disetujui')->count(),
+            'ditolak' => (clone $base)->where('status', 'Ditolak')->count(),
         ];
 
         // Batch 3: antrean verifikasi fakultas — proposal Dikirim
