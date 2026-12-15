@@ -69,9 +69,556 @@
     .deadline-wrapper { padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; min-width: 80px; }
     .deadline-overdue { background-color: #fef2f2; border-color: #fee2e2; }
     .deadline-urgent { background-color: #fffbeb; border-color: #fef3c7; }
+
+
+/* RESPONSIVE TAMBAHAN */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-perlu-direview {
+    width: 100%;
+    min-width: 630px;
+}
+
+.table-perlu-direview th,
+.table-perlu-direview td {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.reviewer-assigned-box,
+.reviewer-form,
+.deadline-wrapper {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.reviewer-form select,
+.reviewer-form input,
+.reviewer-form button {
+    max-width: 100%;
+}
+
+/* RESPONSIVE HP */
+@media (max-width: 767.98px) {
+    .container.mt-4.mb-5 {
+        width: 100%;
+        max-width: 100%;
+        margin-top: 0.75rem !important;
+        margin-bottom: 1.5rem !important;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .page-title {
+        font-size: 18px;
+        line-height: 1.35;
+    }
+
+    .page-subtitle {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .container > .d-flex.justify-content-between.align-items-end {
+        align-items: flex-start !important;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1rem !important;
+    }
+
+    .container > .d-flex.justify-content-between.align-items-end > .text-end {
+        text-align: left !important;
+    }
+
+    .table-responsive {
+        border-radius: 10px;
+    }
+
+    .table-perlu-direview {
+        min-width: 630px;
+    }
+
+    .table-perlu-direview thead th,
+    .table-perlu-direview tbody td {
+        padding: 7px 6px !important;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+
+    .reviewer-assigned-box {
+        padding: 8px;
+    }
+
+    .reviewer-assigned-box .btn,
+    .reviewer-form .btn {
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    .reviewer-form {
+        gap: 7px;
+    }
+
+    .reviewer-form label,
+    .reviewer-form .small {
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .reviewer-form .form-control,
+    .reviewer-form .form-select {
+        font-size: 12px;
+    }
+
+    .deadline-wrapper {
+        min-width: 0;
+        padding: 6px;
+    }
+
+    .deadline-wrapper .badge {
+        white-space: normal;
+        line-height: 1.3;
+    }
+
+    .btn-action {
+        font-size: 10px;
+        padding: 6px 7px;
+        white-space: normal;
+        line-height: 1.3;
+    }
+
+    .alert {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .table-perlu-direview .reviewer-form select,
+    .table-perlu-direview .reviewer-form input {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* RESPONSIVE TABLET */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .container.mt-4.mb-5 {
+        max-width: 100%;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .table-perlu-direview {
+        min-width: 630px;
+    }
+
+    .table-perlu-direview thead th,
+    .table-perlu-direview tbody td {
+        padding: 8px 7px !important;
+        font-size: 11px;
+    }
+}
+
+
+/* =====================================
+   STYLE TABEL E-HIBAH
+===================================== */
+
+/* Kartu pembungkus tabel */
+.card.border-0.shadow-sm.overflow-hidden {
+    border: 1px solid #e2eee6 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 5px 20px rgba(25, 80, 48, 0.08) !important;
+}
+
+/* Tabel utama */
+.table-perlu-direview {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #ffffff;
+    color: #334155;
+}
+
+/* Header tabel */
+.table-perlu-direview thead th {
+    background: #e8f5ec !important;
+    color: #176b3a !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 14px 10px !important;
+    border-bottom: 2px solid #c8e6d0 !important;
+    border-top: none !important;
+    vertical-align: middle;
+    white-space: normal;
+}
+
+/* Isi tabel */
+.table-perlu-direview tbody td {
+    padding: 12px 10px !important;
+    font-size: 12px;
+    color: #475569;
+    border-bottom: 1px solid #edf2ee !important;
+    vertical-align: middle;
+    background-color: #ffffff;
+}
+
+/* Baris tabel */
+.table-perlu-direview tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+/* Efek hover */
+.table-perlu-direview tbody tr:hover td {
+    background-color: #f2faf4 !important;
+}
+
+/* Baris terakhir */
+.table-perlu-direview tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Nomor urut */
+.table-perlu-direview tbody td:first-child {
+    color: #168044;
+    font-weight: 700;
+}
+
+/* Nama pengusul dan judul */
+.table-perlu-direview tbody .fw-bold,
+.table-perlu-direview tbody .fw-semibold {
+    color: #1e293b;
+}
+
+/* Kotak reviewer */
+.reviewer-assigned-box {
+    background: #f3faf5;
+    border: 1px solid #d8ecde;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+/* Badge status */
+.status-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Status berlangsung */
+.bg-ongoing {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+
+/* Status menunggu */
+.bg-waiting {
+    background: #fff7df;
+    color: #9a6700;
+    border: 1px solid #f5dfa0;
+}
+
+/* Status selesai */
+.bg-finish {
+    background: #e5f6e9;
+    color: #16723b;
+    border: 1px solid #b9e3c5;
+}
+
+/* Kotak tenggat */
+.deadline-wrapper {
+    border-radius: 9px;
+    padding: 9px;
+    background: #f3faf5;
+    border: 1px solid #d8ecde;
+}
+
+/* Tenggat mendekati batas */
+.deadline-urgent {
+    background: #fff9e9;
+    border-color: #f5dfa0;
+}
+
+/* Tenggat terlewat */
+.deadline-overdue {
+    background: #fff1f0;
+    border-color: #f4c7c3;
+}
+
+/* Tombol aksi */
+.table-perlu-direview .btn-action {
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.table-perlu-direview .btn-primary {
+    background: #198754;
+    border-color: #198754;
+}
+
+.table-perlu-direview .btn-primary:hover {
+    background: #146c43;
+    border-color: #146c43;
+    transform: translateY(-1px);
+}
+
+.table-perlu-direview .btn-light {
+    color: #176b3a;
+    border-color: #c8e6d0 !important;
+    background: #f3faf5;
+}
+
+.table-perlu-direview .btn-light:hover {
+    background: #e1f2e6;
+}
+
+/* Tombol unduh dan preview */
+.table-perlu-direview .btn-outline-danger {
+    color: #198754;
+    border-color: #b9dfc4;
+}
+
+.table-perlu-direview .btn-outline-danger:hover {
+    background: #e8f5ec;
+    color: #146c43;
+    border-color: #198754;
+}
+
+/* Form reviewer */
+.table-perlu-direview .reviewer-form {
+    background: #f8fcf9;
+    border: 1px solid #e1eee5;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.table-perlu-direview .form-select,
+.table-perlu-direview .form-control {
+    border: 1px solid #d5e5d9;
+    border-radius: 7px;
+}
+
+.table-perlu-direview .form-select:focus,
+.table-perlu-direview .form-control:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.15rem rgba(25, 135, 84, 0.12);
+}
+
+/* Scrollbar tabel */
+.table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: #9ac9a8 #edf5ef;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 7px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #edf5ef;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #9ac9a8;
+    border-radius: 10px;
+}
+
+/* Tampilan HP */
+@media (max-width: 767.98px) {
+    .table-perlu-direview thead th {
+        padding: 11px 7px !important;
+        font-size: 10px;
+    }
+
+    .table-perlu-direview tbody td {
+        padding: 9px 7px !important;
+        font-size: 11px;
+    }
+
+    .reviewer-assigned-box,
+    .table-perlu-direview .reviewer-form {
+        padding: 8px;
+        border-radius: 8px;
+    }
+
+    .deadline-wrapper {
+        padding: 6px;
+    }
+}
+
+/* =========================================
+   FINAL OVERRIDE - STANDAR TABEL E-HIBAH
+   HEADER HIJAU PASTEL, ISI PUTIH
+========================================= */
+
+/* Card pembungkus */
+.halaman-perlu-direview .card.border-0.shadow-sm.overflow-hidden {
+    background: #ffffff !important;
+    border: 1px solid #dcebe1 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Pembungkus tabel */
+.halaman-perlu-direview .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 14px;
+    background: #ffffff !important;
+}
+
+/* Tabel utama */
+.halaman-perlu-direview .table-perlu-direview {
+    background: #ffffff !important;
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* Header hijau pastel */
+.halaman-perlu-direview .table-perlu-direview thead th {
+    background: #e8f5ed !important;
+    background-color: #e8f5ed !important;
+    color: #216b45 !important;
+    font-size: 13px;
+    font-weight: 700;
+    border: none !important;
+    border-right: 1px solid #d9e9df !important;
+    border-bottom: 1px solid #d9e9df !important;
+    padding: 13px 10px !important;
+    vertical-align: middle;
+}
+
+/* Hilangkan garis kanan terakhir */
+.halaman-perlu-direview .table-perlu-direview thead th:last-child {
+    border-right: none !important;
+}
+
+/* Semua isi tabel putih */
+.halaman-perlu-direview .table-perlu-direview tbody td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #495057 !important;
+    font-size: 12px;
+    border: none !important;
+    border-right: 1px solid #edf1ee !important;
+    border-bottom: 1px solid #edf1ee !important;
+    padding: 12px 10px !important;
+    vertical-align: middle;
+}
+
+/* Hilangkan garis kanan terakhir */
+.halaman-perlu-direview .table-perlu-direview tbody td:last-child {
+    border-right: none !important;
+}
+
+/* Hilangkan garis bawah baris terakhir */
+.halaman-perlu-direview .table-perlu-direview tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Hover hijau sangat muda */
+.halaman-perlu-direview .table-perlu-direview.table-hover tbody tr:hover td {
+    background: #f5fbf7 !important;
+    background-color: #f5fbf7 !important;
+    color: #495057 !important;
+}
+
+/* Pastikan tidak ada efek belang Bootstrap */
+.halaman-perlu-direview .table-perlu-direview.table-striped tbody tr:nth-of-type(odd) td {
+    background: #ffffff !important;
+}
+
+/* Kotak reviewer */
+.halaman-perlu-direview .reviewer-assigned-box {
+    background: #f5fbf7 !important;
+    border: 1px solid #dcebe1 !important;
+    border-radius: 10px;
+}
+
+/* Form reviewer */
+.halaman-perlu-direview .reviewer-form {
+    background: #f8fcf9 !important;
+    border: 1px solid #e1eee5 !important;
+    border-radius: 10px;
+}
+
+/* Input dan dropdown */
+.halaman-perlu-direview .reviewer-form .form-select,
+.halaman-perlu-direview .reviewer-form .form-control {
+    background-color: #ffffff !important;
+    border: 1px solid #d5e5d9 !important;
+    border-radius: 7px;
+}
+
+/* Fokus input */
+.halaman-perlu-direview .reviewer-form .form-select:focus,
+.halaman-perlu-direview .reviewer-form .form-control:focus {
+    border-color: #198754 !important;
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+}
+
+/* Tenggat */
+.halaman-perlu-direview .deadline-wrapper {
+    background: #f5fbf7;
+    border: 1px solid #dcebe1;
+    border-radius: 9px;
+}
+
+/* Warna status tetap dipertahankan */
+.halaman-perlu-direview .bg-ongoing {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+}
+
+.halaman-perlu-direview .bg-waiting {
+    background: #fff7df !important;
+    color: #9a6700 !important;
+}
+
+.halaman-perlu-direview .bg-finish {
+    background: #e5f6e9 !important;
+    color: #16723b !important;
+}
+
+/* Tombol utama */
+.halaman-perlu-direview .table-perlu-direview .btn-primary {
+    background: #198754 !important;
+    border-color: #198754 !important;
+    color: #ffffff !important;
+}
+
+.halaman-perlu-direview .table-perlu-direview .btn-primary:hover {
+    background: #146c43 !important;
+    border-color: #146c43 !important;
+}
+
+/* Responsif */
+@media (max-width: 767.98px) {
+    .halaman-perlu-direview .table-perlu-direview thead th {
+        font-size: 11px;
+        padding: 10px 7px !important;
+    }
+
+    .halaman-perlu-direview .table-perlu-direview tbody td {
+        font-size: 11px;
+        padding: 9px 7px !important;
+    }
+}
+
+
 </style>
 
-<div class="container mt-4 mb-5">
+<div class="container mt-4 mb-5 halaman-perlu-direview">
     <div class="d-flex justify-content-between align-items-end mb-4">
         <div>
             <h4 class="page-title mb-1">Daftar Review Proposal</h4>

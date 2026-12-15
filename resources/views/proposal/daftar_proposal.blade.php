@@ -53,6 +53,392 @@
         padding: 0.4rem 0.6rem;
         border-radius: 8px;
     }
+    /* RESPONSIVE HP DAN TABLET */
+@media (max-width: 767.98px) {
+
+    /* Jarak halaman */
+    .container-fluid.px-0.mt-4 {
+        margin-top: 12px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    /* Judul dan filter tahun */
+    .container-fluid.px-0.mt-4 > .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 10px;
+    }
+
+    .container-fluid.px-0.mt-4 h4 {
+        font-size: 18px;
+        line-height: 1.4;
+    }
+
+    .container-fluid.px-0.mt-4 form,
+    .container-fluid.px-0.mt-4 form select {
+        width: 100%;
+    }
+
+    /* Pencarian */
+    .container-fluid.px-0.mt-4 .input-group {
+        width: 100%;
+        max-width: 100% !important;
+    }
+
+    /* Tabel bisa digeser ke samping */
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-responsive table {
+        min-width: 680px;
+    }
+
+    .table-responsive th,
+    .table-responsive td {
+        font-size: 12px;
+        padding: 8px 6px;
+    }
+
+    /* Badge status */
+    .table-responsive .badge {
+        white-space: normal;
+        line-height: 1.4;
+    }
+
+    /* Modal detail */
+    .modal-dialog {
+        margin: 8px;
+    }
+
+    .modal-header {
+        padding: 12px 16px !important;
+    }
+
+    .modal-body .col-lg-4 {
+        padding: 16px !important;
+    }
+}
+
+/* RESPONSIVE TABLET */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .table-responsive table {
+        min-width: 760px;
+    }
+}
+
+
+/* ==========================================
+   E-HIBAH - DAFTAR PROPOSAL
+   RESPONSIVE + GREEN THEME
+   ========================================== */
+
+/* Judul halaman */
+.container-fluid.px-0.mt-4 h4 {
+    color: #176b3a !important;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+/* Filter tahun */
+.container-fluid.px-0.mt-4 form select {
+    border: 1px solid #d5e9da !important;
+    border-radius: 9px;
+    color: #176b3a;
+    font-weight: 600;
+    min-width: 130px;
+}
+
+.container-fluid.px-0.mt-4 form select:focus {
+    border-color: #26834b;
+    box-shadow: 0 0 0 3px rgba(38, 131, 75, 0.12);
+}
+
+/* Pencarian */
+.container-fluid.px-0.mt-4 .input-group {
+    max-width: 350px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.container-fluid.px-0.mt-4 .input-group-text {
+    background: #e8f5ec !important;
+    color: #176b3a;
+    border-color: #d5e9da;
+}
+
+.container-fluid.px-0.mt-4 #table-search {
+    border-color: #d5e9da;
+    font-size: 13px;
+}
+
+.container-fluid.px-0.mt-4 #table-search:focus {
+    border-color: #26834b;
+    box-shadow: 0 0 0 3px rgba(38, 131, 75, 0.12);
+}
+
+/* Pembungkus tabel */
+.container-fluid.px-0.mt-4 .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 1px solid #e2eee5 !important;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(23, 107, 58, 0.07);
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Tabel */
+.container-fluid.px-0.mt-4 .table-responsive table {
+    width: 100%;
+    min-width: 680px;
+    margin-bottom: 0;
+    background: #fff;
+}
+
+.container-fluid.px-0.mt-4 .table thead th {
+    background: #e8f5ec !important;
+    color: #176b3a;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 13px 10px;
+    border-color: #d5e9da;
+    vertical-align: middle;
+}
+
+.container-fluid.px-0.mt-4 .table tbody td {
+    font-size: 12px;
+    padding: 11px 9px;
+    color: #374151;
+    border-color: #edf3ee;
+    vertical-align: middle;
+}
+
+.container-fluid.px-0.mt-4 .table-hover tbody tr:hover {
+    background: #f2faf4;
+    transform: none;
+}
+
+/* Judul proposal */
+.container-fluid.px-0.mt-4 .table tbody td .fw-bold {
+    color: #176b3a;
+    line-height: 1.5;
+}
+
+/* Badge status */
+.container-fluid.px-0.mt-4 .table .badge {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.4;
+    padding: 6px 9px;
+    font-size: 10px !important;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Tombol aksi */
+.container-fluid.px-0.mt-4 .table td .btn {
+    transition: 0.2s ease;
+}
+
+.container-fluid.px-0.mt-4 .table td .btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Alert */
+.container-fluid.px-0.mt-4 .alert {
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+/* Scrollbar tabel */
+.container-fluid.px-0.mt-4 .table-responsive::-webkit-scrollbar {
+    height: 7px;
+}
+
+.container-fluid.px-0.mt-4 .table-responsive::-webkit-scrollbar-thumb {
+    background: #b8d9c1;
+    border-radius: 10px;
+}
+
+.container-fluid.px-0.mt-4 .table-responsive::-webkit-scrollbar-track {
+    background: #f1f7f2;
+}
+
+/* ==========================================
+   MODAL DETAIL PROPOSAL
+   ========================================== */
+
+.modal .modal-content {
+    border-radius: 16px !important;
+}
+
+.modal .modal-header {
+    background: #e8f5ec !important;
+}
+
+.modal .modal-title span {
+    color: #176b3a !important;
+}
+
+.modal .modal-body {
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+}
+
+.modal .modal-body .col-lg-4 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.modal .modal-body .btn-primary {
+    background: #176b3a !important;
+    border-color: #176b3a !important;
+}
+
+/* ==========================================
+   RESPONSIVE TABLET
+   ========================================== */
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+
+    .container-fluid.px-0.mt-4 {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .container-fluid.px-0.mt-4 h4 {
+        font-size: 20px;
+    }
+
+    .container-fluid.px-0.mt-4 .table-responsive table {
+        min-width: 760px;
+    }
+
+    .modal .modal-dialog {
+        max-width: calc(100% - 30px);
+        margin: 15px auto;
+    }
+}
+
+/* ==========================================
+   RESPONSIVE HP
+   ========================================== */
+
+@media (max-width: 767.98px) {
+
+    .container-fluid.px-0.mt-4 {
+        margin-top: 12px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    /* Header dan filter tahun */
+    .container-fluid.px-0.mt-4 > .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 10px;
+    }
+
+    .container-fluid.px-0.mt-4 h4 {
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+
+    .container-fluid.px-0.mt-4 form,
+    .container-fluid.px-0.mt-4 form select {
+        width: 100%;
+    }
+
+    /* Pencarian memenuhi layar */
+    .container-fluid.px-0.mt-4 > .d-flex.justify-content-end {
+        justify-content: stretch !important;
+        width: 100%;
+    }
+
+    .container-fluid.px-0.mt-4 .input-group {
+        width: 100%;
+        max-width: 100% !important;
+    }
+
+    /* Tabel bisa digeser ke samping */
+    .container-fluid.px-0.mt-4 .table-responsive table {
+        min-width: 680px;
+    }
+
+    .container-fluid.px-0.mt-4 .table thead th {
+        font-size: 11px;
+        padding: 10px 7px;
+    }
+
+    .container-fluid.px-0.mt-4 .table tbody td {
+        font-size: 11px;
+        padding: 9px 7px;
+    }
+
+    /* Tombol aksi */
+    .container-fluid.px-0.mt-4 .table td .d-flex {
+        gap: 5px !important;
+    }
+
+    /* Modal HP */
+    .modal .modal-dialog {
+        margin: 8px;
+        max-width: calc(100% - 16px);
+    }
+
+    .modal .modal-content {
+        border-radius: 12px !important;
+    }
+
+    .modal .modal-header {
+        padding: 12px 14px !important;
+    }
+
+    .modal .modal-title span {
+        font-size: 14px !important;
+    }
+
+    .modal .modal-body {
+        max-height: calc(100vh - 120px);
+    }
+
+    .modal .modal-body .row {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal .modal-body .col-lg-4 {
+        width: 100%;
+        padding: 16px !important;
+        border-right: 0 !important;
+    }
+}
+
+/* HP kecil */
+@media (max-width: 380px) {
+
+    .container-fluid.px-0.mt-4 h4 {
+        font-size: 16px;
+    }
+
+    .container-fluid.px-0.mt-4 .table-responsive table {
+        min-width: 680px;
+    }
+
+    .modal .modal-title span {
+        font-size: 12px !important;
+    }
+}
+
 </style>
 
 @section('content')
@@ -215,27 +601,21 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                         <i class="bi bi-cloud-arrow-down-fill fs-5"></i>
                                     </a>
 
-                                    {{-- Preview - Soft Blue --}}
-                                    <button type="button"
-                                    class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
-                                    title="Preview"
-                                    style="background-color: #e3f2fd; color: #1565c0; width: 32px; height: 32px; border-radius: 10px;"
-                                    data-preview-url="{{ route('proposal.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}"
-                                    data-preview-title="{{ $proposal->judul }}"
-                                    data-download-url="{{ route('proposal.download', $proposal->id) }}">
-                                        <i class="bi bi-eye fs-5"></i>
-                                    </button>
+
                                 @endif
 
-                                {{-- FITUR EDIT --}}
-                                {{-- Logika: Jika dia pemilik proposal, dia BOLEH aksi, apa pun role-nya (pengaju/reviewer) --}}
+                               {{-- FITUR EDIT --}}
+                                {{-- Jika dia pemilik proposal, tombol edit ditampilkan --}}
                                 @if($proposal->user_id === Auth::user()->id)
+
                                     @php
-                                        $isStatusEditable = in_array($proposal->status, ['Draft', 'Dikirim', 'Direvisi']);
+                                        $isStatusEditable = in_array(
+                                            $proposal->status,
+                                            ['Draft', 'Dikirim', 'Direvisi']
+                                        );
                                     @endphp
 
-                                    @if($isMasaHibah && $isStatusEditable)
-                                        {{-- Tombol Aktif --}}
+                                    @if($proposal->status === 'Draft' || ($isMasaHibah && $isStatusEditable))
                                         <a href="{{ route('proposal.edit', $proposal->id) }}"
                                         class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
                                         title="Edit Proposal"
@@ -243,7 +623,6 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                             <i class="bi bi-pencil-square fs-5"></i>
                                         </a>
                                     @else
-                                        {{-- Tombol Terkunci --}}
                                         <button type="button"
                                                 onclick="ehibahAlert('Terkunci', 'Anda tidak dapat mengedit proposal pada status ini atau masa hibah telah berakhir.')"
                                                 class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
@@ -252,167 +631,101 @@ document.getElementById('table-search').addEventListener('keyup', function() {
                                         </button>
                                     @endif
 
-                                    {{-- KIRIM PENGAJUAN langsung dari daftar (hanya untuk
-                                         Draft / Revisi Verifikasi Fakultas / Direvisi milik sendiri dan
-                                         masih dalam masa hibah — jalurnya sama dengan
-                                         Edit -> Kirim Pengajuan). 'Direvisi' mengirim
-                                         revisi (status 'Hasil Revisi'). Sengaja TANPA dialog
-                                         confirm() bawaan browser (B1): dialog sinkron
-                                         itu memblokir tab dan membuat tombol tampak
-                                         membeku; hasil kirim dikonfirmasi lewat pesan
-                                         flash sukses/error dari server, sama seperti
-                                         tombol Kirim di form edit. --}}
-                                    @if($isMasaHibah && in_array($proposal->status, ['Draft', 'Revisi Verifikasi Fakultas', 'Direvisi'], true))
-                                        <form action="{{ route('proposal.kirim', $proposal->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            <button type="submit" class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
-                                                    title="{{ $proposal->status === 'Direvisi' ? 'Kirim Revisi' : 'Kirim Pengajuan' }}"
-                                                    style="background-color: #e8f5e9; color: #2e7d32; width: 32px; height: 32px; border-radius: 10px;">
-                                                <i class="bi bi-send-fill fs-5"></i>
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    {{-- FITUR HAPUS --}}
-                                    @php
-                                        $allowedDelete = ['Draft'];
-                                    @endphp
-                                    @if(in_array($proposal->status, $allowedDelete))
-                                        <form action="{{ route('proposal.destroy', $proposal->id) }}" method="POST" class="d-inline" data-ehibah-confirm="Yakin ingin menghapus proposal Anda sendiri?" data-ehibah-confirm-title="Hapus Proposal" data-ehibah-confirm-label="Hapus" data-ehibah-confirm-btn="btn-danger">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn border-0 shadow-sm d-flex align-items-center justify-content-center"
-                                                    title="Hapus"
-                                                    style="background-color: #ffebee; color: #c62828; width: 32px; height: 32px; border-radius: 10px;">
-                                                <i class="bi bi-trash3-fill fs-5"></i>
-                                            </button>
-                                        </form>
-                                    @endif
                                 @endif
-                                                        </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">Tidak ada data proposal untuk tahun ini.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{{-- --- MODAL SECTION (DI LUAR CONTAINER) --- --}}
-@foreach ($proposals as $proposal)
-<div class="modal fade" id="tinjauModal{{ $proposal->id }}" tabindex="-1" aria-labelledby="tinjauModalLabel{{ $proposal->id }}" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-
-            {{-- Header: Nuansa Kuning Soft (Senada dengan Tombol Edit) --}}
-            <div class="modal-header border-0 px-4 py-3" style="background-color: #fff9c4;">
-                <h5 class="modal-title d-flex align-items-center" id="tinjauModalLabel{{ $proposal->id }}">
-                    <div class="rounded-circle bg-white d-flex align-items-center justify-content-center shadow-sm me-2" style="width: 35px; height: 35px;">
-                        <i class="bi bi-file-earmark-text text-warning"></i>
-                    </div>
-                    <span class="fw-bold" style="color: #827717; font-size: 1.1rem;">Detail & Pratinjau Proposal</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body p-0">
-                <div class="container-fluid p-0">
-                    <div class="row g-0">
-                        {{-- Panel Kiri: Informasi --}}
-                        <div class="col-lg-4 bg-white p-4 border-end">
-                            <div class="mb-4">
-                                <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Judul</label>
-                                <p class="fw-bold text-dark lh-sm" style="font-size: 1.05rem;">{{ $proposal->judul }}</p>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Ketua Pengaju</label>
-                                <div class="d-flex align-items-center p-2 rounded-3 bg-light">
-                                    <i class="bi bi-person-circle fs-4 text-primary me-2"></i>
-                                    {{-- G2 (Batch 2, anonimitas pengusul dari
-                                         reviewer): reviewer hanya melihat
-                                         label netral "Pengusul". --}}
-                                    <span class="fw-semibold text-secondary">{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</span>
-                                </div>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="text-muted small fw-bold text-uppercase d-block mb-2" style="letter-spacing: 1px;">Anggota Tim</label>
-                                <div class="p-3 border-0 rounded-4 shadow-sm bg-light small">
-                                    @if($proposal->sembunyikanPengusulDari(auth()->user()))
-                                        <div class="text-center py-2 text-muted fst-italic">
-                                            <i class="bi bi-person me-1"></i> Pengusul
-                                        </div>
-                                    @elseif(!empty($proposal->anggota) && is_array($proposal->anggota))
-                                        <ul class="list-unstyled mb-0">
-                                            @foreach($proposal->anggota as $nama)
-                                                <li class="mb-2 d-flex align-items-start">
-                                                    <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
-                                                    <span class="text-secondary fw-medium">{{ $nama }}</span>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @else
-                                        <div class="text-center py-2 text-muted fst-italic">
-                                            <i class="bi bi-people me-1"></i> Tidak ada anggota
-                                        </div>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="d-grid gap-2 mt-auto">
-                                @if($proposal->file_path)
-                                    <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-primary border-0 py-2 shadow-sm" style="border-radius: 12px; background-color: #0d6efd;">
-                                        <i class="bi bi-cloud-arrow-down-fill me-2"></i>Download File Asli
-                                    </a>
-                                    <button type="button" class="btn btn-outline-primary py-2 shadow-sm" style="border-radius: 12px;" data-preview-url="{{ route('proposal.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_path ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? '1' : '0' }}" data-preview-title="{{ $proposal->judul }}" data-download-url="{{ route('proposal.download', $proposal->id) }}">
-                                        <i class="bi bi-eye me-2"></i>Preview File
-                                    </button>
-                                @endif
-                                <button type="button" class="btn btn-outline-secondary py-2" data-bs-dismiss="modal" style="border-radius: 12px;">Tutup</button>
-                            </div>
-                        </div>
-
-                        {{-- Panel Kanan: Pratinjau PDF --}}
-                        <div class="col-lg-8 p-0" style="background-color: #f1f3f4; min-height: 650px;">
-                            @if($proposal->file_path)
-                                @php $extension = pathinfo($proposal->file_path, PATHINFO_EXTENSION); @endphp
-
-                                @if(strtolower($extension) === 'pdf')
-                                    <iframe src="{{ route('proposal.preview', $proposal->id) }}#toolbar=0" width="100%" height="700px" style="border: none;"></iframe>
-                                @else
-                                    <div class="d-flex flex-column align-items-center justify-content-center h-100 p-5 text-center">
-                                        <div class="bg-white p-4 rounded-circle shadow-sm mb-4">
-                                            <i class="bi bi-file-earmark-word text-primary" style="font-size: 4rem;"></i>
-                                        </div>
-                                        <h5 class="fw-bold text-dark">Pratinjau Tidak Tersedia</h5>
-                                        <p class="text-muted px-md-5">File Word tidak dapat ditampilkan langsung di browser. Silakan unduh untuk meninjau dokumen secara lengkap.</p>
-                                        <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-outline-primary rounded-pill px-4">
-                                            <i class="bi bi-download me-2"></i>Unduh Sekarang
-                                        </a>
+                                                @empty
+                                                    <tr>
+                                                        <td colspan="6" class="text-center py-4 text-muted">Tidak ada data proposal untuk tahun ini.</td>
+                                                    </tr>
+                                                @endforelse
+                                            </tbody>
+                                        </table>
                                     </div>
-                                @endif
-                            @else
-                                <div class="d-flex flex-column align-items-center justify-content-center h-100 opacity-50">
-                                    <i class="bi bi-file-earmark-x display-1"></i>
-                                    <p class="mt-2 fw-bold">Berkas tidak ditemukan</p>
                                 </div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-@endforeach
 
-{{-- Skrip pemindah modal ke <body> tidak lagi ditulis di sini: skrip
-     global yang sama sudah ada di layouts/app.blade.php (B3, B10)
-     dan berjalan untuk semua modal di semua halaman. --}}
 
-@endsection
+                                {{-- --- MODAL SECTION (DI LUAR CONTAINER) --- --}}
+                                @foreach ($proposals as $proposal)
+                                <div class="modal fade" id="tinjauModal{{ $proposal->id }}" tabindex="-1" aria-labelledby="tinjauModalLabel{{ $proposal->id }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+
+                                            {{-- Header: Nuansa Kuning Soft (Senada dengan Tombol Edit) --}}
+                                            <div class="modal-header border-0 px-4 py-3" style="background-color: #fff9c4;">
+                                                <h5 class="modal-title d-flex align-items-center" id="tinjauModalLabel{{ $proposal->id }}">
+                                                    <div class="rounded-circle bg-white d-flex align-items-center justify-content-center shadow-sm me-2" style="width: 35px; height: 35px;">
+                                                        <i class="bi bi-file-earmark-text text-warning"></i>
+                                                    </div>
+                                                    <span class="fw-bold" style="color: #827717; font-size: 1.1rem;">Detail & Pratinjau Proposal</span>
+                                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+
+                                            <div class="modal-body p-0">
+                                                <div class="container-fluid p-0">
+                                                    <div class="row g-0">
+                                                        {{-- Panel Kiri: Informasi --}}
+                                                        <div class="col-lg-4 bg-white p-4 border-end">
+                                                            <div class="mb-4">
+                                                                <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Judul</label>
+                                                                <p class="fw-bold text-dark lh-sm" style="font-size: 1.05rem;">{{ $proposal->judul }}</p>
+                                                            </div>
+
+                                                            <div class="mb-4">
+                                                                <label class="text-muted small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Ketua Pengaju</label>
+                                                                <div class="d-flex align-items-center p-2 rounded-3 bg-light">
+                                                                    <i class="bi bi-person-circle fs-4 text-primary me-2"></i>
+                                                                    {{-- G2 (Batch 2, anonimitas pengusul dari
+                                                                        reviewer): reviewer hanya melihat
+                                                                        label netral "Pengusul". --}}
+                                                                    <span class="fw-semibold text-secondary">{{ $proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposal->nama_ketua }}</span>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="mb-4">
+                                                                <label class="text-muted small fw-bold text-uppercase d-block mb-2" style="letter-spacing: 1px;">Anggota Tim</label>
+                                                                <div class="p-3 border-0 rounded-4 shadow-sm bg-light small">
+                                                                    @if($proposal->sembunyikanPengusulDari(auth()->user()))
+                                                                        <div class="text-center py-2 text-muted fst-italic">
+                                                                            <i class="bi bi-person me-1"></i> Pengusul
+                                                                        </div>
+                                                                    @elseif(!empty($proposal->anggota) && is_array($proposal->anggota))
+                                                                        <ul class="list-unstyled mb-0">
+                                                                            @foreach($proposal->anggota as $nama)
+                                                                                <li class="mb-2 d-flex align-items-start">
+                                                                                    <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                                                                    <span class="text-secondary fw-medium">{{ $nama }}</span>
+                                                                                </li>
+                                                                            @endforeach
+                                                                        </ul>
+                                                                    @else
+                                                                        <div class="text-center py-2 text-muted fst-italic">
+                                                                            <i class="bi bi-people me-1"></i> Tidak ada anggota
+                                                                        </div>
+                                                                    @endif
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="d-grid gap-2 mt-auto">
+                                                                @if($proposal->file_path)
+                                                                    <a href="{{ route('proposal.download', $proposal->id) }}" class="btn btn-primary border-0 py-2 shadow-sm" style="border-radius: 12px; background-color: #0d6efd;">
+                                                                        <i class="bi bi-cloud-arrow-down-fill me-2"></i>Download File Asli
+                                                                    </a>
+
+                                                                @endif
+                                                                <button type="button" class="btn btn-outline-secondary py-2" data-bs-dismiss="modal" style="border-radius: 12px;">Tutup</button>
+                                                            </div>
+
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @endforeach
+
+                                {{-- Skrip pemindah modal ke <body> tidak lagi ditulis di sini: skrip
+                                    global yang sama sudah ada di layouts/app.blade.php (B3, B10)
+                                    dan berjalan untuk semua modal di semua halaman. --}}
+
+                                @endsection

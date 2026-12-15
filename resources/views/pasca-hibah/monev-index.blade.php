@@ -4,122 +4,82 @@
 
 @section('content')
 <style>
-    body { background-color: #f0fdf4; } /* Tema Hijau YARSI */
 
-    .main-card {
-        background: white;
-        border-radius: 20px;
-        padding: 16px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-        border: none;
-        min-width: 0;
+/* ===== STANDAR TABEL E-HIBAH ===== */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid #dcebe1;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.table-responsive .table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
+
+/* HEADER */
+.table-responsive .table thead th {
+    background-color: #e8f5ed !important;
+    color: #216b45 !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    vertical-align: middle;
+    padding: 13px 12px;
+    border: none;
+    border-right: 1px solid #d9e9df;
+    border-bottom: 1px solid #d9e9df;
+    white-space: nowrap;
+}
+
+.table-responsive .table thead th:last-child {
+    border-right: none;
+}
+
+/* ISI TABEL */
+.table-responsive .table tbody td {
+    background-color: #ffffff !important;
+    color: #495057;
+    font-size: 13px;
+    padding: 13px 12px;
+    vertical-align: middle;
+    border: none;
+    border-right: 1px solid #edf1ee;
+    border-bottom: 1px solid #edf1ee;
+}
+
+.table-responsive .table tbody td:last-child {
+    border-right: none;
+}
+
+.table-responsive .table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* HOVER */
+.table-responsive .table.table-hover tbody tr:hover td {
+    background-color: #f5fbf7 !important;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .table-responsive .table thead th {
+        font-size: 12px;
+        padding: 11px 9px;
     }
 
-    .table thead th {
-        background-color: #28a745;
-        color: white;
-        border: none;
-        font-size: 13px;
-        font-weight: 600;
-        padding: 15px;
-        text-align: center;
+    .table-responsive .table tbody td {
+        font-size: 12px;
+        padding: 11px 9px;
     }
+}
 
-    .table tbody td {
-        padding: 15px;
-        vertical-align: middle;
-        font-size: 13px;
-    }
-
-    .badge-status {
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 11px;
-        font-weight: 700;
-    }
-
-    .badge-open {
-        background-color: #fff3cd;
-        color: #856404;
-    }
-
-    .badge-in-review {
-        background-color: #e3f2fd;
-        color: #1565c0;
-    }
-
-    .badge-closed {
-        background-color: #e8f5e9;
-        color: #2e7d32;
-    }
-
-    .btn-lihat {
-        background-color: #e8f5e9;
-        color: #2e7d32;
-        font-weight: 700;
-        font-size: 11px;
-        border-radius: 8px;
-        padding: 8px 15px;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: 0.3s;
-        border: none;
-        text-decoration: none;
-    }
-
-    .btn-lihat:hover {
-        background-color: #c8e6c9;
-        color: #1b5e20;
-        transform: translateY(-2px);
-    }
-
-    /* Tombol berkas RTL/bukti (UB5, butir 6): pola yang sama dengan
-       monev-show (soft biru), ditumpuk vertikal di bawah "Lihat"
-       supaya kolom Aksi tetap ramping. */
-    .aksi-monev {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: stretch;
-    }
-
-    .btn-monev-file {
-        background-color: #e3f2fd;
-        color: #1565c0;
-        font-weight: 700;
-        font-size: 11px;
-        border-radius: 8px;
-        padding: 8px 10px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        transition: 0.3s;
-        border: none;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .btn-monev-file:hover {
-        background-color: #bbdefb;
-        color: #0d47a1;
-        transform: translateY(-2px);
-    }
-
-    /* TABEL (BUG #1 + BUG #2 uji ke-4, 28 Nov; UB5 uji ke-5):
-       TANPA table-layout: fixed — kolom menyesuaikan isi (lebar
-       minimum di <th>). Perbaikan UB5 bersifat struktural, bukan
-       anggaran lebar: kolom Judul/Uraian dipangkas ke 120px
-       (teksnya memang dipotong Str::limit), Status/Diperbarui ke
-       lebar isi sebenarnya, tabel memakai .table-padat, dan
-       pembungkus .container diganti .container-fluid px-0 supaya
-       padding 12px kiri-kanan tidak memakan lebar tabel. Kolom
-       Aksi sedikit dilebarkan (112px) untuk tombol berkas baru
-       (butir 6) yang ditumpuk vertikal. */
-    .table-responsive .table {
-        width: 100%;
-    }
 </style>
 
 <div class="container-fluid px-0 py-4">

@@ -12,6 +12,202 @@
     .bg-success { background-color: #198754; }
     .bg-primary { background-color: #0d6efd; }
     .bg-warning { background-color: #ffc107; color: black; }
+
+/* =================================
+   TEMA E-HIBAH - HASIL REVIEW
+   ================================= */
+
+/* Judul halaman */
+.review-page-title {
+    color: #176b3a;
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+.review-page-subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* Kolom pencarian */
+.review-search-wrapper {
+    position: relative;
+    max-width: 420px;
+    margin-bottom: 20px;
+}
+
+.review-search-wrapper i {
+    position: absolute;
+    left: 14px;
+    top: 13px;
+    color: #26834b;
+    font-size: 17px;
+}
+
+.review-search {
+    height: 44px;
+    padding-left: 42px;
+    border: 1px solid #d8e8dc;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.review-search:focus {
+    border-color: #26834b;
+    box-shadow: 0 0 0 3px rgba(38, 131, 75, 0.12);
+}
+
+/* Kartu masing-masing hasil review */
+.review-card {
+    background: #fff;
+    border: 1px solid #e2eee5;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 5px 16px rgba(23, 107, 58, 0.06);
+}
+
+.review-card-header {
+    padding-bottom: 14px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #e8f1ea;
+}
+
+.review-card-header h6 {
+    color: #176b3a;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.review-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.review-info-item {
+    background: #f4faf5;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #374151;
+    overflow-wrap: anywhere;
+}
+
+.review-info-item strong {
+    display: block;
+    color: #176b3a;
+    margin-bottom: 4px;
+}
+
+/* Tabel penilaian */
+.review-card .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2eee5;
+    border-radius: 10px;
+}
+
+.review-card .table {
+    min-width: 580px;
+    margin-bottom: 0;
+    font-family: sans-serif;
+}
+
+.review-card .table th {
+    background: #e8f5ec;
+    color: #176b3a;
+    font-weight: 700;
+    border: 1px solid #d5e9da;
+    text-align: center;
+}
+
+.review-card .table td {
+    border: 1px solid #e5eee7;
+    color: #374151;
+}
+
+.review-card .table tbody tr:hover {
+    background: #f4faf5;
+}
+
+/* Total nilai */
+.review-card .total-row {
+    background: #e8f5ec;
+    color: #176b3a;
+    font-weight: 800;
+}
+
+/* Informasi hasil */
+.review-result {
+    background: #f4faf5;
+    border-left: 4px solid #26834b;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.review-note {
+    background: #f8faf9;
+    border: 1px solid #e2eee5;
+    border-radius: 9px;
+    padding: 14px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.review-empty {
+    background: white;
+    border: 1px dashed #b8d9c1;
+    border-radius: 14px;
+    padding: 35px 15px;
+    text-align: center;
+    color: #6b7280;
+}
+
+.review-empty i {
+    font-size: 35px;
+    color: #26834b;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.review-no-result {
+    display: none;
+    background: #fff;
+    border: 1px dashed #b8d9c1;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    color: #6b7280;
+}
+
+/* Tampilan HP */
+@media (max-width: 767.98px) {
+    .review-page-title {
+        font-size: 19px;
+    }
+
+    .review-card {
+        padding: 13px;
+        border-radius: 11px;
+    }
+
+    .review-info {
+        grid-template-columns: 1fr;
+    }
+
+    .review-search-wrapper {
+        max-width: 100%;
+    }
+}
+
 </style>
 
 <div class="container">
@@ -27,8 +223,28 @@
          ini hanya berisi @foreach, jadi saat belum ada review tampil kotak
          putih kosong tanpa judul maupun pesan. --}}
     @if(!isset($is_pdf) || !$is_pdf)
-        <h4 class="fw-bold mt-4 mb-1">Hasil Review Proposal</h4>
-        <p class="text-muted mb-4">Hasil penilaian reviewer atas proposal yang sudah direview.</p>
+
+<div class="mb-3">
+    <h4 class="review-page-title">Hasil Review Proposal</h4>
+    <p class="review-page-subtitle">
+        Daftar hasil penilaian proposal yang telah direview oleh reviewer.
+    </p>
+</div>
+
+<div class="review-search-wrapper">
+    <i class="bi bi-search"></i>
+    <input
+        type="text"
+        id="review-search"
+        class="form-control review-search"
+        placeholder="Cari judul proposal, pengusul, atau reviewer..."
+        autocomplete="off">
+</div>
+
+<div id="review-no-result" class="review-no-result">
+    <i class="bi bi-search"></i>
+    <p class="mb-0">Data hasil review tidak ditemukan.</p>
+</div>
 
         @if($reviews->isEmpty())
             <div class="card">
@@ -40,31 +256,60 @@
         @endif
     @endif
 
-    @foreach ($reviews as $r)
-        @php
-            // Rincian kriteria dari Review::kriteriaPenilaian():
-            // snapshot saat submit bila ada, rubrik live bila ada
-            // rubrik_id, atau 7 kriteria lama bila keduanya null.
-            $penilaian = $r->kriteriaPenilaian();
-        @endphp
+
+@foreach ($reviews as $r)
+    @php
+        $penilaian = $r->kriteriaPenilaian();
+    @endphp
+
+    {{-- KARTU HASIL REVIEW UNTUK TAMPILAN WEB --}}
+    @if(!isset($is_pdf) || !$is_pdf)
+        <div class="review-card">
+            <div class="review-card-header">
+                <h6>
+                    <i class="bi bi-clipboard-check me-2"></i>
+                    Hasil Penilaian Proposal
+                </h6>
+
+                <div class="review-info">
+                    <div class="review-info-item">
+                        <strong>Judul Proposal</strong>
+                        {{ $r->proposal->judul }}
+                    </div>
+
+                    <div class="review-info-item">
+                        <strong>Nama Pengusul</strong>
+                        {{ $r->proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $r->proposal->nama_ketua }}
+                    </div>
+
+                    <div class="review-info-item">
+                        <strong>Reviewer</strong>
+                        {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }}
+                    </div>
+
+                    <div class="review-info-item">
+                        <strong>Putaran Penilaian</strong>
+                        Putaran {{ $r->putaran ?? 1 }}
+                    </div>
+                </div>
+            </div>
+    @else
+        {{-- INFORMASI UNTUK PDF --}}
         <div style="margin-bottom: 10px; font-size: 12px;">
             <strong>Judul Proposal:</strong> {{ $r->proposal->judul }} <br>
-            {{-- G2 (Batch 2, anonimitas pengusul dari reviewer — WAJIB
-                 per konfirmasi LPPM 8 Des 2026): PDF hasil review ini
-                 bisa diunduh reviewer sendiri (ProposalController::
-                 downloadReviewPdf) — reviewer hanya melihat label
-                 netral "Pengusul", tanpa nama ketua. --}}
-            <strong>Nama Pengusul:</strong> {{ $r->proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $r->proposal->nama_ketua }} <br>
-            {{-- G1 (Batch 1; diperketat 8 Des 2026): nama reviewer
-                 disembunyikan dari pengusul DAN dari sesama reviewer
-                 — PDF hasil review ini bisa diunduh pengusul sendiri
-                 (ProposalController::downloadReviewPdf) maupun
-                 reviewer yang ditugaskan; hanya admin/lppm/
-                 kepala_lppm yang boleh melihat nama reviewer. --}}
-            <strong>Reviewer:</strong> {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }} <br>
+
+            <strong>Nama Pengusul:</strong>
+            {{ $r->proposal->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $r->proposal->nama_ketua }} <br>
+
+            <strong>Reviewer:</strong>
+            {{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }} <br>
+
             <strong>Putaran Penilaian:</strong> {{ $r->putaran ?? 1 }}
         </div>
+    @endif
 
+    {{-- TABEL PENILAIAN --}}
+    <div class="{{ (!isset($is_pdf) || !$is_pdf) ? 'table-responsive' : '' }}">
         <table class="table">
             <thead class="table-success text-center">
                 <tr>
@@ -85,58 +330,121 @@
                         <td class="text-center">{{ $item['nilai'] }}</td>
                     </tr>
                 @endforeach
-                <tr style="background-color: #f9f9f9; font-weight: bold;">
-                    <td colspan="4" class="text-start">TOTAL NILAI AKHIR (SKALA 0-{{ $penilaian['skala'] }})</td>
-                    <td class="text-center" style="font-size: 14px;">{{ $r->total_score }}</td>
+
+                <tr class="{{ (!isset($is_pdf) || !$is_pdf) ? 'total-row' : '' }}"
+                    style="{{ (isset($is_pdf) && $is_pdf) ? 'background-color: #f9f9f9; font-weight: bold;' : '' }}">
+                    <td colspan="4" class="text-start">
+                        TOTAL NILAI AKHIR (SKALA 0-{{ $penilaian['skala'] }})
+                    </td>
+                    <td class="text-center" style="font-size: 14px;">
+                        {{ $r->total_score }}
+                    </td>
                 </tr>
             </tbody>
         </table>
+    </div>
 
-        @if($penilaian['skala'] === 500)
-        <div style="margin-top: 10px; font-size: 12px;">
+    {{-- HASIL KLASIFIKASI --}}
+    @if($penilaian['skala'] === 500)
+        <div class="{{ (!isset($is_pdf) || !$is_pdf) ? 'review-result' : '' }}"
+             style="{{ (isset($is_pdf) && $is_pdf) ? 'margin-top: 10px; font-size: 12px;' : '' }}">
             <strong>Hasil Klasifikasi:</strong>
+
             @php
                 $score = $r->total_score;
-                // F1 (uji manual 29 Nov 2026): kategori dari satu sumber
-                // (ReviewerController::kategoriNilai) — 0-100 Sangat Kurang,
-                // 101-200 Kurang, 201-300 Sedang, 301-400 Baik, 401-500 Baik Sekali.
-                // Hanya berlaku pada skala 0–500 (penelitian/khusus).
                 $kat = \App\Http\Controllers\ReviewerController::kategoriNilai((int) $score);
-                if ($kat === 'Baik Sekali') { $cls = 'bg-success'; }
-                elseif ($kat === 'Baik') { $cls = 'bg-primary'; }
-                elseif ($kat === 'Sedang' || $kat === 'Kurang') { $cls = 'bg-warning'; }
-                else { $cls = 'bg-danger'; }
+
+                if ($kat === 'Baik Sekali') {
+                    $cls = 'bg-success';
+                } elseif ($kat === 'Baik') {
+                    $cls = 'bg-primary';
+                } elseif ($kat === 'Sedang' || $kat === 'Kurang') {
+                    $cls = 'bg-warning';
+                } else {
+                    $cls = 'bg-danger';
+                }
             @endphp
+
             <span class="badge {{ $cls }}">{{ $kat }}</span>
         </div>
-        @endif
+    @endif
 
-        @if($r->rekomendasi)
-            <div style="margin-top: 10px; font-size: 12px;">
-                <strong>Rekomendasi Kelayakan:</strong> {{ $r->rekomendasi }}
-            </div>
-        @endif
+    {{-- REKOMENDASI KELAYAKAN --}}
+    @if($r->rekomendasi)
+        <div class="{{ (!isset($is_pdf) || !$is_pdf) ? 'review-result' : '' }}"
+             style="{{ (isset($is_pdf) && $is_pdf) ? 'margin-top: 10px; font-size: 12px;' : '' }}">
+            <strong>Rekomendasi Kelayakan:</strong>
+            {{ $r->rekomendasi }}
+        </div>
+    @endif
 
-        @if($r->rekomendasi_biaya)
-            <div style="margin-top: 10px; font-size: 12px;">
-                <strong>Rekomendasi Biaya:</strong> Rp {{ number_format($r->rekomendasi_biaya, 0, ',', '.') }}
-            </div>
-        @endif
+    {{-- REKOMENDASI BIAYA --}}
+    @if($r->rekomendasi_biaya)
+        <div class="{{ (!isset($is_pdf) || !$is_pdf) ? 'review-result' : '' }}"
+             style="{{ (isset($is_pdf) && $is_pdf) ? 'margin-top: 10px; font-size: 12px;' : '' }}">
+            <strong>Rekomendasi Biaya:</strong>
+            Rp {{ number_format($r->rekomendasi_biaya, 0, ',', '.') }}
+        </div>
+    @endif
 
-        @if($r->catatan)
-            <div style="margin-top: 15px; border: 1px solid #ddd; padding: 10px; font-size: 11px;">
-                <strong>Catatan Reviewer:</strong><br>
-                <em>{{ $r->catatan }}</em>
-            </div>
-        @endif
+    {{-- CATATAN REVIEWER --}}
+    @if($r->catatan)
+        <div class="{{ (!isset($is_pdf) || !$is_pdf) ? 'review-note' : '' }}"
+             style="{{ (isset($is_pdf) && $is_pdf) ? 'margin-top: 15px; border: 1px solid #ddd; padding: 10px; font-size: 11px;' : '' }}">
+            <strong>Catatan Reviewer:</strong><br>
+            <em>{{ $r->catatan }}</em>
+        </div>
+    @endif
 
-        @if(isset($is_pdf) && $is_pdf)
-            <div style="margin-top: 30px; text-align: right; font-size: 12px;">
-                Jakarta, {{ date('d F Y') }} <br>
-                Reviewer, <br><br><br><br>
-                <strong>({{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }})</strong>
-            </div>
-        @endif
-    @endforeach
+    {{-- TANDA TANGAN PDF --}}
+    @if(isset($is_pdf) && $is_pdf)
+        <div style="margin-top: 30px; text-align: right; font-size: 12px;">
+            Jakarta, {{ date('d F Y') }} <br>
+            Reviewer, <br><br><br><br>
+            <strong>
+                ({{ in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true) ? ($r->reviewer->name ?? 'Reviewer') : 'Reviewer' }})
+            </strong>
+        </div>
+    @endif
+
+    {{-- PENUTUP KARTU WEB --}}
+    @if(!isset($is_pdf) || !$is_pdf)
+        </div>
+    @endif
+
+@endforeach
+
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('review-search');
+    const noResult = document.getElementById('review-no-result');
+
+    if (!searchInput) return;
+
+    searchInput.addEventListener('input', function () {
+        const keyword = this.value.toLowerCase().trim();
+        const cards = document.querySelectorAll('.review-card');
+        let visibleCount = 0;
+
+        cards.forEach(function (card) {
+            const content = card.innerText.toLowerCase();
+            const cocok = content.includes(keyword);
+
+            card.style.display = cocok ? '' : 'none';
+
+            if (cocok) visibleCount++;
+        });
+
+        if (noResult) {
+            noResult.style.display =
+                visibleCount === 0 ? 'block' : 'none';
+        }
+    });
+});
+</script>
+@endpush
+

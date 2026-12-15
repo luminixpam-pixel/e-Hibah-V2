@@ -129,6 +129,372 @@
         border-radius: 10px;
         transition: 0.3s;
     }
+
+/* =========================================
+   E-HIBAH - LAPORAN AKHIR
+   PENYESUAIAN TEMA DAN RESPONSIVE
+========================================= */
+
+/* KARTU UTAMA */
+.main-card {
+    background: #fff;
+    border: 1px solid #e8eee9;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(20, 83, 45, 0.06);
+}
+
+/* HEADER */
+.main-card h4 {
+    color: #176b3a;
+    font-size: 22px;
+}
+
+.main-card h5 {
+    color: #176b3a;
+}
+
+.main-card .text-muted {
+    line-height: 1.6;
+}
+
+/* FORM SECTION */
+.form-section {
+    background: #f8fcf9;
+    border: 1px solid #e1eee5;
+    border-radius: 14px;
+}
+
+.form-section .form-control,
+.form-section .form-select {
+    border: 1px solid #dce7df;
+    border-radius: 9px;
+}
+
+.form-section .form-control:focus,
+.form-section .form-select:focus {
+    border-color: #28a745;
+    box-shadow: 0 0 0 0.15rem rgba(40, 167, 69, 0.12);
+}
+
+/* PENGATURAN TEMPLATE ADMIN */
+.admin-setting-card {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 14px;
+}
+
+.admin-setting-card h6 {
+    color: #176b3a !important;
+}
+
+/* TOMBOL */
+.btn-success {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+.btn-success:hover {
+    background-color: #146c43;
+    border-color: #146c43;
+}
+
+.btn-outline-success {
+    color: #198754;
+    border-color: #198754;
+}
+
+.btn-outline-success:hover {
+    background-color: #198754;
+    color: #fff;
+}
+
+.action-btn {
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+/* PENCARIAN */
+.search-wrapper {
+    width: 250px;
+    max-width: 100%;
+}
+
+.search-wrapper form,
+.search-wrapper input {
+    width: 100%;
+}
+
+.search-wrapper .form-control {
+    border: 1px solid #dce7df;
+    border-radius: 8px;
+}
+
+.search-wrapper .form-control:focus {
+    border-color: #28a745;
+    box-shadow: 0 0 0 0.15rem rgba(40, 167, 69, 0.12);
+}
+
+/* =========================================
+   TABEL - SAMA SEPERTI HALAMAN SEBELUMNYA
+========================================= */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+}
+
+.table-responsive .table {
+    width: 100%;
+    min-width: 850px;
+    margin-bottom: 0;
+    background: #fff;
+    border-collapse: collapse;
+}
+
+/* Header abu-abu muda, bukan hijau */
+.table thead th {
+    background-color: #f8f9fa !important;
+    color: #343a40 !important;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 13px 10px;
+    text-align: center;
+    vertical-align: middle;
+    border-bottom: 1px solid #dee2e6;
+    white-space: nowrap;
+}
+
+/* Isi tabel */
+.table tbody td {
+    padding: 10px;
+    vertical-align: middle;
+    font-size: 13px;
+    color: #495057;
+    border-bottom: 1px solid #edf0f2;
+    overflow-wrap: anywhere;
+}
+
+/* Hover tabel */
+.table tbody tr:hover {
+    background-color: #f8fbf9;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Badge status */
+.table .badge {
+    white-space: normal;
+    line-height: 1.4;
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+/* Tombol berkas */
+.table td .berkas-laporan {
+    width: 100%;
+    min-width: 0;
+}
+
+.table td .berkas-laporan .btn-laporan {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Riwayat versi */
+.table td .btn-link {
+    color: #198754;
+}
+
+.table td .btn-link:hover {
+    color: #146c43;
+}
+
+/* Scrollbar tabel */
+.table-responsive::-webkit-scrollbar {
+    height: 7px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #edf2ee;
+    border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #b7cdbd;
+    border-radius: 10px;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+@media (max-width: 991.98px) {
+    .container.py-4 {
+        padding-left: 15px !important;
+        padding-right: 15px !important;
+    }
+
+    .main-card {
+        padding: 15px;
+    }
+
+    .form-section {
+        padding: 20px;
+    }
+
+    .table-responsive .table {
+        min-width: 850px;
+    }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+@media (max-width: 767.98px) {
+    .container.py-4 {
+        padding: 10px !important;
+    }
+
+    .main-card {
+        padding: 14px;
+        border-radius: 13px;
+    }
+
+    .main-card h4 {
+        font-size: 19px;
+        line-height: 1.4;
+    }
+
+    .main-card h5 {
+        font-size: 16px;
+    }
+
+    /* Header halaman */
+    .main-card > .d-flex.justify-content-between.align-items-center {
+        flex-wrap: wrap;
+        align-items: flex-start !important;
+        gap: 10px;
+    }
+
+    .main-card > .d-flex > .text-end {
+        text-align: left !important;
+    }
+
+    /* Form admin dan pengaju */
+    .form-section {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .form-section > .d-flex.justify-content-between.align-items-center {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 12px;
+    }
+
+    .form-section > .d-flex > a,
+    .form-section > .d-flex > button {
+        width: 100%;
+        text-align: center;
+    }
+
+    .form-section .btn {
+        white-space: normal;
+    }
+
+    .admin-setting-card {
+        padding: 15px !important;
+        margin-bottom: 25px !important;
+    }
+
+    .admin-setting-card .row > div {
+        width: 100%;
+    }
+
+    .admin-setting-card button {
+        width: 100%;
+    }
+
+    /* Pencarian dan judul tabel */
+    .main-card > .d-flex.justify-content-between.align-items-center.mb-3 {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 12px;
+    }
+
+    .search-wrapper {
+        width: 100%;
+    }
+
+    .search-wrapper input {
+        width: 100% !important;
+        min-height: 40px;
+    }
+
+    /* Tabel tetap terbaca, geser horizontal */
+    .table-responsive .table {
+        min-width: 850px;
+        font-size: 12px;
+    }
+
+    .table thead th,
+    .table tbody td {
+        padding: 9px 10px;
+    }
+
+    .table td .berkas-laporan .btn-laporan {
+        font-size: 10px;
+        padding: 7px;
+    }
+
+    .action-btn {
+        width: 32px;
+        height: 32px;
+    }
+
+    .table td form button {
+        white-space: nowrap;
+    }
+}
+
+/* HP KECIL */
+@media (max-width: 400px) {
+    .main-card {
+        padding: 11px;
+    }
+
+    .main-card h4 {
+        font-size: 17px;
+    }
+
+    .form-section {
+        padding: 12px;
+    }
+
+    .admin-setting-card {
+        padding: 12px !important;
+    }
+
+    #submitBtn,
+    #submitBtnAdmin {
+        width: 100%;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+}
+
 </style>
 
 <div class="container py-4">

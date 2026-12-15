@@ -1906,9 +1906,6 @@ body.sidebar-collapsed .sidebar-toggle {
 
             <div class="collapse sidebar-submenu{{ $isReviewMenuActive ? ' show' : '' }}" id="menuReview">
                 @if(Auth::user()->role === 'reviewer')
-                <a href="{{ route('dashboard.reviewer') }}">
-                    <i class="bi bi-inbox"></i> Tugas Review Saya
-                </a>
                 @endif
                 <a href="{{ route('monitoring.proposalPerluDireview') }}">
                     <i class="bi bi-inbox"></i> Perlu Direview

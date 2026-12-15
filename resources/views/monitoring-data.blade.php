@@ -37,7 +37,7 @@
     ];
 @endphp
 
-<div class="container py-4">
+<div class="container py-4 halaman-kalender">
 
     <h3 class="fw-bold mb-4">KALENDER & TIMELINE HIBAH</h3>
 
@@ -198,28 +198,317 @@
 
 @push('styles')
 <style>
-.card-custom { border-radius: 18px; padding: 25px; background:#fff; box-shadow:0 8px 30px rgba(0,0,0,0.08); }
-.table-bordered td, .table-bordered th { vertical-align: middle; }
-#calendar { background:#fff; padding:20px; border-radius:18px; box-shadow:0 8px 30px rgba(0,0,0,0.08); }
-.filter-box { background:#f8f9fa; padding:18px; border-radius:14px; margin-bottom:20px; box-shadow:0 4px 20px rgba(0,0,0,0.05); }
-.min-w-200 { min-width:200px; }
-.popup-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.45); backdrop-filter: blur(1px); justify-content:center; align-items:center; z-index:99999; }
-.popup-content { background:#fff; padding:25px; border-radius:14px; width:430px; position:relative; transform:scale(0.85); opacity:0; transition:.25s ease; box-shadow:0 8px 30px rgba(0,0,0,0.3); }
-.popup-overlay.active .popup-content { transform:scale(1); opacity:1; }
-.close-popup { position:absolute; top:12px; right:15px; font-size:25px; cursor:pointer; color:#444; }
-.close-popup:hover { color:red; }
-.fc .fc-button-group .fc-button { border:none; font-weight:500; color:#fff; }
-.fc .fc-dayGridMonth-button { background:#0f172a; } .fc .fc-dayGridMonth-button:hover { background:#111827; }
-.fc .fc-timeGridWeek-button { background:#1f2937; } .fc .fc-timeGridWeek-button:hover { background:#232f3e; }
-.fc .fc-timeGridDay-button { background:#263447; } .fc .fc-timeGridDay-button:hover { background:#2c3e50; }
-.fc .fc-button-primary.fc-button-active { background:#020617; }
-/* Temuan 2 (uji #11): toolbar kalender meluap di kontainer sempit —
-   label tombol Indonesia panjang ("Jadwal Bulan ini" dsb.) + judul
-   1.75em membuat judul "November 2026" tertutup tombol dan
-   kontainer memunculkan scrollbar horizontal. Biarkan toolbar
-   melipat ke baris berikut dan kecilkan judul. */
-.fc .fc-toolbar.fc-header-toolbar { flex-wrap: wrap; gap: .5rem .75rem; }
-.fc .fc-toolbar-title { font-size: 1.25rem; }
+
+/* =====================================
+   HALAMAN KALENDER & TIMELINE E-HIBAH
+===================================== */
+
+.halaman-kalender {
+    color: #344b3d;
+}
+
+/* JUDUL HALAMAN */
+.halaman-kalender h3 {
+    color: #216b45;
+    font-size: 23px;
+    letter-spacing: .3px;
+}
+
+/* CARD TIMELINE */
+.halaman-kalender .card-custom {
+    border: 1px solid #e5eee7;
+    border-radius: 16px;
+    padding: 24px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(22, 101, 52, 0.06);
+}
+
+.halaman-kalender .card-custom h5 {
+    color: #216b45;
+}
+
+/* STANDAR TABEL E-HIBAH */
+.halaman-kalender .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid #dcebe1;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.halaman-kalender .table-responsive .table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
+
+/* HEADER TABEL */
+.halaman-kalender .table-responsive .table thead th {
+    background-color: #e8f5ed !important;
+    color: #216b45 !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    vertical-align: middle;
+    padding: 13px 12px;
+    border: none;
+    border-right: 1px solid #d9e9df;
+    border-bottom: 1px solid #d9e9df;
+    white-space: nowrap;
+}
+
+.halaman-kalender .table-responsive .table thead th:last-child {
+    border-right: none;
+}
+
+/* ISI TABEL */
+.halaman-kalender .table-responsive .table tbody td {
+    background-color: #fff !important;
+    color: #495057;
+    font-size: 13px;
+    padding: 13px 12px;
+    vertical-align: middle;
+    border: none;
+    border-right: 1px solid #edf1ee;
+    border-bottom: 1px solid #edf1ee;
+}
+
+.halaman-kalender .table-responsive .table tbody td:last-child {
+    border-right: none;
+}
+
+.halaman-kalender .table-responsive .table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* HOVER TABEL */
+.halaman-kalender .table-responsive .table.table-hover tbody tr:hover td {
+    background-color: #f5fbf7 !important;
+}
+
+/* FILTER PERIODE */
+.halaman-kalender .filter-box {
+    background: #fff;
+    padding: 20px;
+    border: 1px solid #e5eee7;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 18px rgba(22, 101, 52, 0.06);
+}
+
+.halaman-kalender .filter-box label {
+    color: #216b45;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+.halaman-kalender .form-control,
+.halaman-kalender .form-select {
+    min-height: 42px;
+    border: 1px solid #dce8df;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #495057;
+}
+
+.halaman-kalender .form-control:focus,
+.halaman-kalender .form-select:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+}
+
+/* TOMBOL */
+.halaman-kalender .btn-success {
+    background: #198754;
+    border-color: #198754;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 17px;
+}
+
+.halaman-kalender .btn-success:hover {
+    background: #146c43;
+    border-color: #146c43;
+}
+
+/* KALENDER */
+.halaman-kalender #calendar {
+    background: #fff;
+    padding: 22px;
+    border: 1px solid #e5eee7;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(22, 101, 52, 0.06);
+}
+
+/* TOOLBAR FULLCALENDAR */
+.halaman-kalender .fc .fc-toolbar.fc-header-toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.halaman-kalender .fc .fc-toolbar-title {
+    color: #216b45;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+/* TOMBOL NAVIGASI KALENDER */
+.halaman-kalender .fc .fc-button-primary {
+    background: #198754;
+    border-color: #198754;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.halaman-kalender .fc .fc-button-primary:hover {
+    background: #146c43;
+    border-color: #146c43;
+}
+
+.halaman-kalender .fc .fc-button-primary:focus {
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.15);
+}
+
+.halaman-kalender .fc .fc-button-primary.fc-button-active {
+    background: #146c43;
+    border-color: #146c43;
+}
+
+/* HEADER HARI */
+.halaman-kalender .fc .fc-col-header-cell {
+    background: #e8f5ed;
+}
+
+.halaman-kalender .fc .fc-col-header-cell-cushion {
+    color: #216b45;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 10px 4px;
+}
+
+/* TANGGAL KALENDER */
+.halaman-kalender .fc .fc-daygrid-day-number {
+    color: #495057;
+    text-decoration: none;
+    padding: 8px;
+}
+
+.halaman-kalender .fc .fc-day-today {
+    background: #f0fdf4 !important;
+}
+
+/* EVENT KALENDER */
+.halaman-kalender .fc .fc-event {
+    border: none;
+    border-radius: 5px;
+    padding: 3px 5px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+/* POPUP PROPOSAL */
+.halaman-kalender .popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(20, 40, 28, 0.5);
+    backdrop-filter: blur(2px);
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+    padding: 15px;
+}
+
+.halaman-kalender .popup-content {
+    background: #fff;
+    padding: 25px;
+    border: 1px solid #e5eee7;
+    border-radius: 16px;
+    width: 430px;
+    max-width: 100%;
+    position: relative;
+    transform: scale(.85);
+    opacity: 0;
+    transition: .25s ease;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .2);
+}
+
+.halaman-kalender .popup-overlay.active .popup-content {
+    transform: scale(1);
+    opacity: 1;
+}
+
+.halaman-kalender .close-popup {
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    font-size: 25px;
+    cursor: pointer;
+    color: #64756a;
+}
+
+.halaman-kalender .close-popup:hover {
+    color: #dc3545;
+}
+
+/* ALERT */
+.halaman-kalender .alert {
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .halaman-kalender h3 {
+        font-size: 19px;
+    }
+
+    .halaman-kalender .card-custom {
+        padding: 16px;
+    }
+
+    .halaman-kalender .filter-box {
+        padding: 15px;
+    }
+
+    .halaman-kalender .filter-box > div {
+        width: 100% !important;
+        min-width: 100%;
+    }
+
+    .halaman-kalender #calendar {
+        padding: 12px;
+        overflow-x: auto;
+    }
+
+    .halaman-kalender .fc .fc-toolbar-title {
+        font-size: 17px;
+    }
+
+    .halaman-kalender .fc .fc-button {
+        font-size: 11px;
+        padding: 5px 7px;
+    }
+
+    .halaman-kalender .table-responsive .table thead th {
+        font-size: 12px;
+        padding: 11px 9px;
+    }
+
+    .halaman-kalender .table-responsive .table tbody td {
+        font-size: 12px;
+        padding: 11px 9px;
+    }
+}
+
 </style>
 @endpush
 

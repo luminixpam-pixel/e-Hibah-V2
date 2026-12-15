@@ -137,9 +137,410 @@
         border-radius: 6px;
         text-transform: none; /* ✅ dulu uppercase, sekarang normal */
     }
+
+/* =====================================
+   TEMA E-HIBAH - DAFTAR REVIEW SELESAI
+   ===================================== */
+
+/* Judul halaman */
+.page-title {
+    color: #176b3a !important;
+    font-weight: 800;
+}
+
+.page-subtitle {
+    color: #6b7280;
+    line-height: 1.6;
+}
+
+/* Card utama */
+.main-card {
+    border: 1px solid #e2eee5;
+    box-shadow: 0 8px 24px rgba(23, 107, 58, 0.07);
+}
+
+/* Search */
+.search-wrapper input {
+    border: 1px solid #d8e8dc;
+    border-radius: 10px;
+    transition: 0.2s ease;
+}
+
+.search-wrapper input:focus {
+    border-color: #26834b;
+    box-shadow: 0 0 0 3px rgba(38, 131, 75, 0.12) !important;
+}
+
+.search-wrapper i {
+    color: #26834b;
+}
+
+/* Tabel */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2eee5;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(23, 107, 58, 0.05);
+}
+
+.table-responsive .table {
+    min-width: 735px;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: #e8f5ec !important;
+    color: #176b3a !important;
+    font-weight: 700;
+    font-size: 12px;
+    border-bottom: 1px solid #d5e9da;
+    white-space: normal;
+    vertical-align: middle;
+}
+
+.table tbody td {
+    color: #374151;
+    border-bottom: 1px solid #edf3ee;
+    font-size: 13px;
+}
+
+.table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: #f2faf4;
+}
+
+/* Nama pengusul dan reviewer */
+.table tbody .text-primary {
+    color: #26834b !important;
+}
+
+.table tbody .text-dark {
+    color: #374151 !important;
+}
+
+/* Skor akhir */
+.skor-akhir {
+    color: #176b3a !important;
+    font-weight: 800;
+}
+
+.skor-label {
+    color: #84918a;
+}
+
+/* Badge status selesai */
+.badge-status-selesai {
+    background: #e5f5e9;
+    color: #176b3a;
+    border: 1px solid #c8e8d0;
+    border-radius: 20px;
+}
+
+/* Badge keputusan */
+.badge.bg-success {
+    background: #198754 !important;
+}
+
+.badge.bg-danger {
+    background: #dc3545 !important;
+}
+
+.badge.bg-secondary {
+    background: #6b7280 !important;
+}
+
+/* Select keputusan pendanaan */
+.keputusan-select,
+.select-pendanaan {
+    border: 1px solid #d5e5d9;
+    border-radius: 9px;
+    color: #374151;
+    transition: 0.2s ease;
+}
+
+.keputusan-select:focus,
+.select-pendanaan:focus {
+    border-color: #26834b;
+    box-shadow: 0 0 0 3px rgba(38, 131, 75, 0.12);
+}
+
+/* Tombol PDF dan Preview */
+.btn-pdf {
+    border: 1px solid #cce5d3;
+    color: #176b3a;
+    background: #f4fbf5;
+    border-radius: 8px;
+    transition: 0.2s ease;
+}
+
+.btn-pdf:hover {
+    background: #176b3a;
+    border-color: #176b3a;
+    color: white;
+    transform: translateY(-1px);
+}
+
+/* Tombol mulai putaran kedua */
+.btn-warning {
+    background: #e9a23b;
+    border-color: #e9a23b;
+    color: white;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.btn-warning:hover {
+    background: #d99025;
+    border-color: #d99025;
+    color: white;
+}
+
+/* Alert */
+.alert {
+    border-radius: 10px;
+}
+
+/* Scrollbar tabel */
+.table-responsive::-webkit-scrollbar {
+    height: 7px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #b8d9c1;
+    border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f7f2;
+}
+
+/* Tampilan HP */
+@media (max-width: 767.98px) {
+    .main-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .page-title {
+        font-size: 19px;
+    }
+
+    .page-subtitle {
+        font-size: 13px;
+    }
+
+    .search-wrapper {
+        float: none;
+        max-width: 100%;
+        margin-top: 12px;
+        margin-bottom: 12px;
+    }
+
+    .table-responsive .table {
+        min-width: 735px;
+    }
+}
+/* =====================================
+   TEMA E-HIBAH - REVIEW SELESAI
+   ===================================== */
+
+.halaman-review-selesai .main-card {
+    background: #ffffff !important;
+    border: 1px solid #dcebe1 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Judul halaman */
+.halaman-review-selesai .page-title {
+    color: #216b45 !important;
+    font-weight: 800;
+}
+
+.halaman-review-selesai .page-subtitle {
+    color: #6b7280 !important;
+    line-height: 1.6;
+}
+
+/* Pencarian */
+.halaman-review-selesai .search-wrapper input {
+    background: #ffffff !important;
+    border: 1px solid #d5e5d9 !important;
+    border-radius: 10px !important;
+}
+
+.halaman-review-selesai .search-wrapper input:focus {
+    border-color: #198754 !important;
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12) !important;
+}
+
+.halaman-review-selesai .search-wrapper i {
+    color: #198754 !important;
+}
+
+/* Pembungkus tabel */
+.halaman-review-selesai .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #dcebe1 !important;
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Tabel */
+.halaman-review-selesai .table-responsive .table {
+    width: 100%;
+    min-width: 735px;
+    margin-bottom: 0;
+    background: #ffffff !important;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* Header hijau pastel */
+.halaman-review-selesai .table thead th {
+    background: #e8f5ed !important;
+    background-color: #e8f5ed !important;
+    color: #216b45 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-align: center;
+    vertical-align: middle;
+    padding: 13px 12px !important;
+    border: none !important;
+    border-right: 1px solid #d9e9df !important;
+    border-bottom: 1px solid #d9e9df !important;
+}
+
+/* Isi tabel putih bersih */
+.halaman-review-selesai .table tbody td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #495057 !important;
+    font-size: 13px;
+    padding: 13px 12px !important;
+    vertical-align: middle;
+    border: none !important;
+    border-right: 1px solid #edf1ee !important;
+    border-bottom: 1px solid #edf1ee !important;
+}
+
+/* Hilangkan warna abu-abu selang-seling */
+.halaman-review-selesai .table tbody tr:nth-of-type(odd) td,
+.halaman-review-selesai .table tbody tr:nth-of-type(even) td {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+/* Hover lembut */
+.halaman-review-selesai .table tbody tr:hover td {
+    background: #f5fbf7 !important;
+    background-color: #f5fbf7 !important;
+}
+
+/* Garis tabel */
+.halaman-review-selesai .table thead th:last-child,
+.halaman-review-selesai .table tbody td:last-child {
+    border-right: none !important;
+}
+
+.halaman-review-selesai .table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Nama pengusul dan reviewer */
+.halaman-review-selesai .table tbody .text-primary {
+    color: #198754 !important;
+}
+
+/* Skor akhir */
+.halaman-review-selesai .skor-akhir {
+    color: #198754 !important;
+    font-weight: 800;
+}
+
+/* Badge selesai */
+.halaman-review-selesai .badge-status-selesai {
+    background: #e5f6e9 !important;
+    color: #16723b !important;
+    border: 1px solid #cce8d4 !important;
+    border-radius: 20px;
+}
+
+/* Tombol PDF dan Preview */
+.halaman-review-selesai .btn-pdf {
+    background: #f4fbf5 !important;
+    color: #216b45 !important;
+    border: 1px solid #cce5d3 !important;
+    border-radius: 8px;
+}
+
+.halaman-review-selesai .btn-pdf:hover {
+    background: #198754 !important;
+    color: #ffffff !important;
+    border-color: #198754 !important;
+}
+
+/* Select keputusan */
+.halaman-review-selesai .keputusan-select {
+    background-color: #ffffff !important;
+    border: 1px solid #d5e5d9 !important;
+    border-radius: 9px;
+}
+
+.halaman-review-selesai .keputusan-select:focus {
+    border-color: #198754 !important;
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12) !important;
+}
+
+/* Tombol putaran kedua */
+.halaman-review-selesai .btn-warning {
+    background: #e9a23b !important;
+    border-color: #e9a23b !important;
+    color: #ffffff !important;
+    border-radius: 8px;
+}
+
+/* Alert */
+.halaman-review-selesai .alert {
+    border-radius: 10px;
+}
+
+/* Tampilan HP */
+@media (max-width: 767.98px) {
+    .halaman-review-selesai .main-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .halaman-review-selesai .page-title {
+        font-size: 19px;
+    }
+
+    .halaman-review-selesai .page-subtitle {
+        font-size: 13px;
+    }
+
+    .halaman-review-selesai .table thead th {
+        font-size: 11px !important;
+        padding: 10px 8px !important;
+    }
+
+    .halaman-review-selesai .table tbody td {
+        font-size: 11px !important;
+        padding: 10px 8px !important;
+    }
+}
+
 </style>
 
-<div class="container pb-5">
+<div class="container pb-5 halaman-review-selesai">
     <div class="main-card">
         {{-- B6: pesan hasil keputusan harus terlihat menetap di halaman ini.
              Sebelumnya satu-satunya umpan balik adalah toast JS di layout
