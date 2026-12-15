@@ -2823,9 +2823,17 @@ class ProposalController extends Controller
             $query->whereIn('status', ['Dikirim', 'Perlu Direview', 'Lolos Verifikasi Fakultas', 'Sedang Direview', 'Hasil Revisi']);
         } elseif ($user->role === 'reviewer') {
             // Reviewer HANYA melihat proposal yang ditugaskan kepadanya
+            // DAN belum ia nilai pada putaran berjalan (16 Des 2026):
+            // halaman ini adalah antrean "menunggu penilaian saya",
+            // jadi yang sudah dinilai tidak tampil lagi di sini
+            // (tetap terlihat di Sedang Direview / Daftar Review).
             $query->where('status', 'Sedang Direview')
                 ->whereHas('reviewers', function ($q) use ($user) {
                     $q->where('reviewer_id', $user->id);
+                })
+                ->whereDoesntHave('reviews', function ($q) use ($user) {
+                    $q->where('reviewer_id', $user->id)
+                        ->whereColumn('reviews.putaran', 'proposals.putaran_review');
                 });
         } else {
             abort(403, 'Halaman ini hanya untuk staf LPPM dan reviewer yang ditugaskan.');
