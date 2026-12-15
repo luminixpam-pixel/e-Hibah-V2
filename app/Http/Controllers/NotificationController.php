@@ -7,6 +7,7 @@ use App\Helpers\PesanValidasi;
 use App\Models\MonevFinding;
 use App\Models\Notification;
 use App\Models\Proposal;
+use App\Models\Review;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -157,6 +158,41 @@ class NotificationController extends Controller
             })
             ->get();
 
+        // Perbaikan 15 Des 2026 (laporan notifikasi tiba-tiba
+        // muncul): generator ini berjalan setiap polling lonceng
+        // (30 detik), jadi proposal yang SUDAH dinilai reviewer
+        // ini pada putaran berjalan tidak boleh dibuatkan lagi
+        // notifikasi tugas/tenggat — status proposal bisa tetap
+        // "Sedang Direview" selagi menunggu reviewer lain,
+        // sehingga tanpa saringan ini notifikasi hantu muncul
+        // berulang padahal tidak ada aktivitas baru.
+        $sudahDinilai = Review::where('reviewer_id', $reviewerId)
+            ->whereIn('proposal_id', $proposals->pluck('id'))
+            ->get(['proposal_id', 'putaran'])
+            ->groupBy('proposal_id');
+
+        $proposals = $proposals->reject(function ($proposal) use ($sudahDinilai) {
+            return $sudahDinilai->get($proposal->id, collect())
+                ->contains(fn ($review) => (int) $review->putaran === (int) $proposal->putaran_review);
+        })->values();
+
+        // Bersihkan notifikasi tugas/tenggat basi: proposal yang
+        // sudah tidak aktif untuk reviewer ini (sudah dinilai,
+        // status berubah, tenggat lewat/dihapus) tidak lagi
+        // menyisakan notifikasi belum-dibaca yang menggantung.
+        $proposalAktifIds = $proposals
+            ->filter(fn ($proposal) => Carbon::parse($proposal->review_deadline, $tz)->gte($now))
+            ->pluck('id');
+
+        Notification::where('user_id', $reviewerId)
+            ->whereNotNull('proposal_id')
+            ->whereNotIn('proposal_id', $proposalAktifIds)
+            ->where(function ($q) {
+                $q->where(fn ($sub) => $sub->where('type', 'info')->where('title', 'Tugas Review Proposal'))
+                    ->orWhere(fn ($sub) => $sub->where('type', 'warning')->where('title', 'like', 'Tenggat review%'));
+            })
+            ->delete();
+
         foreach ($proposals as $proposal) {
             if (! $proposal->review_deadline) {
                 continue;
@@ -285,13 +321,25 @@ class NotificationController extends Controller
 
             if ($existingWarning) {
                 if ($existingWarning->title !== $warnTitle || $existingWarning->message !== $warnMessage) {
+                    // Badge hanya dimunculkan lagi bila LEVEL
+                    // peringatan naik (H-3 -> H-2 -> H-1 -> jam).
+                    // Sebelumnya setiap perubahan judul — termasuk
+                    // angka jam yang berubah tiap jam — memaksa
+                    // is_read=false, sehingga notifikasi yang sudah
+                    // dibaca tiba-tiba muncul lagi tiap jam tanpa
+                    // aktivitas apa pun (laporan 15 Des 2026).
+                    $levelBaru = $secondsLeft < 86400 ? 'jam' : 'hari-'.$daysLeft;
+                    $levelLama = str_contains($existingWarning->title, 'jam lagi')
+                        ? 'jam'
+                        : (preg_match('/Tenggat review (\d+) hari lagi/', $existingWarning->title, $m)
+                            ? 'hari-'.$m[1]
+                            : null);
+
                     $existingWarning->update([
                         'title' => $warnTitle,
                         'message' => $warnMessage,
                         'type' => 'warning',
-                        // ✅ jangan ubah jadi read; kalau user belum baca, tetep unread
-                        // tapi kalau notifnya memang warning dan berubah hari->jam, biar muncul badge lagi:
-                        'is_read' => false,
+                        'is_read' => $levelLama === $levelBaru ? $existingWarning->is_read : false,
                     ]);
                 }
             } else {
