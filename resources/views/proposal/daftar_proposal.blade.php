@@ -486,13 +486,19 @@
             'proses' => 'Dikirim & Proses',
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
+            'semua' => 'Semua Kelompok',
         ];
     @endphp
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <h5 class="fw-bold mb-0" style="color: #216b45;">
             {{ $labelKelompok[$kelompokAktif] }}
-            <span class="badge bg-success ms-1">{{ $jumlahKelompok[$kelompokAktif] ?? 0 }}</span>
+            <span class="badge bg-success ms-1">{{ $kelompokAktif === 'semua' ? $proposals->count() : ($jumlahKelompok[$kelompokAktif] ?? 0) }}</span>
+            @if (!empty($tampilPerKelompok))
+                <span class="d-block small text-muted fw-normal mt-1">
+                    Draft {{ $jumlahKelompok['draft'] }} · Dikirim &amp; Proses {{ $jumlahKelompok['proses'] }} · Disetujui {{ $jumlahKelompok['disetujui'] }} · Ditolak {{ $jumlahKelompok['ditolak'] }}
+                </span>
+            @endif
         </h5>
         <div class="input-group shadow-sm" style="max-width: 350px;">
             <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
@@ -505,6 +511,10 @@
         const kata = this.value.toLowerCase();
         document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
             row.style.display = row.textContent.toLowerCase().includes(kata) ? '' : 'none';
+        });
+        document.querySelectorAll('tr.kepala-kelompok').forEach(function (kepala) {
+            var ada = document.querySelectorAll('tr.baris-proposal[data-status="' + kepala.getAttribute('data-status') + '"]:not([style*="none"])').length;
+            kepala.style.display = ada ? '' : 'none';
         });
     });
     </script>
@@ -523,8 +533,21 @@
                 </tr>
             </thead>
             <tbody>
+                @php $statusSebelumnya = null; @endphp
                 @forelse ($proposals as $index => $proposal)
-                    <tr class="baris-proposal">
+                    @if (!empty($tampilPerKelompok) && $proposal->status !== $statusSebelumnya)
+                        @php
+                            $statusSebelumnya = $proposal->status;
+                            $jumlahStatusIni = $proposals->where('status', $proposal->status)->count();
+                        @endphp
+                        <tr class="kepala-kelompok" data-status="{{ $proposal->status }}">
+                            <td colspan="6" style="background:#e7f5ec;color:#216b45;font-weight:700;">
+                                {{ strtoupper($proposal->status) }}
+                                <span class="badge bg-success ms-1">{{ $jumlahStatusIni }}</span>
+                            </td>
+                        </tr>
+                    @endif
+                    <tr class="baris-proposal" data-status="{{ $proposal->status }}">
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="text-center text-nowrap">
                             @if ($proposal->no_pengajuan)

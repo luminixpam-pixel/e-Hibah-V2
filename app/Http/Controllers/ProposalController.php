@@ -1307,14 +1307,25 @@ class ProposalController extends Controller
                 ->first(fn ($kelompok) => $jumlahKelompok[$kelompok] > 0) ?: 'draft';
         }
 
-        $proposals = $semuaProposal
-            ->filter(fn ($proposal) => ($kelompokDariStatus[$proposal->status] ?? 'proses') === $kelompokAktif)
-            ->values();
+        // Staf tanpa pilihan kelompok: tampilkan semua kelompok
+        // dalam satu halaman, terpisah per status (16 Des 2026).
+        $tampilPerKelompok = in_array($role, self::ROLE_STAF_MONITORING, true)
+            && ! array_key_exists($request->query('kelompok'), $jumlahKelompok);
+        if ($tampilPerKelompok) {
+            $kelompokAktif = 'semua';
+        }
+
+        $proposals = $tampilPerKelompok
+            ? $semuaProposal
+            : $semuaProposal
+                ->filter(fn ($proposal) => ($kelompokDariStatus[$proposal->status] ?? 'proses') === $kelompokAktif)
+                ->values();
 
         // Pastikan semua variabel dipanggil dengan benar di compact()
         return view('proposal.daftar_proposal', compact(
             'proposals',
             'kelompokAktif',
+            'tampilPerKelompok',
             'jumlahKelompok',
             'tahun',
             'role',
