@@ -205,8 +205,18 @@ class RoleDashboardController extends Controller
             // 'Menunggu Keputusan' (sudah diranking, menunggu
             // Yayasan) — hitung keduanya supaya angka kartu sama
             // dengan isi halaman tujuannya.
-            'reviewSelesai' => Proposal::whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])->count(),
-            'disetujui' => Proposal::where('status_pendanaan', 'Disetujui')->count(),
+            // Samakan persis dengan isi halaman tujuannya
+            // (ProposalController::reviewSelesai, 16 Des 2026):
+            // halaman itu juga memuat proposal yang sudah
+            // diputuskan pendanaannya, jadi kartu menghitung
+            // kelompok yang sama agar angkanya tidak berbeda.
+            'reviewSelesai' => Proposal::where(function ($q) {
+                $q->whereIn('status', ['Review Selesai', 'Menunggu Keputusan'])
+                    ->orWhereIn('status_pendanaan', ['Disetujui', 'Ditolak', 'Direvisi']);
+            })->count(),
+            // Halaman Proposal Disetujui memfilter status alur,
+            // jadi kartu menghitung kolom yang sama.
+            'disetujui' => Proposal::where('status', 'Disetujui')->count(),
         ];
 
         $siapPlotting = Proposal::where('status', 'Lolos Verifikasi Fakultas')
