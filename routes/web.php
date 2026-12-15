@@ -247,7 +247,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     Route::get('/dokumen-resmi/{id}/preview', [DokumenResmiController::class, 'preview'])->name('dokumen-resmi.preview');
 
     // Dokumentasi teknis (Fase 6, story 30)
-    Route::view('/dokumentasi', 'dokumentasi')->name('dokumentasi');
+    Route::view('/dokumentasi', 'dokumentasi')->middleware('role:admin')->name('dokumentasi');
 
     // Pelaporan error — form untuk semua user login (Fase 6, story 30)
     Route::get('/laporan-error/buat', [ErrorReportController::class, 'create'])->name('error-report.create');

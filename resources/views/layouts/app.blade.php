@@ -2081,9 +2081,13 @@ body.sidebar-collapsed .sidebar-toggle {
                      Keuangan, Luaran & Dampak, Analitik Institusi)
                      dihapus 3 Des 2026: placeholder mati (span tanpa
                      route) dan tidak ada di user story mana pun. --}}
+                {{-- Dokumentasi teknis hanya untuk admin (16 Des 2026):
+                     isinya panduan teknis sistem, bukan untuk pengusul. --}}
+                @if(Auth::user()->role === 'admin')
                 <a href="{{ route('dokumentasi') }}">
                     <i class="bi bi-book"></i> Dokumentasi Teknis
                 </a>
+                @endif
                 <a href="{{ route('error-report.create') }}">
                     <i class="bi bi-bug"></i> Laporkan Error
                 </a>
