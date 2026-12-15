@@ -41,7 +41,7 @@
         </div>
 
         <div class="col-md-3">
-            <a href="{{ route('proposal.index') }}" class="pengaju-stat-card stat-draft">
+            <a href="{{ route('proposal.index', ['kelompok' => 'draft']) }}" class="pengaju-stat-card stat-draft">
                 <div class="stat-icon">
                     <i class="bi bi-pencil-square"></i>
                 </div>
@@ -54,7 +54,7 @@
         </div>
 
         <div class="col-md-3">
-            <a href="{{ route('proposal.index') }}" class="pengaju-stat-card stat-sent">
+            <a href="{{ route('proposal.index', ['kelompok' => 'proses']) }}" class="pengaju-stat-card stat-sent">
                 <div class="stat-icon">
                     <i class="bi bi-send"></i>
                 </div>
@@ -67,7 +67,7 @@
         </div>
 
         <div class="col-md-3">
-            <a href="{{ route('proposal.index') }}" class="pengaju-stat-card stat-result">
+            <a href="{{ route('proposal.index', ['kelompok' => 'disetujui']) }}" class="pengaju-stat-card stat-result">
                 <div class="stat-icon">
                     <i class="bi bi-check-circle"></i>
                 </div>
