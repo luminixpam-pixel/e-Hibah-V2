@@ -405,6 +405,12 @@
     margin-bottom: 0;
 }
 
+/* Teks kartu diberi ruang kanan agar tidak menempel panah
+   pojok kanan atas (16 Des 2026). */
+.quick-menu-card {
+    padding-right: 42px;
+}
+
 .quick-arrow {
     position: absolute;
     right: 15px;
