@@ -55,7 +55,6 @@
 
                      {{-- Input Hidden yang sangat penting agar validasi tidak gagal --}}
                     <input type="hidden" name="fakultas_prodi" value="{{ $proposal->fakultas_prodi }}">
-                    <input type="hidden" name="nama_ketua" value="{{ $proposal->nama_ketua }}">
 
                         <div class="row g-4">
                             {{-- NAMA KETUA --}}
@@ -69,9 +68,9 @@
                                          menampilkan nama admin (dan update() ikut
                                          menyimpannya sebagai nama ketua). --}}
                                     <input type="text" name="nama_ketua" class="form-control border-0 bg-light"
-                                           value="{{ $proposal->nama_ketua }}" readonly style="border-radius: 0 10px 10px 0;">
+                                           value="{{ old('nama_ketua', $proposal->nama_ketua) }}" required style="border-radius: 0 10px 10px 0;">
                                 </div>
-                                <small class="text-muted ms-1">Otomatis sesuai pemilik proposal</small>
+                                <small class="text-muted ms-1">Nama lengkap ketua pengusul, dapat diubah</small>
                             </div>
 
                             {{-- BIAYA (total RAB — dihitung otomatis dari rincian di bawah) --}}

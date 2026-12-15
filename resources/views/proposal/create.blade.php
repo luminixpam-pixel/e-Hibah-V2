@@ -142,14 +142,14 @@
                             name="nama_ketua"
                             id="nama_ketua"
                             class="proposal-input"
-                            value="{{ old('nama_ketua', auth()->user()->name ?? '') }}"
-                            placeholder="Nama ketua pengusul"
-                            readonly
+                            value="{{ old('nama_ketua', '') }}"
+                            placeholder="Tulis nama lengkap ketua pengusul"
+                            required
                         >
                     </div>
 
                     <small>
-                        Diisi otomatis dari akun Anda — server selalu memakai nama akun login.
+                        Tulis nama lengkap ketua pengusul sesuai dokumen resmi.
                     </small>
                 </div>
 

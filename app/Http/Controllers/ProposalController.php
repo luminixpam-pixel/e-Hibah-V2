@@ -1558,11 +1558,11 @@ class ProposalController extends Controller
 
                 $proposal = Proposal::create(array_merge([
                     'judul' => $request->judul,
-                    // E1 (Batch 1, revisi pasca-demo LPPM 7 Des 2026):
-                    // nama ketua SELALU dari akun login — nilai
-                    // `nama_ketua` yang dikirim form diabaikan, supaya
-                    // ketua tidak bisa diisi nama orang lain.
-                    'nama_ketua' => $user->name,
+                    // Nama ketua diisi sendiri di form (16 Des 2026,
+                    // menggantikan aturan E1 nama dari akun login —
+                    // nama akun sering berupa username). Kosong
+                    // jatuh ke nama akun sebagai cadangan.
+                    'nama_ketua' => trim((string) $request->input('nama_ketua')) ?: $user->name,
                     'target_luaran' => $request->target_luaran,
                     'fakultas_prodi' => $request->fakultas_prodi,
                     'file_path' => $filePath,
@@ -1958,12 +1958,9 @@ class ProposalController extends Controller
 
             $data = array_merge([
                 'judul' => $request->judul,
-                // Batch 1b: nama ketua selalu nama PEMILIK proposal
-                // ($proposal->user) — nilai kiriman form diabaikan,
-                // termasuk bila admin mengedit proposal orang lain
-                // (field readonly di form edit menampilkan nama akun
-                // login; tanpa ini nama ketua tertimpa nama admin).
-                'nama_ketua' => $proposal->user->name ?? $proposal->nama_ketua,
+                // Nama ketua dari form edit (16 Des 2026); kosong
+                // mempertahankan nama ketua yang tersimpan.
+                'nama_ketua' => trim((string) $request->input('nama_ketua')) ?: $proposal->nama_ketua,
                 'target_luaran' => $request->target_luaran,
                 'fakultas_prodi' => $request->fakultas_prodi,
                 'anggota' => array_column($anggotaResolved, 'nama'),
