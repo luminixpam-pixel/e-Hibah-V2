@@ -1295,7 +1295,16 @@ class ProposalController extends Controller
         // pilihan dan tidak ada tombol kelompok lain di halaman.
         $kelompokAktif = $request->query('kelompok');
         if (! array_key_exists($kelompokAktif, $jumlahKelompok)) {
-            $kelompokAktif = collect($jumlahKelompok)->search(fn ($jumlah) => $jumlah > 0) ?: 'draft';
+            // Staf (LPPM/admin/dekan/kepala LPPM) membuka daftar
+            // untuk memantau proposal yang sudah masuk, jadi
+            // kelompok awalnya Dikirim & Proses — bukan Draft
+            // milik pengusul (16 Des 2026). Pengaju/reviewer
+            // tetap mulai dari kelompok pertama yang ada isinya.
+            $urutanAwal = in_array($role, self::ROLE_STAF_MONITORING, true)
+                ? ['proses', 'disetujui', 'ditolak', 'draft']
+                : ['draft', 'proses', 'disetujui', 'ditolak'];
+            $kelompokAktif = collect($urutanAwal)
+                ->first(fn ($kelompok) => $jumlahKelompok[$kelompok] > 0) ?: 'draft';
         }
 
         $proposals = $semuaProposal
