@@ -229,9 +229,21 @@ class TemplateController extends Controller
 
         $ekstensi = strtolower(pathinfo($template->file_path, PATHINFO_EXTENSION));
 
-        // DOCX dirender jadi HTML sederhana (16 Des 2026) supaya
-        // isi template bisa dibaca di modal tanpa mengunduh dulu.
+        // DOCX ditampilkan sebagai dokumen asli (16 Des 2026):
+        // dikonversi ke PDF lalu inline; cadangan teks HTML bila
+        // LibreOffice tidak terpasang di server.
         if ($ekstensi === 'docx') {
+            $pdfAsli = \App\Support\DocxPdfPreview::pdfPath(
+                Storage::disk('public')->path($template->file_path)
+            );
+            if ($pdfAsli !== null) {
+                return response()->file($pdfAsli, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="'
+                        .str_replace(['"', "\r", "\n"], '', $template->nama_template).'.pdf"',
+                ]);
+            }
+
             $isiHtml = \App\Support\DocxPreview::keHtml(
                 Storage::disk('public')->path($template->file_path)
             );

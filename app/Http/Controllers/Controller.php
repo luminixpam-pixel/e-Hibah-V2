@@ -55,9 +55,20 @@ class Controller extends BaseController
             };
         }
 
-        // DOCX dirender jadi HTML sederhana (16 Des 2026) supaya
-        // isinya bisa dibaca di modal pratinjau tanpa mengunduh.
+        // DOCX ditampilkan sebagai dokumen asli (16 Des 2026):
+        // dikonversi ke PDF lalu inline; bila LibreOffice tidak
+        // ada di server, cadangan pratinjau teks HTML sederhana.
         if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'docx') {
+            $pdfAsli = \App\Support\DocxPdfPreview::pdfPath(Storage::disk('public')->path($path));
+            if ($pdfAsli !== null) {
+                $safeName = str_replace(['"', "\r", "\n"], '', $displayName);
+
+                return response()->file($pdfAsli, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="'.$safeName.'.pdf"',
+                ]);
+            }
+
             $isiHtml = \App\Support\DocxPreview::keHtml(Storage::disk('public')->path($path));
             if ($isiHtml !== null) {
                 return response()
