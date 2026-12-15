@@ -147,6 +147,14 @@ class ProposalController extends Controller
         $user = auth()->user();
 
         if (in_array($user->role, self::ROLE_STAF_MONITORING, true)) {
+            // Dekan hanya fakultasnya sendiri, sama seperti
+            // dashboard dan Daftar Proposal-nya (16 Des 2026):
+            // tanpa batas ini halaman Disetujui menampilkan semua
+            // fakultas padahal kartu dashboard menghitung 8.
+            if ($user->role === 'dekan' && $user->fakultas_id) {
+                return $query->where('fakultas_prodi', $user->fakultas_id);
+            }
+
             return $query;
         }
 
