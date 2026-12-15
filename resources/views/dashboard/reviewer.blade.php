@@ -61,7 +61,7 @@
         </div>
 
         <div class="col-md-4">
-            <a href="{{ route('dashboard.reviewer') }}" class="review-stat-card stat-completed">
+            <a href="{{ route('monitoring.reviewSelesai') }}" class="review-stat-card stat-completed">
                 <div class="stat-icon">
                     <i class="bi bi-check-circle"></i>
                 </div>

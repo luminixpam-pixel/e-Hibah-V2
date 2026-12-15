@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Akun tes 1 per role (admin, pengaju, reviewer, verifikator, lppm, dekan, kepala_lppm)
+        // Akun tes 1 per role (admin, pengaju, reviewer, lppm, dekan, kepala_lppm)
         $this->call(AkunRoleSeeder::class);
 
         // Skema hibah (plafon resmi LPPM 27 Nov 2026; kuota masih 0

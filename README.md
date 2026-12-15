@@ -68,7 +68,7 @@ Contoh lengkap ada di `.env.example`. **Jangan pernah commit file `.env` ke repo
 
 > **LDAP tidak wajib untuk mencoba fitur.** LDAP hanya dipakai untuk login dosen asli lewat akun kampus YARSI. Akun tes di bawah login dengan username + password biasa tanpa LDAP, jadi bagian LDAP boleh dibiarkan apa adanya.
 
-## Akun Tes (10 Akun untuk 7 Role)
+## Akun Tes (9 Akun untuk 6 Role)
 
 Akun dummy untuk mencoba login tiap role. Dibuat oleh `AkunRoleSeeder` (jalan otomatis lewat `php artisan db:seed`). Role Reviewer punya 3 akun dan role Pimpinan Fakultas punya 2 akun (Fakultas dan Sekolah Pascasarjana), supaya alur review bisa dicoba dengan 2 reviewer yang berbeda.
 
@@ -79,7 +79,6 @@ Akun dummy untuk mencoba login tiap role. Dibuat oleh `AkunRoleSeeder` (jalan ot
 | Reviewer | `reviewer` | `password123` |
 | Reviewer | `reviewer2` | `password123` |
 | Reviewer | `reviewer3` | `password123` |
-| Verifikator Administrasi | `verifikator` | `password123` |
 | Pengelola LPPM | `lppm` | `password123` |
 | Pimpinan Fakultas (Dekan) | `dekan` | `password123` |
 | Pimpinan Fakultas (Dekan) — Sekolah Pascasarjana | `dekan_pascasarjana` | `password123` |
@@ -151,5 +150,5 @@ php artisan test               # jalankan test
 
 - File `.env` tidak boleh di-commit. Database SQLite (`e_hibah`, `laravel`) dan file sensitif lain tidak boleh masuk repo.
 - Repo masih aktif dikembangkan — setelah `git pull`, jalankan `php artisan migrate` (migrasi baru) dan `php artisan view:clear` (view hasil compile yang basi pernah membuat dropdown keputusan pendanaan tidak muncul).
-- Role pengguna disimpan di kolom `users.role`. Daftar role: `admin`, `pengaju`, `reviewer`, `verifikator`, `lppm`, `dekan`, `kepala_lppm`.
+- Role pengguna disimpan di kolom `users.role`. Daftar role: `admin`, `pengaju`, `reviewer`, `lppm`, `dekan`, `kepala_lppm`.
 - Setiap dosen maksimal terlibat dalam 3 proposal (sebagai ketua atau anggota).
