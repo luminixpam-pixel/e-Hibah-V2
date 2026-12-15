@@ -1698,6 +1698,8 @@ body.sidebar-collapsed .sidebar-toggle {
         'monitoring.proposalDitolak',
         'monitoring.proposalDirevisi',
         'monitoring.hasilRevisi',
+        'monitoring.kalender',
+        'monitoring.kalender.jadwal',
     ]);
 
     $isReviewerMenuActive = ($routeName === 'admin.reviewer.index');
@@ -1788,9 +1790,10 @@ body.sidebar-collapsed .sidebar-toggle {
                     <i class="bi bi-megaphone"></i> Kelola Pengumuman
                 </a>
                 @endif
-                <a href="{{ route('monitoring.kalender') }}">
-                    <i class="bi bi-calendar3"></i> Kalender Hibah
-                </a>
+                {{-- Kalender Hibah DIHAPUS dari grup Informasi
+                     (15 Des 2026): tautan yang sama sudah ada di
+                     grup Monitoring sebagai Jadwal & Kalender,
+                     jadi menunya dobel. --}}
             </div>
         </div>
 
