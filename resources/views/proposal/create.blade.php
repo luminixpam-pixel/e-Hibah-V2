@@ -513,19 +513,33 @@
                     @endphp
                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
                         <div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>
-                        @foreach ($batasRabAwal['aturan'] as $aturan)
-                            @php
-                                $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
-                                if (isset($aturan['subBatas'])) {
-                                    $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
-                                }
-                            @endphp
-                            <div class="rab-kelompok-baris">
-                                <span class="rab-kelompok-nama">{{ $aturan['label'] }} <span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></span>
-                                <span class="rab-kelompok-isi">{{ implode(', ', $aturan['komponen']) }}</span>
-                            </div>
-                        @endforeach
-                        <div class="small text-muted mt-1">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-1 rab-kelompok-tabel">
+                                <thead>
+                                    <tr>
+                                        <th>Kelompok Biaya</th>
+                                        <th>Batas</th>
+                                        <th>Komponen</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($batasRabAwal['aturan'] as $aturan)
+                                        @php
+                                            $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
+                                            if (isset($aturan['subBatas'])) {
+                                                $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
+                                            }
+                                        @endphp
+                                        <tr>
+                                            <td class="fw-semibold">{{ $aturan['label'] }}</td>
+                                            <td><span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></td>
+                                            <td class="text-muted">{{ implode(', ', $aturan['komponen']) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                     </div>
 
                     <div id="rab-wrap">
@@ -1066,17 +1080,21 @@ function renderDaftarKomponenRab(info) {
     if (!wadah || !info || !info.batas) {
         return;
     }
-    var html = '<div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>';
+    var html = '<div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>'
+        + '<div class="table-responsive"><table class="table table-sm align-middle mb-1 rab-kelompok-tabel">'
+        + '<thead><tr><th>Kelompok Biaya</th><th>Batas</th><th>Komponen</th></tr></thead><tbody>';
     info.batas.aturan.forEach(function (aturan) {
         var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
-        // Sub-batas (T4b): tampilkan juga di daftar JS supaya konsisten
-        // dengan daftar server dan peringatan live.
         if (aturan.subBatas) {
             batas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
         }
-        html += '<div class="rab-kelompok-baris"><span class="rab-kelompok-nama">' + escapeHtml(aturan.label) + ' <span class="rab-kelompok-batas">' + batas + '</span></span><span class="rab-kelompok-isi">' + aturan.komponen.map(escapeHtml).join(', ') + '</span></div>';
+        html += '<tr><td class="fw-semibold">' + escapeHtml(aturan.label) + '</td>'
+            + '<td><span class="rab-kelompok-batas">' + batas + '</span></td>'
+            + '<td class="text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</td></tr>';
     });
-    html += '<div class="small text-muted mt-1">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya ' + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
+    html += '</tbody></table></div>'
+        + '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
+        + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
     wadah.innerHTML = html;
 }
 
@@ -2205,23 +2223,32 @@ updateRabButtons();
     color: #20563c;
 }
 
-.rab-kelompok-baris {
-    display: flex;
-    gap: 12px;
-    padding: 6px 0;
-    border-bottom: 1px dashed #e2ece4;
+.rab-kelompok-tabel {
     font-size: 13px;
+    --bs-table-bg: transparent;
 }
 
-.rab-kelompok-nama {
-    flex: 0 0 190px;
-    font-weight: 600;
-    color: #33523f;
+.rab-kelompok-tabel th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    color: #6c7a6e;
+    border-bottom: 2px solid #dce8df;
+    white-space: nowrap;
+}
+
+.rab-kelompok-tabel td {
+    border-bottom: 1px dashed #e2ece4;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.rab-kelompok-tabel tbody tr:last-child td {
+    border-bottom: none;
 }
 
 .rab-kelompok-batas {
     display: inline-block;
-    margin-left: 4px;
     padding: 1px 8px;
     background: #eef6f1;
     border: 1px solid #cfe3d6;
@@ -2230,20 +2257,6 @@ updateRabButtons();
     font-weight: 600;
     color: #216b45;
     white-space: nowrap;
-}
-
-.rab-kelompok-isi {
-    color: #6c7a6e;
-}
-
-@media (max-width: 640px) {
-    .rab-kelompok-baris {
-        flex-direction: column;
-        gap: 2px;
-    }
-    .rab-kelompok-nama {
-        flex: none;
-    }
 }
 
 .rab-duplikat {
