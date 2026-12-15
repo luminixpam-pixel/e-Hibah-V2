@@ -188,6 +188,67 @@
     color: #6b7280;
 }
 
+/* Grup per proposal: daftar ringkas, klik untuk membuka hasil */
+.review-group {
+    background: #fff;
+    border: 1px solid #e2eee5;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 5px 16px rgba(23, 107, 58, 0.06);
+    overflow: hidden;
+}
+
+.review-group-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    background: #fff;
+    border: none;
+    padding: 16px 20px;
+    cursor: pointer;
+}
+
+.review-group-header:hover {
+    background: #f4faf5;
+}
+
+.review-group-title {
+    color: #176b3a;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+}
+
+.review-group-meta {
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.review-group-chevron {
+    margin-left: auto;
+    color: #26834b;
+    font-size: 18px;
+    transition: transform .2s ease;
+    flex-shrink: 0;
+}
+
+.review-group-header[aria-expanded="true"] .review-group-chevron {
+    transform: rotate(180deg);
+}
+
+.review-group-body {
+    padding: 4px 20px 6px;
+    border-top: 1px solid #e8f1ea;
+    background: #fbfdfb;
+}
+
+.review-group-body .review-card {
+    box-shadow: none;
+}
+
 /* Tampilan HP */
 @media (max-width: 767.98px) {
     .review-page-title {
@@ -257,10 +318,55 @@
     @endif
 
 
-@foreach ($reviews as $r)
+@php
+    $tampilanWeb = !isset($is_pdf) || !$is_pdf;
+    // Web: hasil review dikelompokkan per proposal (klik judul
+    // proposal untuk membuka hasil penilaiannya). PDF tetap daftar
+    // datar seperti sebelumnya.
+    $grupPerProposal = $tampilanWeb ? $reviews->groupBy('proposal_id') : collect();
+    $reviewsTampil = $tampilanWeb ? $grupPerProposal->flatten(1) : $reviews;
+    $proposalSebelumnya = null;
+@endphp
+
+@foreach ($reviewsTampil as $r)
     @php
         $penilaian = $r->kriteriaPenilaian();
     @endphp
+
+    @if($tampilanWeb && $r->proposal_id !== $proposalSebelumnya)
+        @if($proposalSebelumnya !== null)
+                </div>
+            </div>
+        </div>
+        @endif
+        @php
+            $proposalSebelumnya = $r->proposal_id;
+            $grupReview = $grupPerProposal[$r->proposal_id];
+            $proposalGrup = $r->proposal;
+            $namaPengusulGrup = $proposalGrup->sembunyikanPengusulDari(auth()->user()) ? 'Pengusul' : $proposalGrup->nama_ketua;
+            $namaReviewerGrup = in_array(auth()->user()?->role, ['admin', 'lppm', 'kepala_lppm'], true)
+                ? $grupReview->map(fn ($item) => $item->reviewer->name ?? 'Reviewer')->implode(' ')
+                : 'Reviewer';
+        @endphp
+        <div class="review-group" data-search="{{ strtolower($proposalGrup->judul.' '.$namaPengusulGrup.' '.$namaReviewerGrup) }}">
+            <button type="button" class="review-group-header" data-bs-toggle="collapse"
+                    data-bs-target="#review-grup-{{ $r->proposal_id }}" aria-expanded="false"
+                    aria-controls="review-grup-{{ $r->proposal_id }}">
+                <span>
+                    <span class="review-group-title d-block">
+                        <i class="bi bi-file-earmark-text me-2"></i>{{ $proposalGrup->judul }}
+                    </span>
+                    <span class="review-group-meta d-block">
+                        Pengusul: {{ $namaPengusulGrup }}
+                        &middot; {{ $grupReview->count() }} hasil penilaian
+                        &middot; Rata-rata nilai akhir: {{ number_format($grupReview->avg('total_score') ?? 0, 1, ',', '.') }}
+                    </span>
+                </span>
+                <i class="bi bi-chevron-down review-group-chevron"></i>
+            </button>
+            <div class="collapse" id="review-grup-{{ $r->proposal_id }}">
+                <div class="review-group-body">
+    @endif
 
     {{-- KARTU HASIL REVIEW UNTUK TAMPILAN WEB --}}
     @if(!isset($is_pdf) || !$is_pdf)
@@ -414,6 +520,12 @@
 
 @endforeach
 
+@if($tampilanWeb && $proposalSebelumnya !== null)
+                </div>
+            </div>
+        </div>
+@endif
+
 </div>
 @endsection
 
@@ -427,14 +539,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
     searchInput.addEventListener('input', function () {
         const keyword = this.value.toLowerCase().trim();
-        const cards = document.querySelectorAll('.review-card');
+        const groups = document.querySelectorAll('.review-group');
         let visibleCount = 0;
 
-        cards.forEach(function (card) {
-            const content = card.innerText.toLowerCase();
-            const cocok = content.includes(keyword);
+        groups.forEach(function (group) {
+            const cocok = (group.dataset.search || '').includes(keyword);
 
-            card.style.display = cocok ? '' : 'none';
+            group.style.display = cocok ? '' : 'none';
+
+            // Saat mencari, grup yang cocok langsung dibuka supaya
+            // hasil penilaiannya terlihat tanpa klik tambahan.
+            const collapse = group.querySelector('.collapse');
+            const header = group.querySelector('.review-group-header');
+            if (collapse && header) {
+                const buka = keyword !== '' && cocok;
+                collapse.classList.toggle('show', buka);
+                header.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            }
 
             if (cocok) visibleCount++;
         });
