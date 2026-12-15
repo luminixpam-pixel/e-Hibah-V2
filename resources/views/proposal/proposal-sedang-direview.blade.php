@@ -64,6 +64,13 @@
                             $assignedIds
                         );
 
+                        // Sudah menilai putaran berjalan: tombol Beri
+                        // Review tidak boleh aktif lagi (16 Des 2026).
+                        $sudahMenilai = ($proposal->reviews ?? collect())
+                            ->where('putaran', $proposal->putaran_review)
+                            ->where('reviewer_id', $currentUserId)
+                            ->isNotEmpty();
+
                         // Perhitungan progress review
                         $totalReviewer = $reviewers->count();
 
@@ -142,7 +149,15 @@
 
                             @if(auth()->user()->role === 'reviewer')
 
-                                @if($isAssignedReviewer)
+                                @if($isAssignedReviewer && $sudahMenilai)
+
+                                    <button type="button" class="btn btn-outline-success btn-sm w-100" disabled>
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        Selesai
+                                    </button>
+                                    <div class="text-muted small mt-1">Menunggu reviewer lain</div>
+
+                                @elseif($isAssignedReviewer)
 
                                     <a
                                         href="{{ route('reviewer.isi-review', $proposal->id) }}"
