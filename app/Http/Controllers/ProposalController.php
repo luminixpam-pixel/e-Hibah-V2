@@ -1285,20 +1285,19 @@ class ProposalController extends Controller
             $jumlahKelompok[$kelompokDariStatus[$p->status] ?? 'proses']++;
         }
 
-        // Tanpa pilihan kelompok, halaman menampilkan kartu
-        // pilihan kelompok saja; tabel hanya muncul setelah satu
-        // kelompok diklik, dan di halaman kelompok itu tombol
-        // kelompok lain disembunyikan (sisakan tombol kembali).
+        // Langsung masuk halaman proposal sesuai kelompok
+        // (16 Des 2026): menu sidebar per kelompok membuka
+        // kelompoknya masing-masing; tanpa pilihan dibuka
+        // kelompok pertama yang ada isinya. Tidak ada kartu
+        // pilihan dan tidak ada tombol kelompok lain di halaman.
         $kelompokAktif = $request->query('kelompok');
         if (! array_key_exists($kelompokAktif, $jumlahKelompok)) {
-            $kelompokAktif = null;
+            $kelompokAktif = collect($jumlahKelompok)->search(fn ($jumlah) => $jumlah > 0) ?: 'draft';
         }
 
-        $proposals = $kelompokAktif === null
-            ? collect()
-            : $semuaProposal
-                ->filter(fn ($proposal) => ($kelompokDariStatus[$proposal->status] ?? 'proses') === $kelompokAktif)
-                ->values();
+        $proposals = $semuaProposal
+            ->filter(fn ($proposal) => ($kelompokDariStatus[$proposal->status] ?? 'proses') === $kelompokAktif)
+            ->values();
 
         // Pastikan semua variabel dipanggil dengan benar di compact()
         return view('proposal.daftar_proposal', compact(

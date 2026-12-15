@@ -1811,8 +1811,19 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('proposal.create') }}">
                     <i class="bi bi-plus-circle"></i> Ajukan Proposal
                 </a>
-                <a href="{{ route('proposal.index') }}">
-                    <i class="bi bi-folder2-open"></i> Proposal Saya
+                {{-- Menu per kelompok status (16 Des 2026):
+                     langsung masuk halaman proposal kelompoknya. --}}
+                <a href="{{ route('proposal.index', ['kelompok' => 'draft']) }}">
+                    <i class="bi bi-pencil-square"></i> Proposal Draft
+                </a>
+                <a href="{{ route('proposal.index', ['kelompok' => 'proses']) }}">
+                    <i class="bi bi-send"></i> Proposal Dikirim &amp; Proses
+                </a>
+                <a href="{{ route('proposal.index', ['kelompok' => 'disetujui']) }}">
+                    <i class="bi bi-check-circle"></i> Proposal Disetujui
+                </a>
+                <a href="{{ route('proposal.index', ['kelompok' => 'ditolak']) }}">
+                    <i class="bi bi-x-circle"></i> Proposal Ditolak
                 </a>
                 <a href="{{ route('dosen.cek-kuota') }}">
                     <i class="bi bi-speedometer2"></i> Cek Kuota Pengajuan
