@@ -140,6 +140,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
     // Verifikasi fakultas (Batch 3): formulir pemeriksaan oleh
     // Dekan fakultas pengusul; LPPM bisa override. Cakupan
     // fakultas Dekan dicek di VerificationController.
+    Route::get('/verifikasi/antrean', [VerificationController::class, 'antrean'])
+        ->middleware('role:dekan,lppm,admin')->name('verifikasi.antrean');
     Route::post('/verifikasi/{proposal}', [VerificationController::class, 'store'])
         ->middleware('role:dekan,lppm')->name('verifikasi.store');
 

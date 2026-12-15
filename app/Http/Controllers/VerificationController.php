@@ -12,6 +12,28 @@ use Illuminate\Support\Facades\DB;
 class VerificationController extends Controller
 {
     /**
+     * Halaman Antrean Verifikasi Fakultas (16 Des 2026):
+     * sebelumnya menu sidebar menunjuk ke dashboard dekan karena
+     * halamannya belum ada. Dekan hanya fakultasnya; LPPM/admin
+     * melihat semua fakultas (override).
+     */
+    public function antrean()
+    {
+        $user = auth()->user();
+
+        $base = Proposal::query()->with(['user', 'skema', 'fakultas']);
+        if ($user->role === 'dekan' && $user->fakultas_id) {
+            $base->where('fakultas_prodi', $user->fakultas_id);
+        }
+
+        $menunggu = (clone $base)->where('status', 'Dikirim')->latest()->get();
+        $lolos = (clone $base)->where('status', 'Lolos Verifikasi Fakultas')->latest()->get();
+        $revisi = (clone $base)->where('status', 'Revisi Verifikasi Fakultas')->latest()->get();
+
+        return view('verifikasi.antrean', compact('menunggu', 'lolos', 'revisi'));
+    }
+
+    /**
      * Simpan hasil verifikasi fakultas (Batch 3, revisi pasca-demo
      * LPPM 7 Des 2026 — diputuskan user 8 Des 2026).
      *

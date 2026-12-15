@@ -1857,7 +1857,7 @@ body.sidebar-collapsed .sidebar-toggle {
 
             <div class="collapse sidebar-submenu" id="menuVerifikasi">
                 @if(Auth::user()->role === 'dekan')
-                <a href="{{ route('dashboard.dekan') }}">
+                <a href="{{ route('verifikasi.antrean') }}">
                     <i class="bi bi-hourglass-split"></i> Antrean Verifikasi Fakultas
                 </a>
                 @endif
