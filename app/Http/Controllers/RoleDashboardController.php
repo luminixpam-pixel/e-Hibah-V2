@@ -284,7 +284,9 @@ class RoleDashboardController extends Controller
         $stats['lolosVerifikasi'] = (clone $base)->where('status', 'Lolos Verifikasi Fakultas')->count();
         $stats['revisiVerifikasi'] = (clone $base)->where('status', 'Revisi Verifikasi Fakultas')->count();
 
-        $proposals = (clone $base)->with('user')->latest()->take(10)->get();
+        // Tanpa Draft, sama seperti kartu dan Daftar Proposal
+        // dekan (16 Des 2026).
+        $proposals = (clone $base)->where('status', '!=', 'Draft')->with('user')->latest()->take(10)->get();
 
         // Laporan akhir dosen di fakultas ini saja (Fase 4, story 27):
         // hanya proposal yang sudah punya file laporan akhir.
