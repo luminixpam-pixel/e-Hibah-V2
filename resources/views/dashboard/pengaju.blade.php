@@ -253,6 +253,7 @@
                             // status menunggu lainnya, bukan fallback gelap.
                             'Menunggu Keputusan'  => ['class' => 'bg-warning text-dark', 'icon' => 'bi-hourglass-split'],
                             'Hasil Revisi'        => ['class' => 'text-white', 'style' => 'background-color: #6f42c1;', 'icon' => 'bi-arrow-clockwise'],
+                            'Lolos Verifikasi Fakultas' => ['class' => 'bg-dark text-white', 'icon' => 'bi-patch-check'],
                             'Revisi Verifikasi Fakultas' => ['class' => 'bg-warning text-dark', 'icon' => 'bi-pencil-square'],
                             'Direvisi'            => ['class' => 'bg-danger', 'icon' => 'bi-exclamation-triangle'],
                             'Disetujui'           => ['class' => 'bg-success', 'icon' => 'bi-check-circle'],

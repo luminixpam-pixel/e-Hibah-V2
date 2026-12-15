@@ -332,6 +332,13 @@
     border: 1px solid #b9e3c5;
 }
 
+/* Status lolos verifikasi fakultas: hitam (permintaan 15 Des 2026) */
+.bg-lolos-verifikasi {
+    background: #000;
+    color: #fff;
+    border: 1px solid #000;
+}
+
 /* Kotak tenggat */
 .deadline-wrapper {
     border-radius: 9px;
@@ -739,7 +746,7 @@
                                     @if($isAssigned)
                                         <div class="reviewer-assigned-box mb-2">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="status-badge {{ $proposal->status === 'Review Selesai' ? 'bg-finish' : 'bg-ongoing' }}">
+                                                <span class="status-badge {{ $proposal->status === 'Lolos Verifikasi Fakultas' ? 'bg-lolos-verifikasi' : ($proposal->status === 'Review Selesai' ? 'bg-finish' : 'bg-ongoing') }}">
                                                     {{ $proposal->status }}
                                                 </span>
                                                 {{-- T5 uji manual regresi #12: untuk proposal
