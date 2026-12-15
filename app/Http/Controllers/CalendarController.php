@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\PesanValidasi;
 use App\Models\HibahPeriod;
+use App\Models\JadwalKegiatan;
 use Illuminate\Http\Request;
 
 // import class NotificationController
@@ -20,8 +21,9 @@ class CalendarController extends Controller
         // tidak tentu bila ada periode yang tumpang tindih.
         $hibahPeriod = HibahPeriod::orderByDesc('start_date')->orderByDesc('end_date')->orderByDesc('id')->first();
         $periodes = HibahPeriod::latest()->get();
+        $jadwalKegiatan = JadwalKegiatan::orderBy('urutan')->orderBy('tanggal_mulai')->get();
 
-        return view('monitoring-data', compact('hibahPeriod', 'periodes'));
+        return view('monitoring-data', compact('hibahPeriod', 'periodes', 'jadwalKegiatan'));
     }
 
     /**

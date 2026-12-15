@@ -124,6 +124,8 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Monitoring & Info Umum
     Route::get('/monitoring-kalender', [CalendarController::class, 'index'])->name('monitoring.kalender');
+    Route::get('/monitoring-kalender/jadwal', [\App\Http\Controllers\JadwalKegiatanController::class, 'index'])->name('monitoring.kalender.jadwal');
+    Route::put('/monitoring-kalender/jadwal', [\App\Http\Controllers\JadwalKegiatanController::class, 'update'])->name('monitoring.kalender.jadwal.update');
     Route::get('/pengumuman-pendanaan', [ProposalController::class, 'pengumumanPendanaan'])->name('proposal.pengumuman');
     Route::get('/cek-kuota-dosen', [ProposalController::class, 'cekKuota'])->name('dosen.cek-kuota');
 

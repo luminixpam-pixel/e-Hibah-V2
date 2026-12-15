@@ -36,6 +36,23 @@
         ['title'=>'Publikasi & Seminar', 'start'=>"$ajaranEndYear-08-01", 'end'=>"$ajaranEndYear-12-31", 'color'=>'#6d4c41'],
     ];
 
+    // Jadwal kegiatan dari database (diedit admin lewat halaman
+    // Edit Jadwal Kegiatan) menggantikan templat tetap di atas,
+    // kecuali Penerimaan Proposal yang tetap dari periode hibah.
+    // Bila tabel kosong (mis. migrasi belum jalan), templat lama
+    // tetap dipakai supaya kalender tidak kosong.
+    if (! empty($jadwalKegiatan) && $jadwalKegiatan->isNotEmpty()) {
+        $events = array_merge(
+            [$events[0]],
+            $jadwalKegiatan->map(fn ($item) => [
+                'title' => $item->judul,
+                'start' => $item->tanggal_mulai->format('Y-m-d'),
+                'end' => $item->tanggal_selesai?->format('Y-m-d'),
+                'color' => $item->warna,
+            ])->all()
+        );
+    }
+
     // Status hari ini untuk keterangan di atas kalender: kegiatan apa
     // saja yang sedang berlangsung, supaya balok panjang di grid
     // tidak membingungkan (15 Des 2026).
@@ -50,7 +67,14 @@
 
 <div class="container py-4 halaman-kalender">
 
-    <h3 class="fw-bold mb-4">KALENDER & TIMELINE HIBAH</h3>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <h3 class="fw-bold mb-0">KALENDER & TIMELINE HIBAH</h3>
+        @if($isAdmin)
+            <a href="{{ route('monitoring.kalender.jadwal') }}" class="btn btn-success text-nowrap">
+                <i class="bi bi-pencil-square me-1"></i> Edit Jadwal Kegiatan
+            </a>
+        @endif
+    </div>
 
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -617,13 +641,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if(tahunAjaranInput) tahunAjaranInput.value = ajaranStartYear + '/' + (ajaranStartYear+1);
     }
 
-    function buildEvents(usulanYear, ajaranStartYear){
-        const pelaksanaanEnd = ajaranStartYear+1;
-        const defaultMulai = `${usulanYear}-02-01`;
-        const defaultAkhir = `${usulanYear}-04-30`;
-        const mulaiPengajuan = periodStartFromDb || defaultMulai;
-        const akhirPengajuan = periodEndFromDb || defaultAkhir;
+    // Event kalender diambil dari data yang sama dengan tabel
+    // timeline & legenda (jadwal dari database bila ada), supaya
+    // ketiganya tidak pernah menampilkan tanggal yang berbeda.
+    const jadwalEvents = @json($events);
 
+    function buildEvents(){
         // FullCalendar memperlakukan `end` event seharian sebagai
         // EKSKLUSIF: end = hari terakhir membuat balok berhenti
         // sehari lebih awal dan tanggal di modal (end dikurangi
@@ -636,18 +659,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 + String(d.getDate()).padStart(2, '0');
         };
 
-        return [
-            { title:"Penerimaan Proposal", start:mulaiPengajuan, end:tambahSehari(akhirPengajuan), color:"#2e7d32" },
-            { title:"Pengumpulan ke Universitas", start:`${usulanYear}-05-01`, end:tambahSehari(`${usulanYear}-05-31`), color:"#1565c0" },
-            { title:"Review & Perbaikan", start:`${usulanYear}-06-01`, end:tambahSehari(`${usulanYear}-07-31`), color:"#f9a825" },
-            { title:"Pengumuman Proposal Didanai", start:`${usulanYear}-07-15`, color:"#8e24aa" },
-            { title:"Tanda Tangan Kontrak", start:`${usulanYear}-08-01`, end:tambahSehari(`${usulanYear}-08-31`), color:"#5d4037" },
-            { title:"Pencairan Dana Penelitian", start:`${usulanYear}-08-10`, color:"#00897b" },
-            { title:"Pelaksanaan Penelitian", start:`${ajaranStartYear}-08-15`, end:tambahSehari(`${pelaksanaanEnd}-07-31`), color:"#546e7a" },
-            { title:"Monitoring Evaluasi", start:`${pelaksanaanEnd}-03-10`, end:tambahSehari(`${pelaksanaanEnd}-03-20`), color:"#ff9800" },
-            { title:"Laporan Akhir", start:`${pelaksanaanEnd}-07-10`, end:tambahSehari(`${pelaksanaanEnd}-07-31`), color:"#3f51b5" },
-            { title:"Publikasi & Seminar", start:`${pelaksanaanEnd}-08-01`, end:tambahSehari(`${pelaksanaanEnd}-12-31`), color:"#6d4c41" }
-        ];
+        return jadwalEvents.map((event) => ({
+            title: event.title,
+            start: event.start,
+            end: event.end ? tambahSehari(event.end) : undefined,
+            color: event.color
+        }));
     }
 
     // Tahun jangkar = tahun mulai periode hibah di DB (sama dengan
@@ -679,7 +696,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // rentang yang diminta — sama dengan `currentStart`
             // yang dipakai `datesSet` sebelumnya, jadi perilaku
             // tahun tidak berubah.
-            successCallback(buildEvents(tahunJangkar, tahunJangkar));
+            successCallback(buildEvents());
         },
         // datesSet tidak lagi mengubah label Tahun Usulan/Tahun
         // Ajaran: label itu keterangan periode hibah, bukan bulan
