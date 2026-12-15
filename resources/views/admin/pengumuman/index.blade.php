@@ -32,7 +32,7 @@
             </div>
         @else
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" style="min-width: 960px;">
                     <thead class="bg-light text-muted small text-uppercase">
                         <tr>
                             <th class="ps-4" style="min-width: 200px;">Judul</th>
@@ -72,7 +72,7 @@
                                 </td>
                                 <td class="text-nowrap">{{ $item->creator?->name ?? '-' }}</td>
                                 <td class="text-end pe-4">
-                                    <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                    <div class="d-flex flex-nowrap gap-1 justify-content-end">
                                         @if ($item->file)
                                             <a href="{{ asset('storage/' . $item->file) }}" class="btn btn-sm btn-outline-primary text-nowrap" target="_blank" rel="noopener">Unduh File</a>
                                         @endif
