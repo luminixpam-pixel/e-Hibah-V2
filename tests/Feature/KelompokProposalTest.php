@@ -1,8 +1,7 @@
 <?php
 
 // Pengelompokan daftar proposal per status (16 Des 2026):
-// urutan Draft, Dikirim & Proses, Disetujui, Ditolak dengan
-// kepala kelompok dan chip filter.
+// satu halaman satu kelompok status sesuai chip yang diklik.
 // CATATAN: test di file ini BELUM dijalankan (tidak ada PHP di VM
 // ini) — jalankan `php artisan test --filter=kelompokProposal`
 // di mesin pengembang sebelum menyatakan lolos.
@@ -38,12 +37,18 @@ test('kelompokProposal: daftar terurut per kelompok status dengan kepala kelompo
         ]);
     }
 
-    $respons = $this->actingAs($pengaju)->get(route('proposal.index'))->assertOk();
+    // Halaman bawaan membuka kelompok pertama yang ada isinya
+    // (Draft) dan hanya menampilkan kelompok itu.
+    $this->actingAs($pengaju)->get(route('proposal.index'))
+        ->assertOk()
+        ->assertSee('Proposal Draft')
+        ->assertDontSee('Proposal Dikirim')
+        ->assertDontSee('Proposal Disetujui');
 
-    $respons->assertSeeInOrder([
-        'Draft', 'Proposal Draft',
-        'Dikirim & Proses', 'Proposal Dikirim',
-        'Disetujui', 'Proposal Disetujui',
-        'Ditolak', 'Proposal Ditolak',
-    ]);
+    // Chip Dikirim & Proses membuka halaman kelompok itu saja.
+    $this->actingAs($pengaju)->get(route('proposal.index', ['kelompok' => 'proses']))
+        ->assertOk()
+        ->assertSee('Proposal Dikirim')
+        ->assertDontSee('Proposal Draft')
+        ->assertDontSee('Proposal Ditolak');
 });

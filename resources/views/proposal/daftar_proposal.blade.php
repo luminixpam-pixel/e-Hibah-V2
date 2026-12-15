@@ -477,47 +477,25 @@
         </div>
     @endif
 
-    {{-- Pengelompokan per status (16 Des 2026): Draft, Dikirim &
-         Proses, Disetujui, Ditolak. Chip menyaring kelompok;
-         pilihan "Semua" menampilkan kepala kelompok di tabel. --}}
+    {{-- Satu halaman satu kelompok status (16 Des 2026): chip
+         membuka halaman kelompok itu saja. --}}
     @php
-        $kelompokDariStatus = [
-            'Draft' => 'draft',
-            'Dikirim' => 'proses',
-            'Revisi Verifikasi Fakultas' => 'proses',
-            'Lolos Verifikasi Fakultas' => 'proses',
-            'Perlu Direview' => 'proses',
-            'Sedang Direview' => 'proses',
-            'Review Selesai' => 'proses',
-            'Hasil Revisi' => 'proses',
-            'Direvisi' => 'proses',
-            'Menunggu Keputusan' => 'proses',
-            'Disetujui' => 'disetujui',
-            'Ditolak' => 'ditolak',
-        ];
         $labelKelompok = [
             'draft' => 'Draft',
             'proses' => 'Dikirim & Proses',
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
         ];
-        $jumlahKelompok = ['draft' => 0, 'proses' => 0, 'disetujui' => 0, 'ditolak' => 0];
-        $jumlahStatus = [];
-        foreach ($proposals as $p) {
-            $jumlahKelompok[$kelompokDariStatus[$p->status] ?? 'proses']++;
-            $jumlahStatus[$p->status] = ($jumlahStatus[$p->status] ?? 0) + 1;
-        }
     @endphp
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-        <div class="d-flex flex-wrap gap-2" id="filter-kelompok">
-            <button type="button" class="btn btn-sm btn-success rounded-pill px-3" data-kelompok="semua">
-                Semua <span class="badge bg-white text-success ms-1">{{ $proposals->count() }}</span>
-            </button>
+        <div class="d-flex flex-wrap gap-2">
             @foreach ($labelKelompok as $kunci => $label)
-                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" data-kelompok="{{ $kunci }}">
-                    {{ $label }} <span class="badge bg-success-subtle text-success ms-1">{{ $jumlahKelompok[$kunci] }}</span>
-                </button>
+                <a href="{{ route('proposal.index', ['tahun' => $tahun, 'kelompok' => $kunci]) }}"
+                   class="btn btn-sm rounded-pill px-3 {{ $kelompokAktif === $kunci ? 'btn-success' : 'btn-outline-success' }}">
+                    {{ $label }}
+                    <span class="badge {{ $kelompokAktif === $kunci ? 'bg-white text-success' : 'bg-success-subtle text-success' }} ms-1">{{ $jumlahKelompok[$kunci] ?? 0 }}</span>
+                </a>
             @endforeach
         </div>
         <div class="input-group shadow-sm" style="max-width: 350px;">
@@ -527,44 +505,12 @@
     </div>
 
     <script>
-    (function () {
-        let kelompokAktif = 'semua';
-        const inputCari = document.getElementById('table-search');
-        const tombolKelompok = document.querySelectorAll('#filter-kelompok [data-kelompok]');
-
-        function saring() {
-            const kata = (inputCari.value || '').toLowerCase();
-            const terlihatPerStatus = {};
-
-            document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
-                const cocokKelompok = kelompokAktif === 'semua' || row.dataset.kelompok === kelompokAktif;
-                const cocokKata = row.textContent.toLowerCase().includes(kata);
-                const tampil = cocokKelompok && cocokKata;
-                row.style.display = tampil ? '' : 'none';
-                if (tampil) terlihatPerStatus[row.dataset.status] = true;
-            });
-
-            // Kepala status tampil bila statusnya punya baris yang
-            // terlihat (pada pilihan Semua maupun filter kelompok).
-            document.querySelectorAll('tr.kepala-kelompok').forEach(function (row) {
-                row.style.display = terlihatPerStatus[row.dataset.status] ? '' : 'none';
-            });
-        }
-
-        tombolKelompok.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                kelompokAktif = btn.dataset.kelompok;
-                tombolKelompok.forEach(function (b) {
-                    const aktif = b === btn;
-                    b.classList.toggle('btn-success', aktif);
-                    b.classList.toggle('btn-outline-success', !aktif);
-                });
-                saring();
-            });
+    document.getElementById('table-search').addEventListener('keyup', function () {
+        const kata = this.value.toLowerCase();
+        document.querySelectorAll('tr.baris-proposal').forEach(function (row) {
+            row.style.display = row.textContent.toLowerCase().includes(kata) ? '' : 'none';
         });
-
-        inputCari.addEventListener('keyup', saring);
-    })();
+    });
     </script>
 
     {{-- TABEL --}}
@@ -581,27 +527,9 @@
                 </tr>
             </thead>
             <tbody>
-                @php $statusSebelumnya = null; $nomorKelompok = 0; @endphp
                 @forelse ($proposals as $index => $proposal)
-                    @php
-                        $kelompok = $kelompokDariStatus[$proposal->status] ?? 'proses';
-                        if ($proposal->status !== $statusSebelumnya) {
-                            $statusSebelumnya = $proposal->status;
-                            $nomorKelompok = 0;
-                        }
-                        $nomorKelompok++;
-                    @endphp
-                    @if ($nomorKelompok === 1)
-                        <tr class="kepala-kelompok" data-kelompok="{{ $kelompok }}" data-status="{{ $proposal->status }}">
-                            <td colspan="6" class="fw-bold" style="background-color: #e8f5ed; color: #216b45;">
-                                {{ $proposal->status }}
-                                <span class="badge bg-success ms-1">{{ $jumlahStatus[$proposal->status] ?? 0 }}</span>
-                                <span class="text-muted fw-normal small ms-2">{{ $labelKelompok[$kelompok] }}</span>
-                            </td>
-                        </tr>
-                    @endif
-                    <tr class="baris-proposal" data-kelompok="{{ $kelompok }}" data-status="{{ $proposal->status }}">
-                        <td class="text-center">{{ $nomorKelompok }}</td>
+                    <tr class="baris-proposal">
+                        <td class="text-center">{{ $index + 1 }}</td>
                         <td class="text-center text-nowrap">
                             @if ($proposal->no_pengajuan)
                                 <span class="fw-semibold">{{ $proposal->no_pengajuan }}</span>
@@ -713,7 +641,7 @@
                                 @endif
                                                 @empty
                                                     <tr>
-                                                        <td colspan="6" class="text-center py-4 text-muted">Tidak ada data proposal untuk tahun ini.</td>
+                                                        <td colspan="6" class="text-center py-4 text-muted">Tidak ada proposal {{ $labelKelompok[$kelompokAktif] }} untuk tahun ini.</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>

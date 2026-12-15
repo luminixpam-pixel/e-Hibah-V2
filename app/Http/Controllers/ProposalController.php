@@ -1258,13 +1258,47 @@ class ProposalController extends Controller
             'Ditolak' => 11,
         ];
 
-        $proposals = $query->latest()->get()
+        $semuaProposal = $query->latest()->get()
             ->sortBy(fn ($proposal) => $urutanKelompok[$proposal->status] ?? 5)
+            ->values();
+
+        // Satu halaman satu kelompok status (16 Des 2026): chip
+        // Draft / Dikirim & Proses / Disetujui / Ditolak membuka
+        // halaman kelompok itu saja (?kelompok=...). Tanpa pilihan,
+        // dibuka kelompok pertama yang ada isinya.
+        $kelompokDariStatus = [
+            'Draft' => 'draft',
+            'Dikirim' => 'proses',
+            'Revisi Verifikasi Fakultas' => 'proses',
+            'Lolos Verifikasi Fakultas' => 'proses',
+            'Perlu Direview' => 'proses',
+            'Sedang Direview' => 'proses',
+            'Review Selesai' => 'proses',
+            'Hasil Revisi' => 'proses',
+            'Direvisi' => 'proses',
+            'Menunggu Keputusan' => 'proses',
+            'Disetujui' => 'disetujui',
+            'Ditolak' => 'ditolak',
+        ];
+        $jumlahKelompok = ['draft' => 0, 'proses' => 0, 'disetujui' => 0, 'ditolak' => 0];
+        foreach ($semuaProposal as $p) {
+            $jumlahKelompok[$kelompokDariStatus[$p->status] ?? 'proses']++;
+        }
+
+        $kelompokAktif = $request->query('kelompok');
+        if (! array_key_exists($kelompokAktif, $jumlahKelompok)) {
+            $kelompokAktif = collect($jumlahKelompok)->search(fn ($jumlah) => $jumlah > 0) ?: 'draft';
+        }
+
+        $proposals = $semuaProposal
+            ->filter(fn ($proposal) => ($kelompokDariStatus[$proposal->status] ?? 'proses') === $kelompokAktif)
             ->values();
 
         // Pastikan semua variabel dipanggil dengan benar di compact()
         return view('proposal.daftar_proposal', compact(
             'proposals',
+            'kelompokAktif',
+            'jumlahKelompok',
             'tahun',
             'role',
             'list_fakultas',
