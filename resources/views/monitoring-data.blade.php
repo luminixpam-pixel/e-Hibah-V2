@@ -24,17 +24,28 @@
     // sama jatuh ke templat Februari–April (fallback yang sama
     // dengan defaultMulai/defaultAkhir di buildEvents).
     $events = [
-        ['title'=>'Penerimaan Proposal', 'start'=>$periodeStart ?? "$usulanYear-02-01", 'end'=>$periodeEnd ?? "$usulanYear-04-30"],
-        ['title'=>'Pengumpulan Proposal ke Universitas', 'start'=>"$usulanYear-05-01", 'end'=>"$usulanYear-05-31"],
-        ['title'=>'Review & Perbaikan', 'start'=>"$usulanYear-06-01", 'end'=>"$usulanYear-07-31"],
-        ['title'=>'Pengumuman Proposal Didanai', 'start'=>"$usulanYear-07-15", 'end'=>null],
-        ['title'=>'Tanda Tangan Kontrak', 'start'=>"$usulanYear-08-01", 'end'=>"$usulanYear-08-31"],
-        ['title'=>'Pencairan Dana Penelitian', 'start'=>"$usulanYear-08-10", 'end'=>null],
-        ['title'=>'Pelaksanaan Penelitian', 'start'=>"$ajaranStartYear-08-15", 'end'=>"$ajaranEndYear-07-31"],
-        ['title'=>'Monitoring Evaluasi', 'start'=>"$ajaranEndYear-03-10", 'end'=>"$ajaranEndYear-03-20"],
-        ['title'=>'Laporan Akhir', 'start'=>"$ajaranEndYear-07-10", 'end'=>"$ajaranEndYear-07-31"],
-        ['title'=>'Publikasi & Seminar', 'start'=>"$ajaranEndYear-08-01", 'end'=>"$ajaranEndYear-12-31"],
+        ['title'=>'Penerimaan Proposal', 'start'=>$periodeStart ?? "$usulanYear-02-01", 'end'=>$periodeEnd ?? "$usulanYear-04-30", 'color'=>'#2e7d32'],
+        ['title'=>'Pengumpulan Proposal ke Universitas', 'start'=>"$usulanYear-05-01", 'end'=>"$usulanYear-05-31", 'color'=>'#1565c0'],
+        ['title'=>'Review & Perbaikan', 'start'=>"$usulanYear-06-01", 'end'=>"$usulanYear-07-31", 'color'=>'#f9a825'],
+        ['title'=>'Pengumuman Proposal Didanai', 'start'=>"$usulanYear-07-15", 'end'=>null, 'color'=>'#8e24aa'],
+        ['title'=>'Tanda Tangan Kontrak', 'start'=>"$usulanYear-08-01", 'end'=>"$usulanYear-08-31", 'color'=>'#5d4037'],
+        ['title'=>'Pencairan Dana Penelitian', 'start'=>"$usulanYear-08-10", 'end'=>null, 'color'=>'#00897b'],
+        ['title'=>'Pelaksanaan Penelitian', 'start'=>"$ajaranStartYear-08-15", 'end'=>"$ajaranEndYear-07-31", 'color'=>'#546e7a'],
+        ['title'=>'Monitoring Evaluasi', 'start'=>"$ajaranEndYear-03-10", 'end'=>"$ajaranEndYear-03-20", 'color'=>'#ff9800'],
+        ['title'=>'Laporan Akhir', 'start'=>"$ajaranEndYear-07-10", 'end'=>"$ajaranEndYear-07-31", 'color'=>'#3f51b5'],
+        ['title'=>'Publikasi & Seminar', 'start'=>"$ajaranEndYear-08-01", 'end'=>"$ajaranEndYear-12-31", 'color'=>'#6d4c41'],
     ];
+
+    // Status hari ini untuk keterangan di atas kalender: kegiatan apa
+    // saja yang sedang berlangsung, supaya balok panjang di grid
+    // tidak membingungkan (15 Des 2026).
+    $hariIni = Carbon::today();
+    $sedangBerlangsung = collect($events)->filter(function ($event) use ($hariIni) {
+        $mulai = Carbon::parse($event['start']);
+        $selesai = $event['end'] ? Carbon::parse($event['end']) : $mulai;
+
+        return $hariIni->betweenIncluded($mulai, $selesai);
+    })->values();
 @endphp
 
 <div class="container py-4 halaman-kalender">
@@ -90,9 +101,24 @@
                             $tahun = $start->format('Y');
                             if($end && $end->format('Y') !== $tahun) $tahun .= ' – ' . $end->format('Y');
                         @endphp
+                        @php
+                            $tanggalPersis = $start->locale('id')->translatedFormat('d M Y')
+                                .($end ? ' – '.$end->locale('id')->translatedFormat('d M Y') : '');
+                            $statusKegiatan = $hariIni->lt($start)
+                                ? ['Akan datang', 'bg-secondary']
+                                : ($hariIni->gt($end ?? $start)
+                                    ? ['Selesai', 'bg-light text-muted border']
+                                    : ['Berlangsung', 'bg-success']);
+                        @endphp
                         <tr>
-                            <td>{{ $periode }}</td>
-                            <td>{{ $event['title'] }}</td>
+                            <td>
+                                {{ $periode }}
+                                <div class="text-muted small">{{ $tanggalPersis }}</div>
+                            </td>
+                            <td>
+                                <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:{{ $event['color'] }};"></span>{{ $event['title'] }}
+                                <span class="badge {{ $statusKegiatan[1] }} ms-2">{{ $statusKegiatan[0] }}</span>
+                            </td>
                             <td>{{ $tahun }}</td>
                         </tr>
                     @endforeach
@@ -152,6 +178,26 @@
         @endif
     </div>
 
+    <!-- KETERANGAN HARI INI + LEGENDA WARNA -->
+    <div class="card-custom mb-4">
+        <p class="mb-2">
+            <strong>Hari ini {{ $hariIni->locale('id')->translatedFormat('l, d F Y') }}.</strong>
+            @if($sedangBerlangsung->isNotEmpty())
+                Kegiatan yang sedang berlangsung:
+                <strong>{{ $sedangBerlangsung->pluck('title')->implode(', ') }}</strong>.
+                Balok warna di kalender menunjukkan rentang tanggal kegiatan tersebut;
+                klik baloknya untuk melihat tanggal persisnya.
+            @else
+                Tidak ada kegiatan hibah yang sedang berlangsung hari ini.
+            @endif
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach($events as $event)
+                <span class="badge text-white" style="background:{{ $event['color'] }};">{{ $event['title'] }}</span>
+            @endforeach
+        </div>
+    </div>
+
     <!-- KALENDER -->
     <div id="calendar"></div>
 </div>
@@ -185,9 +231,8 @@
             </div>
             <div class="modal-body">
                 <p class="text-success fw-semibold mb-2" id="eventDate"></p>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-success w-50" id="openPopupBtnCalendar">Ajukan Proposal</button>
-                    <button class="btn btn-outline-success w-50">Edit Proposal</button>
+                <div class="d-flex gap-2" id="eventModalAksi">
+                    <button class="btn btn-success w-100" id="openPopupBtnCalendar">Ajukan Proposal</button>
                 </div>
             </div>
         </div>
@@ -526,7 +571,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let canSubmitNow = false;
     if(periodStartFromDb && periodEndFromDb){
-        const todayStr = new Date().toISOString().slice(0,10);
+        // Tanggal LOKAL (bukan toISOString/UTC): di WIB, pukul
+        // 00.00–06.59 tanggal UTC masih hari sebelumnya sehingga
+        // batas buka/tutup pengajuan bergeser sehari.
+        const nowLocal = new Date();
+        const todayStr = nowLocal.getFullYear() + '-'
+            + String(nowLocal.getMonth() + 1).padStart(2, '0') + '-'
+            + String(nowLocal.getDate()).padStart(2, '0');
         canSubmitNow = todayStr >= periodStartFromDb && todayStr <= periodEndFromDb;
     }
 
@@ -573,29 +624,43 @@ document.addEventListener("DOMContentLoaded", function () {
         const mulaiPengajuan = periodStartFromDb || defaultMulai;
         const akhirPengajuan = periodEndFromDb || defaultAkhir;
 
+        // FullCalendar memperlakukan `end` event seharian sebagai
+        // EKSKLUSIF: end = hari terakhir membuat balok berhenti
+        // sehari lebih awal dan tanggal di modal (end dikurangi
+        // sehari) ikut salah sehari. Semua end ditambah 1 hari.
+        const tambahSehari = (tgl) => {
+            const d = new Date(tgl + 'T00:00:00');
+            d.setDate(d.getDate() + 1);
+            return d.getFullYear() + '-'
+                + String(d.getMonth() + 1).padStart(2, '0') + '-'
+                + String(d.getDate()).padStart(2, '0');
+        };
+
         return [
-            { title:"Penerimaan Proposal", start:mulaiPengajuan, end:akhirPengajuan, color:"#2e7d32" },
-            { title:"Pengumpulan ke Universitas", start:`${usulanYear}-05-01`, end:`${usulanYear}-05-31`, color:"#1565c0" },
-            { title:"Review & Perbaikan", start:`${usulanYear}-06-01`, end:`${usulanYear}-07-31`, color:"#f9a825" },
+            { title:"Penerimaan Proposal", start:mulaiPengajuan, end:tambahSehari(akhirPengajuan), color:"#2e7d32" },
+            { title:"Pengumpulan ke Universitas", start:`${usulanYear}-05-01`, end:tambahSehari(`${usulanYear}-05-31`), color:"#1565c0" },
+            { title:"Review & Perbaikan", start:`${usulanYear}-06-01`, end:tambahSehari(`${usulanYear}-07-31`), color:"#f9a825" },
             { title:"Pengumuman Proposal Didanai", start:`${usulanYear}-07-15`, color:"#8e24aa" },
-            { title:"Tanda Tangan Kontrak", start:`${usulanYear}-08-01`, end:`${usulanYear}-08-31`, color:"#5d4037" },
+            { title:"Tanda Tangan Kontrak", start:`${usulanYear}-08-01`, end:tambahSehari(`${usulanYear}-08-31`), color:"#5d4037" },
             { title:"Pencairan Dana Penelitian", start:`${usulanYear}-08-10`, color:"#00897b" },
-            { title:"Pelaksanaan Penelitian", start:`${ajaranStartYear}-08-15`, end:`${pelaksanaanEnd}-07-31`, color:"#388e3c" },
-            { title:"Monitoring Evaluasi", start:`${pelaksanaanEnd}-03-10`, end:`${pelaksanaanEnd}-03-20`, color:"#ff9800" },
-            { title:"Laporan Akhir", start:`${pelaksanaanEnd}-07-10`, end:`${pelaksanaanEnd}-07-31`, color:"#3f51b5" },
-            { title:"Publikasi & Seminar", start:`${pelaksanaanEnd}-08-01`, end:`${pelaksanaanEnd}-12-31`, color:"#6d4c41" }
+            { title:"Pelaksanaan Penelitian", start:`${ajaranStartYear}-08-15`, end:tambahSehari(`${pelaksanaanEnd}-07-31`), color:"#546e7a" },
+            { title:"Monitoring Evaluasi", start:`${pelaksanaanEnd}-03-10`, end:tambahSehari(`${pelaksanaanEnd}-03-20`), color:"#ff9800" },
+            { title:"Laporan Akhir", start:`${pelaksanaanEnd}-07-10`, end:tambahSehari(`${pelaksanaanEnd}-07-31`), color:"#3f51b5" },
+            { title:"Publikasi & Seminar", start:`${pelaksanaanEnd}-08-01`, end:tambahSehari(`${pelaksanaanEnd}-12-31`), color:"#6d4c41" }
         ];
     }
 
-    const today = new Date();
-    let currentUsulanYear = today.getFullYear();
-    let currentAjaranStartYear = currentUsulanYear;
-    setYearLabels(currentUsulanYear, currentAjaranStartYear);
+    // Tahun jangkar = tahun mulai periode hibah di DB (sama dengan
+    // tabel timeline di atas), BUKAN tahun bulan yang sedang
+    // dilihat: sebelumnya menavigasi ke Januari 2027 menggeser
+    // semua kegiatan templat ke 2027 dan baloknya hilang/berubah.
+    const tahunJangkar = @json((int) $usulanYear);
+    setYearLabels(tahunJangkar, tahunJangkar);
 
     const calendarEl = document.getElementById("calendar");
     const calendar = new FullCalendar.Calendar(calendarEl, {
         initialView:'dayGridMonth',
-        height:'750px',
+        height:'auto',
         locale:'id',
         headerToolbar:{ left:"prev,next today", center:"title", right:"dayGridMonth,timeGridWeek,timeGridDay" },
         buttonText:{ today:'Hari ini', dayGridMonth:'Jadwal Bulan ini', timeGridWeek:'Jadwal Minggu ini', timeGridDay:'Jadwal Hari ini' },
@@ -614,18 +679,11 @@ document.addEventListener("DOMContentLoaded", function () {
             // rentang yang diminta — sama dengan `currentStart`
             // yang dipakai `datesSet` sebelumnya, jadi perilaku
             // tahun tidak berubah.
-            const viewYear = fetchInfo.start.getFullYear();
-            successCallback(buildEvents(viewYear, viewYear));
+            successCallback(buildEvents(tahunJangkar, tahunJangkar));
         },
-        datesSet: info=>{
-            // Hanya label tahun (efek samping ke DOM luar, bukan
-            // mutasi kalender) — inilah yang semestinya dilakukan
-            // `datesSet` menurut dokumentasi FullCalendar.
-            const viewYear = info.view.currentStart.getFullYear();
-            currentUsulanYear=viewYear;
-            currentAjaranStartYear=viewYear;
-            setYearLabels(currentUsulanYear,currentAjaranStartYear);
-        },
+        // datesSet tidak lagi mengubah label Tahun Usulan/Tahun
+        // Ajaran: label itu keterangan periode hibah, bukan bulan
+        // yang sedang dilihat.
         eventClick: info=>{
             document.getElementById("eventTitle").innerText=info.event.title;
             const start=info.event.start;
@@ -639,6 +697,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 dateText=start.toLocaleDateString("id-ID",{ weekday:"long", day:"numeric", month:"long", year:"numeric" });
             }
             document.getElementById("eventDate").innerText=dateText;
+            document.getElementById("eventModalAksi").style.display =
+                info.event.title === "Penerimaan Proposal" ? "" : "none";
             // Hardening (uji #10): guard typeof bootstrap — tanpa Bootstrap
             // (file gagal dimuat), baris ini melempar; judul/tanggal tetap terisi.
             var eventModalEl = document.getElementById("eventModal");
