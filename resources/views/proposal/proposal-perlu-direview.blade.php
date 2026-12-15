@@ -1004,7 +1004,11 @@
                                         <div class="text-muted small mb-1">
                                             {{ $dbDeadline->format('H:i') }} WIB
                                         </div>
-                                        @if($isOverdue)
+                                        @if($hasReviewed)
+                                            {{-- Sudah dinilai: tenggat tidak relevan lagi,
+                                                 jangan tampilkan WAKTU HABIS (16 Des 2026). --}}
+                                            <span class="badge bg-success w-100" style="font-size: 9px;">SELESAI DINILAI</span>
+                                        @elseif($isOverdue)
                                             <span class="badge bg-danger w-100" style="font-size: 9px;">WAKTU HABIS</span>
                                         @else
                                             @php
@@ -1030,9 +1034,10 @@
                                 @if(auth()->user()->role === 'reviewer')
                                     @if($hasReviewed)
                                         {{-- ✅ sudah memberi nilai => tidak bisa menilai file yang sama --}}
-                                        <button type="button" class="btn btn-action btn-outline-secondary w-100" disabled>
-                                            <i class="bi bi-lock-fill me-1"></i> Sudah Dinilai
+                                        <button type="button" class="btn btn-action btn-outline-success w-100" disabled>
+                                            <i class="bi bi-check-circle-fill me-1"></i> Selesai
                                         </button>
+                                        <div class="text-muted small mt-1">Menunggu reviewer lain</div>
                                     @else
                                         <a href="{{ route('reviewer.isi-review', $proposal->id) }}"
                                            class="btn btn-action btn-primary shadow-sm w-100">
