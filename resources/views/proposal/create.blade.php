@@ -540,35 +540,8 @@
 
                         @foreach ($oldRab as $index => $rab)
                             <div class="proposal-rab-row">
-                                <div class="rab-nama-wrap">
-                                    <input
-                                        type="text"
-                                        name="rab[{{ $index }}][nama_komponen]"
-                                        class="proposal-input rab-nama rab-nama-search"
-                                        autocomplete="off"
-                                        value="{{ $rab['nama_komponen'] ?? '' }}"
-                                        placeholder="Nama komponen"
-                                    >
-                                    <div class="autocomplete-box d-none"></div>
-                                </div>
-                                <input
-                                    type="number" readonly
-                                    name="rab[{{ $index }}][jumlah]"
-                                    class="proposal-input rab-jumlah"
-                                    value="{{ $rab['jumlah'] ?? '' }}"
-                                    placeholder="Jumlah (Rp)"
-                                    title="Dihitung otomatis: volume × harga satuan"
-                                    min="0"
-                                    step="1"
-                                >
-                                <div class="rab-sisa-wrap">
-                                    <input
-                                        type="text"
-                                        name="rab[{{ $index }}][keterangan]"
-                                        class="proposal-input rab-keterangan"
-                                        value="{{ $rab['keterangan'] ?? '' }}"
-                                        placeholder="Keterangan (opsional)"
-                                    >
+                                <div class="rab-kepala">
+                                    <span class="rab-nomor">Komponen {{ $index + 1 }}</span>
                                     <button
                                         type="button"
                                         class="proposal-remove-member"
@@ -579,25 +552,87 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
-                                {{-- Rincian per item (Batch 2 C1): satuan, volume,
-                                     harga satuan. Jumlah di atas terisi otomatis
-                                     dari volume x harga satuan (lihat
-                                     hitungTotalRab); server menghitung ulang
-                                     nilai yang sama sebelum validasi. --}}
+                                <div class="rab-field">
+                                    <label>Nama komponen</label>
+                                    <div class="rab-nama-wrap">
+                                        <input
+                                            type="text"
+                                            name="rab[{{ $index }}][nama_komponen]"
+                                            class="proposal-input rab-nama rab-nama-search"
+                                            autocomplete="off"
+                                            value="{{ $rab['nama_komponen'] ?? '' }}"
+                                            placeholder="Pilih atau ketik nama komponen"
+                                        >
+                                        <div class="autocomplete-box d-none"></div>
+                                    </div>
+                                    <div class="rab-duplikat d-none"></div>
+                                </div>
                                 <div class="rab-detail-wrap">
-                                    {{-- Satuan RAB sebagai dropdown (perubahan 8 Des 2026,
-                                         dulu isian teks bebas). Nilai lama di luar daftar
-                                         tetap ditampilkan agar tidak hilang saat edit;
-                                         submit akan menolaknya sampai diganti salah satu
-                                         opsi. --}}
-                                    <select
-                                        name="rab[{{ $index }}][satuan]"
-                                        class="proposal-input rab-satuan"
+                                    <div class="rab-field">
+                                        <label>Satuan</label>
+                                        <select
+                                            name="rab[{{ $index }}][satuan]"
+                                            class="proposal-input rab-satuan"
+                                        >
+                                            <option value="">-- Pilih satuan --</option>
+                                            @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
+                                                <option value="{{ $opsiSatuan }}" @selected(($rab['satuan'] ?? '') === $opsiSatuan)>{{ $opsiSatuan }}</option>
+                                            @endforeach
+                                            @if (! empty($rab['satuan']) && ! in_array($rab['satuan'], \App\Models\Proposal::SATUAN_RAB, true))
+                                                <option value="{{ $rab['satuan'] }}" selected>{{ $rab['satuan'] }} (nilai lama)</option>
+                                            @endif
+                                        </select>
+                                    </div>
+                                    <div class="rab-field">
+                                        <label>Volume</label>
+                                        <input
+                                            type="number"
+                                            name="rab[{{ $index }}][volume]"
+                                            class="proposal-input rab-volume"
+                                            value="{{ $rab['volume'] ?? '' }}"
+                                            placeholder="Contoh: 20"
+                                            min="0"
+                                            step="any"
+                                        >
+                                    </div>
+                                    <div class="rab-field">
+                                        <label>Harga satuan (Rp)</label>
+                                        <input
+                                            type="number"
+                                            name="rab[{{ $index }}][harga_satuan]"
+                                            class="proposal-input rab-harga-satuan"
+                                            value="{{ $rab['harga_satuan'] ?? '' }}"
+                                            placeholder="Contoh: 10000"
+                                            min="0"
+                                            step="1"
+                                        >
+                                    </div>
+                                    <div class="rab-field">
+                                        <label>Jumlah (otomatis)</label>
+                                        <input
+                                            type="number" readonly
+                                            name="rab[{{ $index }}][jumlah]"
+                                            class="proposal-input rab-jumlah"
+                                            value="{{ $rab['jumlah'] ?? '' }}"
+                                            placeholder="Volume × harga"
+                                            title="Dihitung otomatis: volume × harga satuan"
+                                            min="0"
+                                            step="1"
+                                        >
+                                    </div>
+                                </div>
+                                <div class="rab-field">
+                                    <label>Keterangan (opsional)</label>
+                                    <input
+                                        type="text"
+                                        name="rab[{{ $index }}][keterangan]"
+                                        class="proposal-input rab-keterangan"
+                                        value="{{ $rab['keterangan'] ?? '' }}"
+                                        placeholder="Keterangan tambahan bila ada"
                                     >
-                                        <option value="">-- Pilih satuan --</option>
-                                        @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
-                                            <option value="{{ $opsiSatuan }}" @selected(($rab['satuan'] ?? '') === $opsiSatuan)>{{ $opsiSatuan }}</option>
-                                        @endforeach
+                                </div>
+                            </div>
+                        @endforeach
                                         @if (! empty($rab['satuan']) && ! in_array($rab['satuan'], \App\Models\Proposal::SATUAN_RAB, true))
                                             <option value="{{ $rab['satuan'] }}" selected>{{ $rab['satuan'] }} (nilai lama)</option>
                                         @endif
@@ -639,12 +674,12 @@
                     </div>
 
                     <div id="rabPlafonWarning" class="proposal-rab-warning" style="display: none;">
-                        <i class="bi bi-exclamation-triangle"></i>
+                        <i class="bi bi-lightbulb"></i>
                         <span id="rabPlafonWarningText"></span>
                     </div>
 
                     <div id="rabBatasWarning" class="proposal-rab-warning" style="display: none;">
-                        <i class="bi bi-exclamation-triangle"></i>
+                        <i class="bi bi-lightbulb"></i>
                         <span style="display: block; flex: 1; min-width: 0;">
                             <span id="rabBatasWarningText" style="display: block; white-space: pre-line;"></span>
                             <span id="rabBatasWarningPenjelasan" style="display: block; margin-top: 8px; opacity: .8;"></span>
@@ -909,30 +944,47 @@ function tambahAnggota() {
     row.className = 'proposal-member-row';
 
     row.innerHTML = `
-        <div class="proposal-member-number">
-            <i class="bi bi-person"></i>
+        <div class="rab-kepala">
+            <span class="rab-nomor">Komponen</span>
+            <button type="button" class="proposal-remove-member" onclick="hapusRab(this)" title="Hapus komponen">
+                <i class="bi bi-trash"></i>
+            </button>
         </div>
-
-        <div class="anggota-input-wrap">
-            <input
-                type="text"
-                name="anggota[]"
-                class="proposal-input anggota-input anggota-search"
-                autocomplete="off"
-                placeholder="Nama anggota ${n}"
-            >
-            <div class="autocomplete-box d-none"></div>
-            <div class="anggota-info small text-muted mt-1 d-none"></div>
+        <div class="rab-field">
+            <label>Nama komponen</label>
+            <div class="rab-nama-wrap">
+                <input type="text" name="rab[${rabIndex}][nama_komponen]" class="proposal-input rab-nama rab-nama-search" autocomplete="off" placeholder="Pilih atau ketik nama komponen">
+                <div class="autocomplete-box d-none"></div>
+            </div>
+            <div class="rab-duplikat d-none"></div>
         </div>
-
-        <button
-            type="button"
-            class="proposal-remove-member"
-            onclick="hapusAnggota(this)"
-            title="Hapus anggota"
-        >
-            <i class="bi bi-trash"></i>
-        </button>
+        <div class="rab-detail-wrap">
+            <div class="rab-field">
+                <label>Satuan</label>
+                <select name="rab[${rabIndex}][satuan]" class="proposal-input rab-satuan">
+                    <option value="">-- Pilih satuan --</option>
+                    @foreach (\App\Models\Proposal::SATUAN_RAB as $opsiSatuan)
+                    <option value="{{ $opsiSatuan }}">{{ $opsiSatuan }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="rab-field">
+                <label>Volume</label>
+                <input type="number" name="rab[${rabIndex}][volume]" class="proposal-input rab-volume" placeholder="Contoh: 20" min="0" step="any">
+            </div>
+            <div class="rab-field">
+                <label>Harga satuan (Rp)</label>
+                <input type="number" name="rab[${rabIndex}][harga_satuan]" class="proposal-input rab-harga-satuan" placeholder="Contoh: 10000" min="0" step="1">
+            </div>
+            <div class="rab-field">
+                <label>Jumlah (otomatis)</label>
+                <input type="number" readonly name="rab[${rabIndex}][jumlah]" class="proposal-input rab-jumlah" placeholder="Volume × harga" title="Dihitung otomatis: volume × harga satuan" min="0" step="1">
+            </div>
+        </div>
+        <div class="rab-field">
+            <label>Keterangan (opsional)</label>
+            <input type="text" name="rab[${rabIndex}][keterangan]" class="proposal-input rab-keterangan" placeholder="Keterangan tambahan bila ada">
+        </div>
     `;
 
     wrap.appendChild(row);
@@ -1122,7 +1174,7 @@ function pelanggaranBatasRab(info, total) {
 
         if (aturan.maks !== undefined && jumlahBucket * 100 > aturan.maks * total) {
             var maksRp = Math.floor(aturan.maks * total / 100);
-            pelanggaran.push(aturan.label + ' sudah ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal batasnya ' + aturan.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahBucket - maksRp) + '.');
+            pelanggaran.push('Saran: kurangi biaya ' + aturan.label + ' sebesar ' + formatRupiah(jumlahBucket - maksRp) + '. Sekarang ' + formatPersenRab(jumlahBucket, total) + ' dari total, batasnya ' + aturan.maks + '%.');
         }
 
         if (aturan.subBatas) {
@@ -1133,13 +1185,13 @@ function pelanggaranBatasRab(info, total) {
 
             if (jumlahSub * 100 > aturan.subBatas.maks * total) {
                 var maksRp = Math.floor(aturan.subBatas.maks * total / 100);
-                pelanggaran.push(aturan.subBatas.label + ' sudah ' + formatPersenRab(jumlahSub, total) + ' dari total RAB, padahal batasnya ' + aturan.subBatas.maks + '% (maksimal ' + formatRupiah(maksRp) + '). Kelebihan ' + formatRupiah(jumlahSub - maksRp) + '.');
+                pelanggaran.push('Saran: kurangi biaya ' + aturan.subBatas.label + ' sebesar ' + formatRupiah(jumlahSub - maksRp) + '. Sekarang ' + formatPersenRab(jumlahSub, total) + ' dari total, batasnya ' + aturan.subBatas.maks + '%.');
             }
         }
 
         if (aturan.min !== undefined && jumlahBucket * 100 < aturan.min * total) {
             var minRp = Math.ceil(aturan.min * total / 100);
-            pelanggaran.push(aturan.label + ' baru ' + formatPersenRab(jumlahBucket, total) + ' dari total RAB, padahal minimalnya ' + aturan.min + '% (minimal ' + formatRupiah(minRp) + '). Kurang ' + formatRupiah(minRp - jumlahBucket) + '.');
+            pelanggaran.push('Saran: tambah biaya ' + aturan.label + ' sebesar ' + formatRupiah(minRp - jumlahBucket) + '. Sekarang ' + formatPersenRab(jumlahBucket, total) + ' dari total, minimalnya ' + aturan.min + '%.');
         }
     });
 
@@ -1257,7 +1309,33 @@ function updateSkemaInfo() {
     hitungTotalRab();
 }
 
+/* Komponen yang sama dipilih dua kali membingungkan (16 Des
+   2026): baris duplikat diberi saran sederhana untuk
+   menggabungkannya ke baris pertama. */
+function cekDuplikatRab() {
+    var terlihat = {};
+    document.querySelectorAll('.proposal-rab-row').forEach(function(row, i) {
+        var namaInput = row.querySelector('.rab-nama');
+        var note = row.querySelector('.rab-duplikat');
+        if (!namaInput || !note) {
+            return;
+        }
+        var nama = namaInput.value.trim();
+        var kunci = nama.toLowerCase();
+        if (nama && terlihat[kunci] !== undefined) {
+            note.textContent = 'Saran: ' + nama + ' sudah ada di Komponen ' + terlihat[kunci] + '. Gabungkan jumlahnya di sana, atau ganti nama komponen ini.';
+            note.classList.remove('d-none');
+        } else {
+            if (nama) {
+                terlihat[kunci] = i + 1;
+            }
+            note.classList.add('d-none');
+        }
+    });
+}
+
 function hitungTotalRab() {
+    cekDuplikatRab();
     var total = 0;
 
     /* Rincian per item (Batch 2 C1): bila volume dan harga satuan
@@ -1290,7 +1368,7 @@ function hitungTotalRab() {
 
     if (plafonLanggar) {
         document.getElementById('rabPlafonWarningText').textContent =
-            'Total RAB ' + formatRupiah(total) + ' sudah melebihi plafon skema ' + info.kategori + ' (' + formatRupiah(info.plafon) + ') sebesar ' + formatRupiah(total - info.plafon) + '. Kurangi totalnya supaya bisa diajukan.';
+            'Saran: kurangi total RAB sebesar ' + formatRupiah(total - info.plafon) + '. Total sekarang ' + formatRupiah(total) + ', plafon skema ' + info.kategori + ' ' + formatRupiah(info.plafon) + '.';
         warning.style.display = 'flex';
     } else {
         warning.style.display = 'none';
@@ -1308,11 +1386,11 @@ function hitungTotalRab() {
            ditegaskan tes): angka batas dihitung dari total
            sementara, jadi berubah sampai semua komponen terisi. */
         document.getElementById('rabBatasWarningPenjelasan').textContent =
-            'Dihitung dari total sementara ' + formatRupiah(total) + ' — angka ini berubah sampai semua komponen terisi.';
+            'Angka ini mengikuti total saat ini (' + formatRupiah(total) + ') dan berubah selama komponen belum lengkap.';
         var bucketKosong = daftarBucketKosongRab(info, total);
         var kosongEl = document.getElementById('rabBatasWarningKosong');
         if (bucketKosong.length > 0) {
-            kosongEl.textContent = 'Belum ada komponen ' + gabungDaftar(bucketKosong) + '.';
+            kosongEl.textContent = 'Komponen ' + gabungDaftar(bucketKosong) + ' belum diisi.';
             kosongEl.style.display = 'block';
         } else {
             kosongEl.style.display = 'none';
@@ -1380,8 +1458,12 @@ function updateRabButtons() {
     var wrap = document.getElementById('rab-wrap');
     var rows = wrap.querySelectorAll('.proposal-rab-row');
 
-    rows.forEach(function(row) {
+    rows.forEach(function(row, i) {
         row.querySelector('.proposal-remove-member').disabled = rows.length <= 1;
+        var nomor = row.querySelector('.rab-nomor');
+        if (nomor) {
+            nomor.textContent = 'Komponen ' + (i + 1);
+        }
     });
 }
 
@@ -2083,71 +2165,76 @@ updateRabButtons();
     line-height: 1.7;
 }
 
-/* Baris RAB (perbaikan Des 2026): kolom nama diberi porsi paling
-   besar + lebar minimum 200px supaya nama panjang ("Teknologi dan
-   Intervensi", "Pelatihan dan Pemberdayaan") tampil penuh; jumlah
-   lebar tetap 140px; keterangan mengisi sisa. Bila lebar tidak
-   cukup, baris melipat (wrap) — keterangan turun ke baris berikut,
-   bukan memotong nama. */
+/* Kartu per komponen RAB (16 Des 2026): urutan isian mengikuti
+   cara mengisi — nama komponen, satuan, volume, harga satuan,
+   jumlah otomatis, lalu keterangan. Tiap kolom berlabel supaya
+   tidak perlu menebak dari placeholder. */
 .proposal-rab-row {
+    border: 1px solid #dce8df;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: #fbfdfc;
+}
+
+.rab-kepala {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.rab-nomor {
+    font-size: 13px;
+    font-weight: 700;
+    color: #216b45;
+}
+
+.rab-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+.rab-field > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4a5d50;
+}
+
+.proposal-rab-row .rab-detail-wrap {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 10px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
+}
+
+.proposal-rab-row .rab-detail-wrap .rab-field {
+    margin-bottom: 10px;
+    min-width: 0;
 }
 
 .proposal-rab-row .rab-jumlah {
-    flex: 0 0 140px;
-    min-width: 0;
+    background: #eef6f1;
+    font-weight: 700;
+    color: #20563c;
 }
 
-/* Pembungkus keterangan + tombol hapus: satu unit lipatan (Des 2026).
-   Bila lebar baris tidak cukup, keduanya turun BERSAMA ke baris
-   berikut (keterangan lebar penuh, hapus di sampingnya) — tombol hapus
-   tidak lagi yatim sendirian di baris bawah. Keterangan diberi
-   min-width 180px supaya placeholder "Keterangan (opsional)" tampil
-   penuh, bukan terpotong. */
-.proposal-rab-row .rab-sisa-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 2 1 240px;
-    min-width: 240px;
+.rab-duplikat {
+    margin-top: 6px;
+    padding: 8px 12px;
+    background: #eef6f1;
+    border: 1px solid #cfe3d6;
+    border-radius: 10px;
+    color: #33523f;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
-.proposal-rab-row .rab-sisa-wrap .rab-keterangan {
-    flex: 1 1 180px;
-    min-width: 180px;
-}
-
-.proposal-rab-row .rab-sisa-wrap .proposal-remove-member {
-    flex: 0 0 auto;
-}
-
-/* Rincian per item RAB (Batch 2 C1): satuan, volume, harga satuan.
-   Satu unit lipatan di bawah baris utama; jumlah terisi otomatis
-   dari volume x harga satuan (lihat hitungTotalRab). */
-.proposal-rab-row .rab-detail-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1 1 100%;
-}
-
-.proposal-rab-row .rab-detail-wrap .rab-satuan {
-    flex: 1 1 120px;
-    min-width: 0;
-}
-
-.proposal-rab-row .rab-detail-wrap .rab-volume {
-    flex: 1 1 100px;
-    min-width: 0;
-}
-
-.proposal-rab-row .rab-detail-wrap .rab-harga-satuan {
-    flex: 1 1 140px;
-    min-width: 0;
+@media (max-width: 768px) {
+    .proposal-rab-row .rab-detail-wrap {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 .proposal-rab-total {
@@ -2167,16 +2254,18 @@ updateRabButtons();
     color: #20563c;
 }
 
+/* Kotak saran RAB (16 Des 2026): hijau lembut, bukan kuning —
+   isinya rekomendasi sederhana, bukan peringatan keras. */
 .proposal-rab-warning {
     display: flex;
     gap: 10px;
     align-items: flex-start;
     margin-top: 12px;
     padding: 14px 16px;
-    background: #fff3cd;
-    border: 1px solid #ffecb5;
+    background: #eef6f1;
+    border: 1px solid #cfe3d6;
     border-radius: 12px;
-    color: #664d03;
+    color: #33523f;
     font-size: 12px;
     line-height: 1.7;
 }
