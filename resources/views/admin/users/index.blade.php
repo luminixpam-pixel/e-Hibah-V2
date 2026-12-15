@@ -547,6 +547,20 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label fw-bold">Fakultas (wajib untuk Pimpinan Fakultas/Dekan)</label>
+                            <select name="fakultas_id" class="form-select">
+                                <option value="">— Pilih Fakultas —</option>
+                                @foreach (($daftarFakultas ?? []) as $fak)
+                                    <option value="{{ $fak->id }}"
+                                        {{ (int) ($u->fakultas_id ?? 0) === (int) $fak->id ? 'selected' : '' }}>
+                                        {{ $fak->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Dekan hanya melihat dan memverifikasi proposal fakultas ini.</div>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label fw-bold">
                                 Password Baru (kosongkan bila tidak diubah)
                             </label>

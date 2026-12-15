@@ -128,7 +128,9 @@ class AdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users', 'search'));
+        $daftarFakultas = \App\Models\Fakultas::orderBy('nama')->get();
+
+        return view('admin.users.index', compact('users', 'search', 'daftarFakultas'));
     }
 
     /**
@@ -148,6 +150,9 @@ class AdminController extends Controller
             'name' => 'required|string|max:255',
             'username' => ['required', 'string', Rule::unique('users')->ignore($user->id)],
             'role' => 'required|in:admin,pengaju,reviewer,lppm,dekan,kepala_lppm',
+            // Dekan wajib punya fakultas: tanpa itu cakupan datanya
+            // kosong dan ia melihat semua fakultas (16 Des 2026).
+            'fakultas_id' => 'required_if:role,dekan|nullable|exists:fakultas,id',
             'password' => 'nullable|min:8|confirmed', // 'confirmed' berarti butuh input password_confirmation
         ], PesanValidasi::pesan([
             'name' => 'Nama',
@@ -170,6 +175,7 @@ class AdminController extends Controller
         $user->name = $request->name;
         $user->username = $request->username;
         $user->role = $request->role;
+        $user->fakultas_id = $request->role === 'dekan' ? $request->fakultas_id : $user->fakultas_id;
 
         // 🔑 Jika password diisi (untuk user lokal), update hashed passwordnya
         if ($request->filled('password')) {
