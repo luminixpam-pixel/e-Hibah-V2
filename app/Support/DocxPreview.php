@@ -13,17 +13,24 @@ class DocxPreview
 {
     public static function keHtml(string $path): ?string
     {
-        if (! class_exists(\ZipArchive::class) || ! is_file($path)) {
+        if (! is_file($path)) {
             return null;
         }
 
-        $zip = new \ZipArchive;
-        if ($zip->open($path) !== true) {
-            return null;
+        $xml = null;
+        if (class_exists(\ZipArchive::class)) {
+            $zip = new \ZipArchive;
+            if ($zip->open($path) === true) {
+                $xml = $zip->getFromName('word/document.xml');
+                $zip->close();
+            }
         }
-        $xml = $zip->getFromName('word/document.xml');
-        $zip->close();
-        if ($xml === false) {
+        if (! is_string($xml) || $xml === '') {
+            // Cadangan bila ekstensi zip tidak aktif: baca lewat
+            // stream zip:// yang disediakan PHP.
+            $xml = @file_get_contents('zip://'.str_replace('#', '%23', $path).'#word/document.xml');
+        }
+        if (! is_string($xml) || $xml === '') {
             return null;
         }
 

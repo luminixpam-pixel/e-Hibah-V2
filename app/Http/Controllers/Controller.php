@@ -70,14 +70,13 @@ class Controller extends BaseController
             }
 
             $isiHtml = \App\Support\DocxPreview::keHtml(Storage::disk('public')->path($path));
-            if ($isiHtml !== null) {
-                return response()
-                    ->view('admin.template.preview-docx', [
-                        'template' => (object) ['nama_template' => $displayName],
-                        'isiHtml' => $isiHtml,
-                    ])
-                    ->header('Content-Disposition', 'inline');
-            }
+
+            return response()
+                ->view('admin.template.preview-docx', [
+                    'template' => (object) ['nama_template' => $displayName],
+                    'isiHtml' => $isiHtml ?? '<p>Isi dokumen ini belum bisa ditampilkan sebagai pratinjau. Silakan unduh berkas aslinya untuk membacanya.</p>',
+                ])
+                ->header('Content-Disposition', 'inline');
         }
 
         if ($mimeType && in_array($mimeType, self::PREVIEWABLE_MIME_TYPES, true)) {
