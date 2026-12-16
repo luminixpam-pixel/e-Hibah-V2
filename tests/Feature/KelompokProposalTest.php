@@ -37,12 +37,14 @@ test('kelompokProposal: daftar terurut per kelompok status dengan kepala kelompo
         ]);
     }
 
-    // Tanpa pilihan kelompok: langsung masuk kelompok pertama
-    // yang ada isinya (Draft), tanpa kartu pilihan.
+    // Tanpa pilihan kelompok (kartu "Proposal Saya", 17 Des
+    // 2026): semua kelompok tampil dalam satu halaman.
     $this->actingAs($pengaju)->get(route('proposal.index'))
         ->assertOk()
         ->assertSee('Proposal Draft')
-        ->assertDontSee('Proposal Dikirim');
+        ->assertSee('Proposal Dikirim')
+        ->assertSee('Proposal Disetujui')
+        ->assertSee('Proposal Ditolak');
 
     // Menu kelompok Dikirim & Proses membuka kelompok itu saja.
     $this->actingAs($pengaju)->get(route('proposal.index', ['kelompok' => 'proses']))

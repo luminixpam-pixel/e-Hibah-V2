@@ -1305,30 +1305,15 @@ class ProposalController extends Controller
 
         // Langsung masuk halaman proposal sesuai kelompok
         // (16 Des 2026): menu sidebar per kelompok membuka
-        // kelompoknya masing-masing; tanpa pilihan dibuka
-        // kelompok pertama yang ada isinya. Tidak ada kartu
-        // pilihan dan tidak ada tombol kelompok lain di halaman.
-        $kelompokAktif = $request->query('kelompok');
-        if (! array_key_exists($kelompokAktif, $jumlahKelompok)) {
-            // Staf (LPPM/admin/dekan/kepala LPPM) membuka daftar
-            // untuk memantau proposal yang sudah masuk, jadi
-            // kelompok awalnya Dikirim & Proses — bukan Draft
-            // milik pengusul (16 Des 2026). Pengaju/reviewer
-            // tetap mulai dari kelompok pertama yang ada isinya.
-            $urutanAwal = in_array($role, self::ROLE_STAF_MONITORING, true)
-                ? ['proses', 'disetujui', 'ditolak', 'draft']
-                : ['draft', 'proses', 'disetujui', 'ditolak'];
-            $kelompokAktif = collect($urutanAwal)
-                ->first(fn ($kelompok) => $jumlahKelompok[$kelompok] > 0) ?: 'draft';
-        }
-
-        // Staf tanpa pilihan kelompok: tampilkan semua kelompok
-        // dalam satu halaman, terpisah per status (16 Des 2026).
-        $tampilPerKelompok = in_array($role, self::ROLE_STAF_MONITORING, true)
-            && ! array_key_exists($request->query('kelompok'), $jumlahKelompok);
-        if ($tampilPerKelompok) {
-            $kelompokAktif = 'semua';
-        }
+        // kelompoknya masing-masing. Tanpa pilihan kelompok
+        // (mis. kartu "Proposal Saya" di dasbor pengaju, 17 Des
+        // 2026) tampilkan SEMUA kelompok dalam satu halaman,
+        // terpisah per status dengan badge jumlah masing-masing
+        // — untuk semua peran, bukan hanya staf. Sebelumnya
+        // pengaju tanpa pilihan hanya melihat kelompok pertama
+        // (Draft), sehingga proposal terkirim seolah hilang.
+        $tampilPerKelompok = ! array_key_exists($request->query('kelompok'), $jumlahKelompok);
+        $kelompokAktif = $tampilPerKelompok ? 'semua' : $request->query('kelompok');
 
         $proposals = $tampilPerKelompok
             ? $semuaProposal
