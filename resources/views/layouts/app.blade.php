@@ -3073,7 +3073,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 var type = (resp.headers.get('content-type') || '').toLowerCase();
                 if (disp.indexOf('attachment') !== -1 || disp.indexOf('inline') !== -1) return true;
                 if (type.indexOf('application/pdf') === 0 || type.indexOf('image/') === 0) return true;
-                return false;
+                // Halaman HTML pratinjau (template DOCX / isi hasil edit,
+                // uji manual menyeluruh butir 47) adalah isi yang sah,
+                // bukan tanda berkas hilang. Berkas yang tidak ada
+                // dikembalikan sebagai redirect ke halaman daftar —
+                // itulah yang ditolak di sini.
+                if (resp.redirected) return false;
+                return resp.ok;
             })
             .catch(function () { return true; });
     }

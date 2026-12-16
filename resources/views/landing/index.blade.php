@@ -1055,6 +1055,15 @@
             margin-bottom: 14px;
         }
 
+        .announcement-isi-penuh { display: none; white-space: pre-line; }
+        .announcement-card.terbuka .announcement-isi-penuh { display: block; }
+        .announcement-card.terbuka .announcement-isi-ringkas { display: none; }
+        .announcement-baca {
+            background: none; border: none; padding: 0; cursor: pointer;
+            color: #087A36; font-weight: 700; font-size: 12px;
+        }
+        .announcement-baca:hover { text-decoration: underline; }
+
         .announcement-empty {
             grid-column: 1 / -1;
             text-align: center;
@@ -2017,7 +2026,12 @@
                     <div class="announcement-card">
                         <span class="announcement-tag">{{ $pengumuman->kategori === 'eksternal' ? 'Eksternal' : 'Internal' }}</span>
                         <h3>{{ $pengumuman->judul }}</h3>
-                        <p>{{ $pengumuman->isi }}</p>
+                        <p class="announcement-isi-ringkas">{{ \Illuminate\Support\Str::limit($pengumuman->isi, 160) }}</p>
+                        <p class="announcement-isi-penuh">{{ $pengumuman->isi }}</p>
+                        @if (\Illuminate\Support\Str::length($pengumuman->isi) > 160)
+                            <button type="button" class="announcement-baca"
+                                    onclick="this.closest('.announcement-card').classList.toggle('terbuka'); this.textContent = this.closest('.announcement-card').classList.contains('terbuka') ? 'Tutup' : 'Baca selengkapnya';">Baca selengkapnya</button>
+                        @endif
                         <p>
                             <small>{{ $pengumuman->published_at->format('d M Y') }}</small>
                             @if ($pengumuman->file)

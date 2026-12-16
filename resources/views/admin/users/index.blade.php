@@ -383,6 +383,12 @@
             </div>
         @endif
 
+        <div class="mb-3">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#tambahUserModal">
+                <i class="bi bi-person-plus-fill me-1"></i> Tambah Pengguna
+            </button>
+        </div>
+
         {{-- PENCARIAN --}}
         <form action="{{ route('admin.users.index') }}"
               method="GET"
@@ -475,6 +481,76 @@
             {{ $users->links('pagination.e-hibah') }}
         </div>
 
+    </div>
+</div>
+
+{{-- MODAL TAMBAH PENGGUNA --}}
+<div class="modal fade" id="tambahUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-person-plus-fill text-success me-2"></i>
+                    Tambah Pengguna
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ route('admin.users.store') }}" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nama *</label>
+                        <input type="text" name="name" class="form-control" required value="{{ old('name') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username *</label>
+                        <input type="text" name="username" class="form-control" required value="{{ old('username') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ old('email') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Role *</label>
+                        <select name="role" class="form-select" required>
+                            @foreach ([
+                                'admin' => 'Administrator TI',
+                                'pengaju' => 'Pengaju Penelitian',
+                                'reviewer' => 'Reviewer Proposal',
+                                'lppm' => 'Pengelola LPPM',
+                                'dekan' => 'Pimpinan Fakultas',
+                                'kepala_lppm' => 'Kepala LPPM'
+                            ] as $val => $label)
+                                <option value="{{ $val }}" {{ old('role') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fakultas (wajib untuk Pimpinan Fakultas/Dekan)</label>
+                        <select name="fakultas_id" class="form-select">
+                            <option value="">— Pilih Fakultas —</option>
+                            @foreach (($daftarFakultas ?? []) as $fak)
+                                <option value="{{ $fak->id }}" {{ (int) old('fakultas_id') === (int) $fak->id ? 'selected' : '' }}>{{ $fak->nama_fakultas }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Kata Sandi Awal *</label>
+                        <input type="password" name="password" class="form-control" minlength="8" required autocomplete="new-password">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Konfirmasi Kata Sandi *</label>
+                        <input type="password" name="password_confirmation" class="form-control" minlength="8" required autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-save">
+                        <i class="bi bi-check-circle me-1"></i> Tambah Pengguna
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

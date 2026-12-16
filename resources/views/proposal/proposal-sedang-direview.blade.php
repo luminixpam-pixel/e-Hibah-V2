@@ -185,11 +185,24 @@
 
                                 <a
                                     href="{{ route('monitoring.proposalPerluDireview') }}#proposal-{{ $proposal->id }}"
-                                    class="btn btn-primary btn-sm w-100 shadow-sm"
+                                    class="btn btn-primary btn-sm w-100 shadow-sm mb-2"
                                 >
                                     <i class="bi bi-pencil-square"></i>
                                     Ubah Reviewer &amp; Tenggat
                                 </a>
+                                {{-- Ubah tenggat langsung (uji manual menyeluruh
+                                     butir 29): form terlihat tanpa pindah halaman,
+                                     memakai endpoint perpanjangTenggat yang sama. --}}
+                                <form action="{{ route('proposal.perpanjangTenggat', $proposal->id) }}" method="POST">
+                                    @csrf
+                                    <label class="small fw-bold text-muted d-block text-start">Tenggat Penilaian Baru</label>
+                                    <input type="datetime-local" name="review_deadline"
+                                           class="form-control form-control-sm mb-1"
+                                           value="{{ old('review_deadline', $deadline ? $deadline->format('Y-m-d\TH:i') : '') }}"
+                                           min="{{ now()->format('Y-m-d\TH:i') }}"
+                                           max="{{ now()->addYears(2)->format('Y-m-d\TH:i') }}" required>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm w-100 fw-bold">Simpan Tenggat Baru</button>
+                                </form>
 
                             @else
 

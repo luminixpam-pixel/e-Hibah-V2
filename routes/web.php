@@ -374,6 +374,7 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     // User Management
     Route::get('/admin/users', [AdminController::class, 'indexUsers'])->name('admin.users.index');
+    Route::post('/admin/users', [AdminController::class, 'storeUser'])->name('admin.users.store');
     Route::put('/admin/users/{id}', [AdminController::class, 'updateUser'])->name('admin.users.update');
     Route::post('/admin/update-role/{id}', [DashboardController::class, 'updateRole'])->name('admin.updateRole');
 

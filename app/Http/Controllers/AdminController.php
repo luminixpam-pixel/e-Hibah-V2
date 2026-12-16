@@ -134,6 +134,48 @@ class AdminController extends Controller
     }
 
     /**
+     * Tambah pengguna baru oleh admin (uji manual menyeluruh butir 43).
+     */
+    public function storeUser(Request $request)
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => ['required', 'string', 'max:255', Rule::unique('users')],
+            'email' => 'nullable|email|max:255|unique:users,email',
+            'role' => 'required|in:admin,pengaju,reviewer,lppm,dekan,kepala_lppm',
+            'fakultas_id' => 'required_if:role,dekan|nullable|exists:fakultas,id',
+            'password' => 'required|min:8|confirmed',
+        ], PesanValidasi::pesan([
+            'name' => 'Nama',
+            'username' => 'Username',
+            'email' => 'Email',
+            'role' => 'Role',
+            'password' => 'Kata sandi',
+        ]));
+
+        $fakultas = $request->filled('fakultas_id')
+            ? \App\Models\Fakultas::find($request->fakultas_id)
+            : null;
+
+        User::create([
+            'name' => $request->name,
+            'nama_lengkap' => $request->name,
+            'username' => $request->username,
+            'email' => $request->email ?: $request->username.'@yarsi.ac.id',
+            'role' => $request->role,
+            'fakultas_id' => $request->fakultas_id,
+            'fakultas' => $fakultas?->nama_fakultas,
+            'password' => Hash::make($request->password),
+        ]);
+
+        return back()->with('success', 'Pengguna baru berhasil ditambahkan.');
+    }
+
+    /**
      * Update data user (Username & Password)
      */
     public function updateUser(Request $request, $id)
