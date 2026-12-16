@@ -86,9 +86,10 @@
 
 .halaman-monev .aksi-monev {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 6px;
     justify-content: flex-end;
+    white-space: nowrap;
 }
 .halaman-monev .btn-lihat,
 .halaman-monev .btn-monev-file {
@@ -190,7 +191,7 @@
                         <th class="text-start" style="min-width: 240px;">Uraian Temuan</th>
                         <th>Status Temuan</th>
                         <th>Diperbarui</th>
-                        <th class="text-end pe-3" style="min-width: 230px;">Aksi</th>
+                        <th class="text-end pe-3" style="min-width: 560px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>

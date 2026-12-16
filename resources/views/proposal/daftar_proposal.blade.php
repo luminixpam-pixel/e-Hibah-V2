@@ -752,8 +752,8 @@
                                                             @if($proposal->file_path)
                                                                 @php $ekstensi = strtolower(pathinfo($proposal->file_path, PATHINFO_EXTENSION)); @endphp
 
-                                                                @if($ekstensi === 'pdf')
-                                                                    <iframe src="{{ route('proposal.preview', $proposal->id) }}#toolbar=0" width="100%" height="700px" style="border: none;" loading="lazy" title="Pratinjau {{ $proposal->judul }}"></iframe>
+                                                                @if(in_array($ekstensi, ['pdf', 'docx'], true))
+                                                                    <iframe src="{{ route('proposal.preview', $proposal->id) }}#toolbar=0" width="100%" height="700px" style="border: none; background:#fff;" loading="lazy" title="Pratinjau {{ $proposal->judul }}"></iframe>
                                                                 @elseif(in_array($ekstensi, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true))
                                                                     <div class="d-flex align-items-center justify-content-center h-100 p-4">
                                                                         <img src="{{ route('proposal.preview', $proposal->id) }}" alt="Pratinjau {{ $proposal->judul }}" class="img-fluid" style="max-height: 680px;">
