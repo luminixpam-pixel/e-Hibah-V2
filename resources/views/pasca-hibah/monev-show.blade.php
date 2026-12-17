@@ -153,7 +153,7 @@
             </div>
         @endif
 
-        {{-- BERKAS PASCA-HIBAH PROPOSAL INI (17 Des 2026) --}
+        {{-- BERKAS PASCA-HIBAH PROPOSAL INI (17 Des 2026) --}}
         <h5 class="fw-bold text-dark mb-3">Berkas Pasca-Hibah Proposal Ini</h5>
         <div class="finding-card mb-4">
             <div class="d-flex flex-wrap gap-2">
