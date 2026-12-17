@@ -63,28 +63,28 @@
                         <div class="mb-3">
                             <label class="form-label">Honorarium — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="penelitian[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.honor', $batasPenelitian['honor']) }}">
+                                <input type="number" name="penelitian[honor]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('penelitian.honor', $batasPenelitian['honor']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Penelitian — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="penelitian[penelitian]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.penelitian', $batasPenelitian['penelitian']) }}">
+                                <input type="number" name="penelitian[penelitian]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('penelitian.penelitian', $batasPenelitian['penelitian']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Perjalanan Dinas — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="penelitian[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.perjalanan', $batasPenelitian['perjalanan']) }}">
+                                <input type="number" name="penelitian[perjalanan]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('penelitian.perjalanan', $batasPenelitian['perjalanan']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Luaran — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="penelitian[luaran]" class="form-control" required min="0" max="100" step="1" value="{{ old('penelitian.luaran', $batasPenelitian['luaran']) }}">
+                                <input type="number" name="penelitian[luaran]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('penelitian.luaran', $batasPenelitian['luaran']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
@@ -94,42 +94,42 @@
                         <div class="mb-3">
                             <label class="form-label">Honorarium dan Upah/Jasa — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[honor]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor', $batasPkm['honor']) }}">
+                                <input type="number" name="pkm[honor]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.honor', $batasPkm['honor']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Honorarium saja — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[honor_sub]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.honor_sub', $batasPkm['honor_sub']) }}">
+                                <input type="number" name="pkm[honor_sub]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.honor_sub', $batasPkm['honor_sub']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Teknologi dan Intervensi — minimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[teknologi]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.teknologi', $batasPkm['teknologi']) }}">
+                                <input type="number" name="pkm[teknologi]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.teknologi', $batasPkm['teknologi']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Pelatihan dan Pemberdayaan — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[pelatihan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.pelatihan', $batasPkm['pelatihan']) }}">
+                                <input type="number" name="pkm[pelatihan]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.pelatihan', $batasPkm['pelatihan']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Perjalanan Dinas — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[perjalanan]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.perjalanan', $batasPkm['perjalanan']) }}">
+                                <input type="number" name="pkm[perjalanan]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.perjalanan', $batasPkm['perjalanan']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Biaya Lainnya — maksimal</label>
                             <div class="input-group">
-                                <input type="number" name="pkm[lainnya]" class="form-control" required min="0" max="100" step="1" value="{{ old('pkm.lainnya', $batasPkm['lainnya']) }}">
+                                <input type="number" name="pkm[lainnya]" class="form-control" disabled required min="0" max="100" step="1" value="{{ old('pkm.lainnya', $batasPkm['lainnya']) }}">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
@@ -170,15 +170,15 @@
                     @foreach (old('komponen', $daftarKomponen) as $namaKomponen)
                         <div class="input-group mb-2 baris-komponen">
                             <span class="input-group-text nomor-komponen">{{ $loop->iteration }}</span>
-                            <input type="text" name="komponen[]" class="form-control" maxlength="100"
+                            <input type="text" name="komponen[]" class="form-control" maxlength="100" disabled
                                    value="{{ $namaKomponen }}" placeholder="Nama komponen">
-                            <button type="button" class="btn btn-outline-secondary" data-geser="naik" title="Naikkan urutan" aria-label="Naikkan urutan">
+                            <button type="button" class="btn btn-outline-secondary" data-geser="naik" disabled title="Naikkan urutan" aria-label="Naikkan urutan">
                                 <i class="bi bi-arrow-up"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary" data-geser="turun" title="Turunkan urutan" aria-label="Turunkan urutan">
+                            <button type="button" class="btn btn-outline-secondary" data-geser="turun" disabled title="Turunkan urutan" aria-label="Turunkan urutan">
                                 <i class="bi bi-arrow-down"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-danger" data-hapus-baris title="Hapus komponen ini" aria-label="Hapus komponen ini">
+                            <button type="button" class="btn btn-outline-danger" data-hapus-baris disabled title="Hapus komponen ini" aria-label="Hapus komponen ini">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>

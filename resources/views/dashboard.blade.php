@@ -702,7 +702,7 @@
                             <input type="text"
                                 class="form-control bg-light"
                                 value="{{ $user->fakultas ?? 'Belum diatur di profil' }}"
-                                readonly>
+                                readonly title="Diambil otomatis dari profil Anda, tidak bisa diubah di sini">
                         </div>
                         <input type="hidden" name="fakultas_prodi" value="{{ $user->fakultas }}">
                         <small class="text-muted" style="font-size: 0.7rem;">*Data diambil otomatis dari profil Anda</small>

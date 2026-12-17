@@ -217,11 +217,11 @@
 
     {{-- TOMBOL NAVIGASI --}}
     <div class="d-flex justify-content-between my-4">
-        <a href="#" class="btn btn-light border">
+        <a href="{{ route('monitoring.reviewSelesai') }}" class="btn btn-light border">
             <i class="bi bi-chevron-left"></i> Hasil Review
         </a>
 
-        <a href="#" class="btn btn-light border">
+        <a href="{{ route('monitoring.proposalSedangDireview') }}" class="btn btn-light border">
             <i class="bi bi-chevron-left"></i> Sedang Direview
         </a>
     </div>

@@ -21,6 +21,11 @@
 @method('PUT')
 
 <div class="mb-3">
+    <label>Track</label>
+    <input type="text" class="form-control" value="{{ $rubrik->track }}" disabled title="Track rubrik tidak bisa diubah">
+</div>
+
+<div class="mb-3">
     <label>Nama rubrik</label>
     <input type="text" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama', $rubrik->nama) }}" required>
     @error('nama')

@@ -400,6 +400,29 @@
     cursor: default;
 }
 
+/* Isian terkunci (17 Des 2026): kolom yang tidak bisa diedit harus
+   terlihat nonaktif di seluruh sistem, bukan seperti isian aktif
+   yang terasa error saat diklik. Berlaku untuk readonly (nilainya
+   tetap terkirim) dan disabled (tidak terkirim). */
+body input[readonly]:not([type="checkbox"]):not([type="radio"]),
+body textarea[readonly],
+body input:disabled:not([type="checkbox"]):not([type="radio"]),
+body select:disabled,
+body textarea:disabled {
+    background-color: #eef1f3 !important;
+    color: #6b7280 !important;
+    border-color: #d7dde2 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+}
+body button:disabled,
+body .btn.disabled,
+body a.btn.disabled {
+    opacity: .55 !important;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
 /* Header */
 #topHeader {
     position: sticky;

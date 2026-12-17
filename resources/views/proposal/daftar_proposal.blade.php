@@ -649,8 +649,9 @@
                                             <i class="bi bi-pencil-square fs-5"></i>
                                         </a>
                                     @else
-                                        <button type="button"
-                                                onclick="ehibahAlert('Terkunci', 'Anda tidak dapat mengedit proposal pada status ini atau masa hibah telah berakhir.')"
+                                        <button type="button" disabled
+                                                title="Terkunci: Anda tidak dapat mengedit proposal pada status ini atau masa hibah telah berakhir."
+                                                aria-label="Edit proposal terkunci"
                                                 class="btn btn-md border-0 shadow-sm d-flex align-items-center justify-content-center"
                                                 style="background-color: #f5f5f5; color: #bdbdbd; width: 32px; height: 32px; border-radius: 10px;">
                                             <i class="bi bi-pencil-square fs-5"></i>

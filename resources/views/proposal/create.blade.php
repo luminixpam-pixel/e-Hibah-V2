@@ -183,7 +183,7 @@
                             class="proposal-input"
                             value="{{ auth()->user()->nama_lengkap ?? '' }}"
                             placeholder="Nama lengkap dari profil Anda"
-                            readonly
+                            readonly title="Diambil dari nama lengkap di profil Anda, tidak bisa diubah di sini"
                         >
                     </div>
 

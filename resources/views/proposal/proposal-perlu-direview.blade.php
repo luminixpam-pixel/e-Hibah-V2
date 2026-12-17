@@ -1034,7 +1034,7 @@
                                 @if(auth()->user()->role === 'reviewer')
                                     @if($hasReviewed)
                                         {{-- ✅ sudah memberi nilai => tidak bisa menilai file yang sama --}}
-                                        <button type="button" class="btn btn-action btn-outline-success w-100" disabled>
+                                        <button type="button" class="btn btn-action btn-outline-success w-100" disabled title="Sudah dinilai, menunggu reviewer lain">
                                             <i class="bi bi-check-circle-fill me-1"></i> Selesai
                                         </button>
                                         <div class="text-muted small mt-1">Menunggu reviewer lain</div>

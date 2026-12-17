@@ -103,7 +103,7 @@
                                          menampilkan nama admin (dan update() ikut
                                          menyimpannya sebagai nama ketua). --}}
                                     <input type="text" name="nama_ketua" class="form-control border-0 bg-light"
-                                           value="{{ auth()->user()->nama_lengkap ?: $proposal->nama_ketua }}" readonly style="border-radius: 0 10px 10px 0;">
+                                           value="{{ auth()->user()->nama_lengkap ?: $proposal->nama_ketua }}" readonly title="Diambil dari nama lengkap di profil, tidak bisa diubah di sini" style="border-radius: 0 10px 10px 0;">
                                 </div>
                                 <small class="text-muted ms-1">Diambil dari nama lengkap di profil Anda</small>
                             </div>
@@ -114,7 +114,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text border-0 bg-light" style="color: #2e7d32;"><b>Rp</b></span>
                                     <input type="text" id="biaya_display" class="form-control border-0 bg-light"
-                                           value="{{ number_format($proposal->biaya, 0, ',', '.') }}" readonly
+                                           value="{{ number_format($proposal->biaya, 0, ',', '.') }}" readonly title="Dihitung otomatis dari rincian RAB di bawah"
                                            style="border-radius: 0 10px 10px 0; font-weight: bold; color: #2e7d32;">
                                     <input type="hidden" name="biaya" id="biaya_real" value="{{ $proposal->biaya }}">
                                 </div>

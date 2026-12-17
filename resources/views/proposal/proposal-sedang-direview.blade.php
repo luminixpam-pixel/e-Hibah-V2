@@ -151,7 +151,7 @@
 
                                 @if($isAssignedReviewer && $sudahMenilai)
 
-                                    <button type="button" class="btn btn-outline-success btn-sm w-100" disabled>
+                                    <button type="button" class="btn btn-outline-success btn-sm w-100" disabled title="Sudah dinilai, menunggu reviewer lain">
                                         <i class="bi bi-check-circle-fill"></i>
                                         Selesai
                                     </button>

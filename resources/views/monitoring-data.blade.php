@@ -156,11 +156,11 @@
     <div class="filter-box d-flex justify-content-between mb-4 flex-wrap gap-3">
         <div class="w-25 min-w-200">
             <label class="fw-semibold">Tahun Usulan</label>
-            <input id="tahun-usulan" class="form-control" type="text" readonly>
+            <input id="tahun-usulan" class="form-control" type="text" disabled title="Diisi otomatis dari periode aktif">
         </div>
         <div class="w-25 min-w-200">
             <label class="fw-semibold">Tahun Ajaran Pelaksanaan</label>
-            <input id="tahun-ajaran" class="form-control" type="text" readonly>
+            <input id="tahun-ajaran" class="form-control" type="text" disabled title="Diisi otomatis dari periode aktif">
         </div>
 
         @if($isAdmin)
