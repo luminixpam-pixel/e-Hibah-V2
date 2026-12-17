@@ -12,6 +12,19 @@ class Proposal extends Model
     protected $table = 'proposals';
 
     /**
+     * Label status untuk ditampilkan ke pengguna (17 Des 2026):
+     * 'Menunggu Keputusan' diberi keterangan menunggu keputusan
+     * Yayasan supaya tidak membingungkan. Nilai status di database
+     * tidak berubah.
+     */
+    public function labelStatus(): string
+    {
+        return $this->status === 'Menunggu Keputusan'
+            ? 'Menunggu Keputusan Yayasan'
+            : (string) $this->status;
+    }
+
+    /**
      * Kolom yang boleh diisi massal. PERHATIAN: 'status', 'user_id',
      * 'file_path', 'review_deadline', dan 'biaya' ada di sini karena
      * dipakai kode internal (ProposalController@store/update,

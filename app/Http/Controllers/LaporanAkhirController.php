@@ -184,7 +184,7 @@ class LaporanAkhirController extends Controller
             // pendanaannya. file_laporan ikut diambil agar form bisa
             // menandai proposal yang belum punya laporan kemajuan
             // (butir 1: laporan akhir wajib ada kemajuan dulu).
-            $myProposals = Proposal::where('status_pendanaan', 'Disetujui')->latest()->get(['id', 'judul', 'file_laporan']);
+            $myProposals = Proposal::where('status_pendanaan', 'Disetujui')->with('skema')->latest()->get(['id', 'judul', 'file_laporan', 'skema_id']);
         } else {
             // Mengambil proposal untuk dropdown select — milik sendiri
             // atau sebagai anggota Diterima, yang sudah Disetujui
@@ -197,8 +197,9 @@ class LaporanAkhirController extends Controller
                     });
             })
                 ->where('status_pendanaan', 'Disetujui')
+                ->with('skema')
                 ->latest()
-                ->get(['id', 'judul', 'file_laporan']);
+                ->get(['id', 'judul', 'file_laporan', 'skema_id']);
         }
 
         // Apakah user bisa mengunggah sama sekali: pemilik atau

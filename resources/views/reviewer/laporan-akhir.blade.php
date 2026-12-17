@@ -567,7 +567,7 @@
                         <select name="proposal_id" id="proposalSelectAdmin" class="form-select @error('proposal_id') is-invalid @enderror" required style="border-radius: 10px; padding: 10px;">
                             <option value="">-- Pilih Proposal --</option>
                             @foreach($myProposals as $p)
-                                <option value="{{ $p->id }}" data-kemajuan="{{ $p->file_laporan ? '1' : '0' }}">{{ $p->judul }}</option>
+                                <option value="{{ $p->id }}" data-kemajuan="{{ $p->file_laporan ? '1' : '0' }}" data-track="{{ \App\Models\Setting::trackDariKategori($p->skema?->kategori ?? '') }}">{{ $p->judul }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -621,17 +621,18 @@
                     $templateAkhirPkm = \App\Models\Template::where('jenis', 'laporan_akhir_pkm')->first();
                     $template = \App\Models\Template::where('jenis', 'laporan_akhir')->first();
                     $daftarTemplateAkhir = collect([
-                        ['label' => 'Penelitian', 'template' => $templateAkhirPenelitian],
-                        ['label' => 'PkM', 'template' => $templateAkhirPkm],
+                        ['label' => 'Penelitian', 'track' => 'penelitian', 'template' => $templateAkhirPenelitian],
+                        ['label' => 'PkM', 'track' => 'pkm', 'template' => $templateAkhirPkm],
                     ])->filter(fn ($item) => $item['template'] && $item['template']->file_path);
                     if ($daftarTemplateAkhir->isEmpty() && $template && $template->file_path) {
-                        $daftarTemplateAkhir = collect([['label' => '', 'template' => $template]]);
+                        $daftarTemplateAkhir = collect([['label' => '', 'track' => 'umum', 'template' => $template]]);
                     }
                 @endphp
 
                 @if($daftarTemplateAkhir->isNotEmpty())
                     <div class="d-flex flex-wrap gap-2">
                         @foreach($daftarTemplateAkhir as $item)
+                          <span class="d-flex flex-wrap gap-2" data-template-track="{{ $item['track'] }}">
                             <a href="{{ route('template.download', $item['template']->id) }}"
                                class="btn btn-sm btn-outline-success border-2 fw-bold px-3"
                                style="border-radius: 8px;"
@@ -646,6 +647,7 @@
                                     data-download-url="{{ route('template.download', $item['template']->id) }}">
                                 <i class="bi bi-eye me-1"></i> Preview{{ $item['label'] ? ' '.$item['label'] : ' Template' }}
                             </button>
+                          </span>
                         @endforeach
                     </div>
                 @else
@@ -670,7 +672,7 @@
                         <select name="proposal_id" id="proposalSelect" class="form-select @error('proposal_id') is-invalid @enderror" required style="border-radius: 10px; padding: 10px;">
                             <option value="">-- Pilih Proposal --</option>
                             @foreach($myProposals as $p)
-                                <option value="{{ $p->id }}" data-kemajuan="{{ $p->file_laporan ? '1' : '0' }}">{{ $p->judul }}</option>
+                                <option value="{{ $p->id }}" data-kemajuan="{{ $p->file_laporan ? '1' : '0' }}" data-track="{{ \App\Models\Setting::trackDariKategori($p->skema?->kategori ?? '') }}">{{ $p->judul }}</option>
                             @endforeach
                         </select>
                         @if (($myProposals ?? collect())->isEmpty())
@@ -842,7 +844,7 @@
                                  ditemukan di server" (bug #6). --}}
                             @if($p->file_laporan_akhir)
                             <div class="d-flex justify-content-center gap-2">
-                                <a href="{{ route('laporan.akhir.download', $p->id) }}"
+                                <a href="{{ route('proposal.tinjau', $p->id) }}"
                                    class="action-btn btn btn-light-success"
                                    style="background: #e8f5e9; color: #2e7d32;" title="Tinjau Detail">
                                     <i class="bi bi-eye-fill"></i>
@@ -976,6 +978,31 @@
     const cekKemajuanAdmin = pasangPeringatanKemajuan('proposalSelectAdmin', 'peringatanKemajuanAdmin', 'submitBtnAdmin');
     pasangTombolUnggah('uploadForm', 'submitBtn', 'btnText', 'btnSpinner', cekKemajuan);
     pasangTombolUnggah('uploadFormAdmin', 'submitBtnAdmin', null, null, cekKemajuanAdmin);
+
+    // Template laporan akhir mengikuti tipe proposal terpilih
+    // (17 Des 2026, pola laporan kemajuan): Penelitian hanya
+    // template Penelitian, PkM hanya template PkM; template generik
+    // jadi cadangan; belum memilih proposal = semua tampil.
+    function aturTautanTemplateAkhir() {
+        var select = document.getElementById('proposalSelect');
+        if (!select) return;
+        var opt = select.options[select.selectedIndex];
+        var track = opt ? opt.getAttribute('data-track') : null;
+        var blok = document.querySelectorAll('[data-template-track]');
+        var adaKategori = false;
+        blok.forEach(function (b) { if (b.getAttribute('data-template-track') === track) adaKategori = true; });
+        blok.forEach(function (b) {
+            var t = b.getAttribute('data-template-track');
+            var tampil = !track || t === track || (t === 'umum' && !adaKategori);
+            b.classList.toggle('d-none', !tampil);
+        });
+    }
+    (function () {
+        var select = document.getElementById('proposalSelect');
+        if (!select) return;
+        select.addEventListener('change', aturTautanTemplateAkhir);
+        aturTautanTemplateAkhir();
+    })();
 </script>
 @endpush
 @endsection

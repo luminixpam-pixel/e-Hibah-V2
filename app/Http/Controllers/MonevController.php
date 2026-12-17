@@ -165,9 +165,16 @@ class MonevController extends Controller
             ->latest()
             ->get();
 
+        // Berkas pasca-hibah proposal yang sama untuk dipratinjau
+        // dari halaman temuan (17 Des 2026): laporan kemajuan,
+        // logbook, dan laporan akhir — LPPM menilai temuan dari
+        // laporan itu, tidak perlu pindah menu.
+        $logbooks = $proposal->logbooks()->latest()->get();
+
         return view('pasca-hibah.monev-show', [
             'proposal' => $proposal,
             'findings' => $findings,
+            'logbooks' => $logbooks,
             'user' => auth()->user(),
         ]);
     }

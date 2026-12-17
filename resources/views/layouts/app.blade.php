@@ -1862,9 +1862,9 @@ body.sidebar-collapsed .sidebar-toggle {
                     <i class="bi bi-hourglass-split"></i> Antrean Verifikasi Fakultas
                 </a>
                 @endif
-                <a href="{{ route('proposal.index') }}">
-                    <i class="bi bi-file-earmark-text"></i> Daftar Proposal
-                </a>
+                {{-- 17 Des 2026: Daftar Proposal di grup Verifikasi
+                     dihapus — halaman yang sama sudah ada sebagai
+                     Monitoring → Status Proposal (navigasi ganda). --}}
                 <a href="{{ route('monitoring.proposalDisetujui') }}">
                     <i class="bi bi-check-circle"></i> Proposal Disetujui
                 </a>
@@ -1892,15 +1892,10 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('lppm.plotting') }}">
                     <i class="bi bi-person-plus"></i> Plotting Reviewer
                 </a>
-                <a href="{{ route('dashboard.lppm') }}">
-                    <i class="bi bi-activity"></i> Pemantauan Review
-                </a>
-                <a href="{{ route('monev.index') }}">
-                    <i class="bi bi-clipboard-check"></i> Monev
-                </a>
-                <a href="{{ route('monev-penilaian.index') }}">
-                    <i class="bi bi-clipboard-check"></i> Monev Penilaian (PkM)
-                </a>
+                {{-- 17 Des 2026: Pemantauan Review (= Dashboard),
+                     Monev, dan Monev Penilaian di grup Plotting
+                     dihapus — ganda dengan Dashboard dan grup
+                     Pelaporan. --}}
                 <a href="{{ route('admin.error-report.index') }}">
                     <i class="bi bi-bug"></i> Laporan Error
                 </a>
@@ -2030,7 +2025,9 @@ body.sidebar-collapsed .sidebar-toggle {
             </div>
         </div>
 
-        {{-- DATA HIBAH --}}
+        {{-- DATA HIBAH (hanya admin/LPPM: peran lain tidak punya
+             menu master, grupnya akan kosong) --}}
+        @if(in_array(Auth::user()->role, ['admin', 'lppm']))
         <div class="sidebar-group">
             <a class="main-nav-link dropdown-toggle{{ $isRiwayatMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
@@ -2041,10 +2038,10 @@ body.sidebar-collapsed .sidebar-toggle {
             </a>
 
             <div class="collapse sidebar-submenu{{ $isRiwayatMenuActive ? ' show' : '' }}" id="menuDataHibah">
-                <a href="{{ route('proposal.index') }}">
-                    <i class="bi bi-folder2-open"></i> Database Proposal
-                </a>
-
+                {{-- 17 Des 2026: Database Proposal dihapus — halaman
+                     yang sama sudah ada sebagai Monitoring → Status
+                     Proposal (navigasi ganda). Grup ini hanya untuk
+                     admin/LPPM yang punya menu master di bawah. --}}
                 @if(in_array(Auth::user()->role, ['admin', 'lppm']))
                 <a href="{{ route('admin.skema.index') }}">
                     <i class="bi bi-diagram-3"></i> Master Skema
@@ -2067,6 +2064,7 @@ body.sidebar-collapsed .sidebar-toggle {
                 @endif
             </div>
         </div>
+        @endif
 
         {{-- LAINNYA --}}
         <div class="sidebar-group">

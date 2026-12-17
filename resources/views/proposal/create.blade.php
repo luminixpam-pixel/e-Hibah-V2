@@ -732,8 +732,9 @@
                 <div class="proposal-team-info">
                     <i class="bi bi-people"></i>
                     <span>
-                        Anggota tim bersifat opsional. Anda dapat menambahkan
-                        nama anggota sesuai tim pengusul.
+                        Skema Kompetisi wajib menyertakan minimal 1 anggota
+                        (ketua + 1 atau 2 anggota). Skema Pembinaan dan PkM
+                        boleh tanpa anggota; skema Khusus ketua saja.
                     </span>
                 </div>
 

@@ -145,8 +145,10 @@ class LuaranController extends Controller
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
+            'tautan_jurnal' => 'nullable|url|max:2048',
             'file' => array_merge(['nullable', 'file'], Luaran::aturanFile($jenis)),
         ], [
+            'tautan_jurnal.url' => 'Tautan jurnal harus berupa alamat web yang valid (diawali http:// atau https://).',
             'file.mimes' => Luaran::pesanFile($jenis),
             'file.max' => $jenis === 'Video'
                 ? 'Ukuran file video maksimal 8 MB.'
@@ -169,6 +171,7 @@ class LuaranController extends Controller
             'judul' => $validated['judul'],
             'status' => $validated['status'],
             'file' => $path,
+            'tautan_jurnal' => $validated['tautan_jurnal'] ?? null,
             'created_by' => auth()->user()->id,
         ]);
 
@@ -219,8 +222,10 @@ class LuaranController extends Controller
             'jenis' => ['required', Rule::in(Luaran::JENIS)],
             'judul' => 'required|string|max:255',
             'status' => 'required|in:Draft,Submitted,Published,Granted',
+            'tautan_jurnal' => 'nullable|url|max:2048',
             'file' => array_merge(['nullable', 'file'], Luaran::aturanFile($jenis)),
         ], [
+            'tautan_jurnal.url' => 'Tautan jurnal harus berupa alamat web yang valid (diawali http:// atau https://).',
             'file.mimes' => Luaran::pesanFile($jenis),
             'file.max' => $jenis === 'Video'
                 ? 'Ukuran file video maksimal 8 MB.'
@@ -249,6 +254,7 @@ class LuaranController extends Controller
             'jenis' => $validated['jenis'],
             'judul' => $validated['judul'],
             'status' => $validated['status'],
+            'tautan_jurnal' => $validated['tautan_jurnal'] ?? null,
         ];
 
         if ($request->hasFile('file')) {

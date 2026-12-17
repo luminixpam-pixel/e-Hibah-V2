@@ -87,6 +87,13 @@
                             </div>
                         @endif
                     </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label fw-bold small text-muted">Tautan / Alamat Web Jurnal (Opsional)</label>
+                        <input type="url" name="tautan_jurnal" class="form-control @error('tautan_jurnal') is-invalid @enderror" value="{{ old('tautan_jurnal', $luaran->tautan_jurnal) }}" placeholder="Contoh: https://jurnal.yarsi.ac.id/index.php/.../article/view/123" maxlength="2048" style="border-radius: 10px; padding: 10px;">
+                        @error('tautan_jurnal')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
                     <div class="col-12 mb-4">
                         <label class="form-label fw-bold small text-muted">Judul Luaran</label>
                         <input type="text" name="judul" class="form-control @error('judul') is-invalid @enderror" value="{{ old('judul', $luaran->judul) }}" maxlength="255" required style="border-radius: 10px; padding: 10px;">

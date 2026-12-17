@@ -39,7 +39,7 @@
                         @endif
                     </small>
                     <div class="diikuti-meta">
-                        <span class="diikuti-status">{{ $p->status }}</span>
+                        <span class="diikuti-status">{{ $p->labelStatus() }}</span>
                         @if ($keanggotaanSaya && $keanggotaanSaya->status_konfirmasi === 'Diterima')
                             <span class="badge bg-success">Anggota — Diterima</span>
                         @elseif ($keanggotaanSaya)

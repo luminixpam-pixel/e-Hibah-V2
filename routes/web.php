@@ -397,7 +397,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Rubrik penilaian (Tier 2, 30 Nov 2026; dilengkapi 30 Nov 2026:
     // tambah rubrik, toggle aktif, hapus kriteria/rubrik) — dikelola
-    // superadmin (role admin). Rubrik 'penelitian' adalah fallback
+    // admin. Rubrik 'penelitian' adalah fallback
     // untuk semua proposal yang belum punya rubrik track sendiri
     // (lihat Rubrik::untukProposal()).
     Route::get('/admin/rubrik', [RubrikController::class, 'index'])->name('admin.rubrik.index');

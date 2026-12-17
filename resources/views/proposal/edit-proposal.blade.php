@@ -377,6 +377,7 @@
                                             <i class="bi bi-plus-circle me-1"></i> Tambah
                                         </button>
                                     </label>
+                                    <small class="text-muted d-block mb-2">Skema Kompetisi wajib minimal 1 anggota saat kirim. Pembinaan dan PkM boleh tanpa anggota; Khusus ketua saja.</small>
 
                                     @php
                                         $anggota = is_array($proposal->anggota) ? $proposal->anggota : (json_decode($proposal->anggota, true) ?? []);

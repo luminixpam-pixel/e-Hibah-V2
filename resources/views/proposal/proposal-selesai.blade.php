@@ -591,7 +591,7 @@
                         <th class="text-start" style="min-width: 150px;">Judul Proposal & Pengusul</th>
                         <th class="text-start" style="min-width: 90px;">Reviewer</th>
                         <th style="min-width: 76px;">Skor Akhir</th>
-                        <th style="min-width: 120px;">Rangkuman Pendanaan (Yayasan)</th>
+                        <th style="min-width: 120px;">Keputusan Akhir (dari Yayasan)</th>
                         <th style="min-width: 120px;">Hasil Review</th>
                     </tr>
                 </thead>
@@ -673,11 +673,11 @@
                                 <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="status_pendanaan" aria-label="Rangkuman Pendanaan (Yayasan)"
+                                    <select name="status_pendanaan" aria-label="Keputusan Akhir (dari Yayasan)"
                                             class="form-select keputusan-select shadow-sm border-{{ $proposal->status == 'Disetujui' ? 'success' : ($proposal->status == 'Ditolak' ? 'danger' : 'primary') }}">
 
                                         <option value="" disabled {{ ! $isDone && ! $isMenungguKeputusan ? 'selected' : '' }}>-- Pilih --</option>
-                                        <option value="Menunggu Keputusan" {{ $isMenungguKeputusan ? 'selected' : '' }}>Menunggu Keputusan</option>
+                                        <option value="Menunggu Keputusan" {{ $isMenungguKeputusan ? 'selected' : '' }}>Menunggu Keputusan Yayasan</option>
                                         @if(Auth::user()->role === 'admin')
                                         <option value="Disetujui" {{ $proposal->status == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
                                         <option value="Ditolak" {{ $proposal->status == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>

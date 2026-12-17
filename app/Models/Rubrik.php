@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Rubrik penilaian (Tier 2, 30 Nov 2026): satu baris per track.
  * Track memakai nama kategori skema huruf kecil ('penelitian',
  * 'khusus', 'pkm', ...). Kriteria + bobot tinggal di
- * rubrik_kriterias dan dikelola superadmin (role admin) lewat
+ * rubrik_kriterias dan dikelola admin lewat
  * RubrikController — bukan lagi konstanta di ReviewerController.
  * Rubrik baru bisa dibuat admin dari UI (tanpa ubah kode) dan
  * langsung dipakai proposal berkategori itu — lihat untukProposal().

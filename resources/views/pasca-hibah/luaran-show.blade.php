@@ -120,6 +120,14 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+                    <div class="col-12 mb-3">
+                        <label class="form-label fw-bold small text-muted">Tautan / Alamat Web Jurnal (Opsional)</label>
+                        <input type="url" name="tautan_jurnal" class="form-control @error('tautan_jurnal') is-invalid @enderror" value="{{ old('tautan_jurnal') }}" placeholder="Contoh: https://jurnal.yarsi.ac.id/index.php/.../article/view/123" maxlength="2048" style="border-radius: 10px; padding: 10px;">
+                        <small class="text-muted">Isi bila luaran sudah terbit, supaya publikasi bisa dicek langsung.</small>
+                        @error('tautan_jurnal')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
                     <div class="col-12 mb-4">
                         <label class="form-label fw-bold small text-muted">Judul Luaran</label>
                         <input type="text" name="judul" class="form-control @error('judul') is-invalid @enderror" value="{{ old('judul') }}" placeholder="Contoh: Sistem Informasi Laboratorium Berbasis Web" maxlength="255" required style="border-radius: 10px; padding: 10px;">
@@ -155,6 +163,9 @@
                             <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
                             <td class="text-center"><span class="badge bg-success">{{ $luaran->jenis }}</span></td>
                             <td>{{ $luaran->judul }}
+                                @if ($luaran->tautan_jurnal)
+                                    <div class="small mt-1"><a href="{{ $luaran->tautan_jurnal }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right me-1"></i>{{ $luaran->tautan_jurnal }}</a></div>
+                                @endif
                                 @if ($luaran->pembuat)
                                     <div class="text-muted small mt-1">Dibuat oleh: {{ $luaran->pembuat->name }}</div>
                                 @endif

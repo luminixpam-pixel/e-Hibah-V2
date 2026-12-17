@@ -32,7 +32,7 @@
             </tr>
         </thead>
         <tbody>
-            <tr><td>admin</td><td>Administrator TI: kelola pengguna dan peran, kelola reviewer, kelola dokumen dan templat, menetapkan keputusan proposal.</td></tr>
+            <tr><td>admin</td><td>Administrator TI (pengelola LPPM, bukan Yayasan): kelola pengguna dan peran, kelola reviewer, kelola dokumen dan templat, dan mencatat keputusan akhir pendanaan (Disetujui/Ditolak) berdasarkan keputusan Yayasan yang terjadi di luar sistem.</td></tr>
             <tr><td>pengaju</td><td>Dosen/ketua pengusul: membuat proposal (draft lalu submit), mengundang anggota tim, mengisi logbook, mengunggah luaran dan laporan, mengirim RTL atas temuan Monev.</td></tr>
             <tr><td>reviewer</td><td>Menilai proposal yang ditugaskan dengan rubrik yang dikelola di database (per track: penelitian, khusus, PkM) beserta rekomendasi biaya.</td></tr>
             <tr><td>lppm</td><td>Pengelola LPPM: plotting reviewer (2 reviewer + tenggat), memantau progres review, membuat temuan Monev, menerbitkan pengumuman, mengelola master data.</td></tr>
@@ -53,7 +53,7 @@
         <li><strong>Verifikasi Fakultas</strong> — Dekan memeriksa proposal yang berstatus Dikirim dari fakultasnya; hasilnya Lolos Verifikasi Fakultas (mengesahkan, wajib centang pernyataan tanggung jawab) atau Revisi Verifikasi Fakultas (alasan wajib). LPPM bisa override. Pengaju dapat mengirim ulang hasil revisi tanpa memakan kuota baru.</li>
         <li><strong>Plotting</strong> — LPPM menugaskan 2 reviewer beserta tenggat pada proposal yang lolos verifikasi fakultas; pencocokan memberi skor berdasarkan bidang keahlian dan fakultas yang sama, serta mengecualikan pengusul dan anggota tim.</li>
         <li><strong>Review</strong> — reviewer menilai dengan rubrik dari database (kriteria + bobot per track, dikelola admin lewat menu Rubrik Penilaian) dan mengisi rekomendasi biaya; LPPM memantau progres (jumlah review masuk dari yang ditugaskan).</li>
-        <li><strong>Keputusan</strong> — Kepala LPPM meranking proposal yang selesai direview (Menunggu Keputusan, sekaligus mengesahkan); admin mencatat keputusan akhir Yayasan: Disetujui / Ditolak. Riwayat keputusan tercatat di activity log.</li>
+        <li><strong>Keputusan</strong> — Kepala LPPM meranking proposal yang selesai direview (Menunggu Keputusan Yayasan, sekaligus mengesahkan). Yayasan tidak punya akun/aktor di sistem dan keputusannya terjadi di luar sistem; admin/LPPM mencatat keputusan akhir itu di sistem: Disetujui / Ditolak. Riwayat keputusan tercatat di activity log.</li>
         <li><strong>Pasca-hibah</strong> — proposal yang Disetujui dilanjutkan dengan logbook, luaran, laporan kemajuan/akhir, dan temuan Monev (Open &rarr; In_Review &rarr; Closed) beserta RTL dan bukti perbaikan.</li>
     </ol>
 

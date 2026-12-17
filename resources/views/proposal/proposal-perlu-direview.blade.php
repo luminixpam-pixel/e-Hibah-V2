@@ -747,7 +747,7 @@
                                         <div class="reviewer-assigned-box mb-2">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <span class="status-badge {{ $proposal->status === 'Lolos Verifikasi Fakultas' ? 'bg-lolos-verifikasi' : ($proposal->status === 'Review Selesai' ? 'bg-finish' : 'bg-ongoing') }}">
-                                                    {{ $proposal->status }}
+                                                    {{ $proposal->labelStatus() }}
                                                 </span>
                                                 {{-- T5 uji manual regresi #12: untuk proposal
                                                      "Sedang Direview" reviewer kini BISA diubah
@@ -957,7 +957,7 @@
                                         {{ $hasReviewed ? 'Sudah Dinilai' : 'Menunggu Penilaian' }}
                                     </span>
                                     <div class="mt-2 small text-muted">
-                                        <i class="bi bi-info-circle me-1"></i> Status Proposal: <strong>{{ $proposal->status }}</strong>
+                                        <i class="bi bi-info-circle me-1"></i> Status Proposal: <strong>{{ $proposal->labelStatus() }}</strong>
                                     </div>
                                 @endif
                             </td>

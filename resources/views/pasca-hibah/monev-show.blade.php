@@ -93,7 +93,7 @@
                     @if ($proposal->no_pengajuan)
                         &middot; No. Pengajuan: {{ $proposal->no_pengajuan }}
                     @endif
-                    &middot; Status proposal: <span class="fw-bold text-success">{{ $proposal->status }}</span>
+                    &middot; Status proposal: <span class="fw-bold text-success">{{ $proposal->labelStatus() }}</span>
                 </p>
             </div>
             <a href="{{ route('monev.index') }}" class="btn btn-sm btn-outline-secondary px-3" style="border-radius: 8px;">
@@ -153,6 +153,38 @@
             </div>
         @endif
 
+        {{-- BERKAS PASCA-HIBAH PROPOSAL INI (17 Des 2026) --}
+        <h5 class="fw-bold text-dark mb-3">Berkas Pasca-Hibah Proposal Ini</h5>
+        <div class="finding-card mb-4">
+            <div class="d-flex flex-wrap gap-2">
+                @if ($proposal->file_laporan)
+                    <button type="button" class="btn-unduh shadow-sm" data-preview-url="{{ route('laporan.kemajuan.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Kemajuan - {{ $proposal->judul }}" data-download-url="{{ route('laporan.kemajuan.download', $proposal->id) }}"><i class="bi bi-eye-fill"></i><span>Preview Laporan Kemajuan</span></button>
+                @else
+                    <span class="badge-empty"><i class="bi bi-info-circle me-1"></i> Laporan Kemajuan belum diunggah</span>
+                @endif
+                @if ($proposal->file_laporan_akhir)
+                    <button type="button" class="btn-unduh shadow-sm" data-preview-url="{{ route('laporan.akhir.preview', $proposal->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($proposal->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir - {{ $proposal->judul }}" data-download-url="{{ route('laporan.akhir.download', $proposal->id) }}"><i class="bi bi-eye-fill"></i><span>Preview Laporan Akhir</span></button>
+                @else
+                    <span class="badge-empty"><i class="bi bi-info-circle me-1"></i> Laporan Akhir belum diunggah</span>
+                @endif
+            </div>
+            <div class="mt-3">
+                <div class="fw-bold text-dark mb-2">Logbook ({{ ($logbooks ?? collect())->count() }} entri)</div>
+                @forelse (($logbooks ?? collect()) as $logbook)
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="small text-muted">{{ \Carbon\Carbon::parse($logbook->tanggal)->format('d/m/Y') }} — {{ $logbook->uraian_kegiatan }}</span>
+                        @if ($logbook->file_bukti)
+                            <button type="button" class="btn-unduh shadow-sm" data-preview-url="{{ route('logbook.preview', $logbook) }}" data-previewable="{{ in_array(strtolower(pathinfo($logbook->file_bukti ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Bukti Logbook - {{ $logbook->uraian_kegiatan }}" data-download-url="{{ route('logbook.download', $logbook) }}"><i class="bi bi-eye-fill"></i><span>Preview Bukti Logbook</span></button>
+                        @else
+                            <span class="badge-empty">Tanpa file bukti</span>
+                        @endif
+                    </div>
+                @empty
+                    <span class="badge-empty"><i class="bi bi-info-circle me-1"></i> Belum ada entri logbook</span>
+                @endforelse
+            </div>
+        </div>
+
         {{-- DAFTAR TEMUAN --}}
         <h5 class="fw-bold text-dark mb-3">Daftar Temuan ({{ $findings->count() }})</h5>
 
@@ -175,7 +207,7 @@
                     @endif
                 </div>
 
-                {{-- BERKAS RTL & BUKTI --}}
+                {{{-- BERKAS RTL & BUKTI --}}
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     @if ($finding->file_rtl)
                         <a href="{{ route('monev.download', [$finding, 'rtl']) }}" class="btn-unduh shadow-sm">

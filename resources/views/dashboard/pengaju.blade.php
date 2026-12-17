@@ -294,7 +294,7 @@
                                 <div class="proposal-meta">
 
                                     <span class="badge {{ $chipStatus['class'] }} px-2 py-1 rounded-pill" style="font-size: 10px; font-weight: 600; {{ $chipStatus['style'] ?? '' }}">
-                                        <i class="{{ $chipStatus['icon'] }} me-1"></i>{{ strtoupper($p->status ?? '') }}
+                                        <i class="{{ $chipStatus['icon'] }} me-1"></i>{{ strtoupper($p->labelStatus()) }}
                                     </span>
 
                                     {{-- Chip pendanaan hanya bila isinya
@@ -570,7 +570,7 @@
                                 <div class="proposal-meta">
 
                                     <span class="proposal-status">
-                                        {{ $p->status }}
+                                        {{ $p->labelStatus() }}
                                     </span>
 
                                     @if ($keanggotaanSaya && $keanggotaanSaya->status_konfirmasi === 'Diterima')

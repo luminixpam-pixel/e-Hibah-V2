@@ -175,7 +175,7 @@
 
                             <span>
                                 <i class="bi bi-circle-fill status-dot me-1"></i>
-                                {{ $p->status }}
+                                {{ $p->labelStatus() }}
                             </span>
 
                             @if ($p->review_deadline)

@@ -196,7 +196,7 @@
 
                             <span>
                                 <i class="bi bi-circle-fill"></i>
-                                {{ $p->status }}
+                                {{ $p->labelStatus() }}
                             </span>
                         </div>
                     </div>

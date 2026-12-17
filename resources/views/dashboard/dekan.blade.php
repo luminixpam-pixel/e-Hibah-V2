@@ -58,7 +58,7 @@
                 <strong>{{ $p->judul }}</strong><br>
                 <small class="text-muted">
                     Pengusul: {{ $p->user->name ?? '-' }} ·
-                    Status: {{ $p->status }}
+                    Status: {{ $p->labelStatus() }}
                 </small><br>
                 <a href="{{ route('proposal.tinjau', $p->id) }}" class="btn btn-sm btn-primary mt-1">Tinjau &amp; Verifikasi</a>
             </div>
@@ -75,7 +75,7 @@
                 <strong>{{ $p->judul }}</strong><br>
                 <small class="text-muted">
                     Pengusul: {{ $p->user->name ?? '-' }} ·
-                    Status: {{ $p->status }}
+                    Status: {{ $p->labelStatus() }}
                     @if ($p->status_pendanaan)
                         · Pendanaan: {{ $p->status_pendanaan }}
                     @endif
@@ -95,7 +95,7 @@
                 <strong>{{ $p->judul }}</strong><br>
                 <small class="text-muted">
                     Pengusul: {{ $p->user->name ?? '-' }} ·
-                    Status: {{ $p->status }}
+                    Status: {{ $p->labelStatus() }}
                 </small><br>
                 <a href="{{ route('laporan.akhir.download', $p->id) }}" class="btn btn-sm btn-outline-primary mt-1">Unduh Laporan Akhir</a>
                 <button type="button" class="btn btn-sm btn-outline-primary mt-1" data-preview-url="{{ route('laporan.akhir.preview', $p->id) }}" data-previewable="{{ in_array(strtolower(pathinfo($p->file_laporan_akhir ?? '', PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'docx'], true) ? '1' : '0' }}" data-preview-title="Laporan Akhir - {{ $p->judul }}" data-download-url="{{ route('laporan.akhir.download', $p->id) }}"><i class="bi bi-eye"></i> Preview Laporan Akhir</button>

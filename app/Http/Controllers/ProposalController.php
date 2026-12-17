@@ -872,6 +872,24 @@ class ProposalController extends Controller
     }
 
     /**
+     * Anggota wajib (17 Des 2026, Panduan Penelitian Edisi II LPPM
+     * YARSI): hanya skema Kompetisi yang wajib menyertakan anggota
+     * (ketua + 1 atau 2 anggota, maks 3 total — batas maks di
+     * cekBatasTim). Pembinaan boleh peneliti tunggal, Khusus ketua
+     * saja, dan PkM tidak punya angka minimal anggota dosen yang
+     * tegas di draf panduannya. Hanya ditegakkan saat kirim
+     * pengajuan; draft boleh belum ada anggota.
+     */
+    private function cekAnggotaWajib(Skema $skema, int $jumlahAnggota): ?string
+    {
+        if ($skema->kategori === 'Kompetisi' && $jumlahAnggota < 1) {
+            return 'Skema Kompetisi wajib menyertakan minimal 1 anggota tim (ketua + 1 atau 2 anggota). Tambahkan anggota sebelum mengirim pengajuan.';
+        }
+
+        return null;
+    }
+
+    /**
      * Gate track periode (Tier 2, Tugas C): track skema harus
      * diizinkan periode aktif (HibahPeriod::izinkanTrack). Periode
      * 'penelitian' menolak skema PkM, periode 'pkm' menolak skema
@@ -1506,6 +1524,11 @@ class ProposalController extends Controller
             return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
         }
 
+        // Anggota wajib Kompetisi: hanya saat kirim, draft bebas.
+        if (! $isDraft && $skema && ($error = $this->cekAnggotaWajib($skema, count($anggotaResolved)))) {
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathAwal, $suratMitraPathAwal);
+        }
+
         // Cek kuota per skema + blacklist anggota (hanya saat submit).
         // Gate track periode + batas 2 usulan PkM (Tier 2, Tugas C)
         // juga hanya saat submit.
@@ -1851,6 +1874,12 @@ class ProposalController extends Controller
             return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
         }
 
+        // Anggota wajib Kompetisi saat kirim pengajuan (bukan kirim
+        // revisi, bukan simpan draft).
+        if ($kirimPengajuan && $skema && ($error = $this->cekAnggotaWajib($skema, count($anggotaResolved)))) {
+            return $this->sertakanFileTersimpan(redirect()->back()->withInput()->with('error', $error), $filePathBaru, $suratMitraBaru);
+        }
+
         // Saat draft dikirim: berlaku semua aturan pengajuan.
         // Gagal di sini tetap membawa berkas yang sudah tersimpan (bug #5/#6).
         if ($kirim) {
@@ -2128,6 +2157,12 @@ class ProposalController extends Controller
         }
 
         if ($error = $this->cekBatasTim($proposal->skema, $jumlahAnggota)) {
+            return back()->with('error', $error);
+        }
+
+        // Anggota wajib Kompetisi saat kirim pengajuan; kirim revisi
+        // (Direvisi) tidak dikunci aturan baru ini.
+        if ($proposal->status !== 'Direvisi' && ($error = $this->cekAnggotaWajib($proposal->skema, $jumlahAnggota))) {
             return back()->with('error', $error);
         }
 

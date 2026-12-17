@@ -17,6 +17,7 @@ class Luaran extends Model
         'judul',
         'status',
         'file',
+        'tautan_jurnal',
         'created_by',
     ];
 

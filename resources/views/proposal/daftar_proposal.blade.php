@@ -542,7 +542,7 @@
                         @endphp
                         <tr class="kepala-kelompok" data-status="{{ $proposal->status }}">
                             <td colspan="6" style="background:#e7f5ec;color:#216b45;font-weight:700;">
-                                {{ strtoupper($proposal->status) }}
+                                {{ strtoupper($proposal->labelStatus()) }}
                                 <span class="badge bg-success ms-1">{{ $jumlahStatusIni }}</span>
                             </td>
                         </tr>
