@@ -132,7 +132,7 @@ class LaporanAkhirController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = Proposal::query();
+        $query = Proposal::with('periode');
 
         if ($user->role === 'pengaju') {
             $query->where(function ($q) use ($user) {

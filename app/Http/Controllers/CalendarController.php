@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\PesanValidasi;
 use App\Models\HibahPeriod;
 use App\Models\JadwalKegiatan;
+use App\Models\Proposal;
 use Illuminate\Http\Request;
 
 // import class NotificationController
@@ -94,5 +95,75 @@ class CalendarController extends Controller
         return redirect()
             ->route('monitoring.kalender')
             ->with('success', 'Periode pengajuan hibah berhasil disimpan dan notifikasi telah dikirim.');
+    }
+
+    /**
+     * Atur tenggat Laporan Kemajuan & Laporan Akhir per periode
+     * hibah (17 Des 2026). Admin dan LPPM, dari halaman Jadwal &
+     * Kalender. Tanggal boleh dikosongkan = tenggat dicabut,
+     * notifikasi untuk periode itu berhenti.
+     */
+    public function updateTenggatLaporan(Request $request)
+    {
+        if (! in_array(auth()->user()?->role, ['admin', 'lppm'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'period_id' => ['required', 'integer', 'exists:hibah_periods,id'],
+            'tenggat_laporan_kemajuan' => ['nullable', 'date'],
+            'tenggat_laporan_akhir' => ['nullable', 'date'],
+        ], array_merge(
+            PesanValidasi::pesan([
+                'period_id' => 'Periode',
+                'tenggat_laporan_kemajuan' => 'Tenggat laporan kemajuan',
+                'tenggat_laporan_akhir' => 'Tenggat laporan akhir',
+            ]),
+            ['period_id.exists' => 'Periode yang dipilih tidak ditemukan.']
+        ));
+
+        if (! empty($validated['tenggat_laporan_kemajuan'])
+            && ! empty($validated['tenggat_laporan_akhir'])
+            && $validated['tenggat_laporan_akhir'] < $validated['tenggat_laporan_kemajuan']) {
+            return back()->withInput()->withErrors([
+                'tenggat_laporan_akhir' => 'Tenggat laporan akhir tidak boleh sebelum tenggat laporan kemajuan.',
+            ]);
+        }
+
+        HibahPeriod::findOrFail($validated['period_id'])->update([
+            'tenggat_laporan_kemajuan' => $validated['tenggat_laporan_kemajuan'] ?? null,
+            'tenggat_laporan_akhir' => $validated['tenggat_laporan_akhir'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('monitoring.kalender')
+            ->with('success', 'Tenggat laporan periode berhasil disimpan. Pengaju proposal Disetujui akan diingatkan H-7, H-3, H-1, dan hari-H.');
+    }
+
+    /**
+     * Perpanjangan tenggat laporan khusus satu proposal oleh admin
+     * (17 Des 2026), dari halaman Tinjau Proposal. Kosongkan untuk
+     * kembali mengikuti tenggat periode.
+     */
+    public function updateTenggatProposal(Request $request, Proposal $proposal)
+    {
+        if (auth()->user()?->role !== 'admin') {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'tenggat_laporan_kemajuan' => ['nullable', 'date'],
+            'tenggat_laporan_akhir' => ['nullable', 'date'],
+        ], PesanValidasi::pesan([
+            'tenggat_laporan_kemajuan' => 'Tenggat laporan kemajuan',
+            'tenggat_laporan_akhir' => 'Tenggat laporan akhir',
+        ]));
+
+        $proposal->update([
+            'tenggat_laporan_kemajuan' => $validated['tenggat_laporan_kemajuan'] ?? null,
+            'tenggat_laporan_akhir' => $validated['tenggat_laporan_akhir'] ?? null,
+        ]);
+
+        return back()->with('success', 'Tenggat laporan proposal ini berhasil disimpan.');
     }
 }

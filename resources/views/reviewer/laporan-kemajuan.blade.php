@@ -875,6 +875,10 @@
                                 @if($proposal->file_laporan)
                                     @php($stKemajuan = $proposal->status_laporan_kemajuan ?? 'Menunggu Verifikasi')
                                     <span class="badge {{ $stKemajuan === 'Terverifikasi' ? 'bg-success' : ($stKemajuan === 'Revisi' ? 'bg-warning text-dark' : 'bg-light text-dark border') }}">{{ $stKemajuan }}</span>
+                                @elseif(in_array(Auth::user()->role, ['lppm', 'admin', 'kepala_lppm'], true) && \App\Helpers\TenggatLaporan::terlambat($proposal, 'kemajuan'))
+                                    {{-- Terlambat (17 Des 2026): tenggat terlewat, berkas belum masuk. --}}
+                                    <span class="badge bg-danger">Terlambat</span>
+                                    <div class="text-danger small mt-1">Tenggat {{ \App\Helpers\TenggatLaporan::tenggatEfektif($proposal, 'kemajuan')?->locale('id')->translatedFormat('d F Y') }}</div>
                                 @else
                                     <span class="text-muted small">-</span>
                                 @endif

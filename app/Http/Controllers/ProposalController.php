@@ -3222,7 +3222,7 @@ class ProposalController extends Controller
 
     public function tinjau($id)
     {
-        $proposal = Proposal::with(['user', 'reviewers', 'reviews.reviewer', 'verifications.verifikator', 'rabItems'])->findOrFail($id);
+        $proposal = Proposal::with(['user', 'reviewers', 'reviews.reviewer', 'verifications.verifikator', 'rabItems', 'periode'])->findOrFail($id);
 
         // Halaman detail proposal sebelumnya terbuka untuk user login
         // mana pun tanpa cek kepemilikan — pakai aturan akses yang

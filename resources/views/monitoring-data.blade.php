@@ -6,6 +6,7 @@
     use Carbon\Carbon;
 
     $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+    $bisaAturTenggat = auth()->check() && in_array(auth()->user()->role, ['admin', 'lppm'], true);
     $periodeStart = $hibahPeriod?->start_date?->format('Y-m-d');
     $periodeEnd   = $hibahPeriod?->end_date?->format('Y-m-d');
 
@@ -201,6 +202,47 @@
             </div>
         @endif
     </div>
+
+    {{-- TENGGAT LAPORAN PER PERIODE (17 Des 2026): admin & LPPM.
+         Pengaju proposal Disetujui diingatkan H-7, H-3, H-1,
+         hari-H, dan bila terlambat. Kosongkan untuk mencabut. --}}
+    @if($bisaAturTenggat && ($periodes ?? collect())->isNotEmpty())
+        <div class="card-custom mb-4">
+            <h5 class="fw-bold mb-1">Tenggat Laporan per Periode</h5>
+            <p class="text-muted small mb-3">
+                Tenggat Laporan Kemajuan dan Laporan Akhir untuk semua proposal Disetujui pada periode ini.
+                Perpanjangan khusus per proposal diatur admin di halaman Tinjau Proposal.
+            </p>
+            <form action="{{ route('monitoring.kalender.tenggat-laporan') }}" method="POST"
+                  class="d-flex gap-3 align-items-end flex-wrap">
+                @csrf
+                <div class="flex-grow-1 min-w-200">
+                    <label class="fw-semibold" for="tenggat-periode-pilih">Periode</label>
+                    <select id="tenggat-periode-pilih" name="period_id" class="form-select">
+                        @foreach($periodes as $periode)
+                            <option value="{{ $periode->id }}"
+                                data-kemajuan="{{ $periode->tenggat_laporan_kemajuan?->format('Y-m-d') }}"
+                                data-akhir="{{ $periode->tenggat_laporan_akhir?->format('Y-m-d') }}"
+                                {{ $periode->id === $hibahPeriod?->id ? 'selected' : '' }}>
+                                {{ $periode->nama ?: 'Periode ' . $periode->start_date?->format('d M Y') . ' – ' . $periode->end_date?->format('d M Y') }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex-grow-1 min-w-200">
+                    <label class="fw-semibold" for="tenggat-kemajuan">Tenggat Laporan Kemajuan</label>
+                    <input type="date" id="tenggat-kemajuan" name="tenggat_laporan_kemajuan" class="form-control"
+                           value="{{ old('tenggat_laporan_kemajuan', $hibahPeriod?->tenggat_laporan_kemajuan?->format('Y-m-d')) }}">
+                </div>
+                <div class="flex-grow-1 min-w-200">
+                    <label class="fw-semibold" for="tenggat-akhir">Tenggat Laporan Akhir</label>
+                    <input type="date" id="tenggat-akhir" name="tenggat_laporan_akhir" class="form-control"
+                           value="{{ old('tenggat_laporan_akhir', $hibahPeriod?->tenggat_laporan_akhir?->format('Y-m-d')) }}">
+                </div>
+                <button type="submit" class="btn btn-success">Simpan Tenggat Laporan</button>
+            </form>
+        </div>
+    @endif
 
     <!-- KETERANGAN HARI INI + LEGENDA WARNA -->
     <div class="card-custom mb-4">
@@ -616,6 +658,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const akhir = document.getElementById("periode-akhir");
             if (opt && mulai && opt.dataset.start) mulai.value = opt.dataset.start;
             if (opt && akhir && opt.dataset.end) akhir.value = opt.dataset.end;
+        });
+    }
+
+    const tenggatPeriodeSelect = document.getElementById("tenggat-periode-pilih");
+    if (tenggatPeriodeSelect) {
+        tenggatPeriodeSelect.addEventListener("change", () => {
+            const opt = tenggatPeriodeSelect.selectedOptions[0];
+            const kemajuan = document.getElementById("tenggat-kemajuan");
+            const akhir = document.getElementById("tenggat-akhir");
+            if (opt && kemajuan) kemajuan.value = opt.dataset.kemajuan || "";
+            if (opt && akhir) akhir.value = opt.dataset.akhir || "";
         });
     }
 

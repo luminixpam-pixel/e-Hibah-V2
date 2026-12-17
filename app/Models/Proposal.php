@@ -85,6 +85,10 @@ class Proposal extends Model
         'target_luaran',
         'mahasiswa_jumlah',
         'mahasiswa_peran',
+        // Perpanjangan tenggat laporan khusus proposal ini oleh
+        // admin (17 Des 2026); kosong = ikut tenggat periode.
+        'tenggat_laporan_kemajuan',
+        'tenggat_laporan_akhir',
     ];
 
     /**
@@ -210,6 +214,8 @@ class Proposal extends Model
         'biaya' => 'integer', // Memastikan biaya diproses sebagai angka
         'dana_disetujui' => 'decimal:2',
         'mahasiswa_jumlah' => 'integer',
+        'tenggat_laporan_kemajuan' => 'date',
+        'tenggat_laporan_akhir' => 'date',
     ];
 
     /**

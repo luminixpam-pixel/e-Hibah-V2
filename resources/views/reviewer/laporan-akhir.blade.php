@@ -833,6 +833,10 @@
                             @if($p->file_laporan_akhir)
                                 @php($stAkhir = $p->status_laporan_akhir ?? 'Menunggu Verifikasi')
                                 <span class="badge {{ $stAkhir === 'Terverifikasi' ? 'bg-success' : ($stAkhir === 'Revisi' ? 'bg-warning text-dark' : 'bg-light text-dark border') }}">{{ $stAkhir }}</span>
+                            @elseif(in_array(Auth::user()->role, ['lppm', 'admin', 'kepala_lppm'], true) && \App\Helpers\TenggatLaporan::terlambat($p, 'akhir'))
+                                {{-- Terlambat (17 Des 2026): tenggat terlewat, berkas belum masuk. --}}
+                                <span class="badge bg-danger">Terlambat</span>
+                                <div class="text-danger small mt-1">Tenggat {{ \App\Helpers\TenggatLaporan::tenggatEfektif($p, 'akhir')?->locale('id')->translatedFormat('d F Y') }}</div>
                             @else
                                 <span class="text-muted small">-</span>
                             @endif

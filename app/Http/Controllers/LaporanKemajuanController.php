@@ -103,7 +103,7 @@ class LaporanKemajuanController extends Controller
         $user = Auth::user();
 
         // 1. Query Dasar untuk Tabel
-        $query = Proposal::with(['user', 'reviewers']);
+        $query = Proposal::with(['user', 'reviewers', 'periode']);
 
         // 2. Filter Role (Security Filter). Pengaju melihat proposal
         // miliknya + proposal yang ia ikuti sebagai anggota Diterima

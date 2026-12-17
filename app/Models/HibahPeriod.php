@@ -14,6 +14,10 @@ class HibahPeriod extends Model
         'start_date',
         'end_date',
         'track',
+        // Tenggat laporan per periode (17 Des 2026), diatur
+        // admin/LPPM di halaman Jadwal & Kalender.
+        'tenggat_laporan_kemajuan',
+        'tenggat_laporan_akhir',
     ];
 
     /**
@@ -69,6 +73,8 @@ class HibahPeriod extends Model
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'tenggat_laporan_kemajuan' => 'date',
+        'tenggat_laporan_akhir' => 'date',
     ];
 
     /**

@@ -81,6 +81,54 @@
 
     </div>
 
+    {{-- TENGGAT LAPORAN TERDEKAT (17 Des 2026) --}}
+    @if(($daftarTenggatLaporan ?? collect())->isNotEmpty())
+        @php $tenggatTerdekat = $daftarTenggatLaporan->first(); @endphp
+        <div class="card border-0 shadow-sm mb-4 {{ $tenggatTerdekat['terlambat'] ? 'border-start border-danger border-4' : 'border-start border-warning border-4' }}">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <span class="welcome-label">TENGGAT LAPORAN TERDEKAT</span>
+                        <h5 class="fw-bold mt-1 mb-1">
+                            {{ $tenggatTerdekat['label'] }} — {{ $tenggatTerdekat['proposal']->judul }}
+                        </h5>
+                        <p class="mb-0 text-muted">
+                            Tenggat {{ $tenggatTerdekat['tenggat']->locale('id')->translatedFormat('l, d F Y') }}
+                            @if($tenggatTerdekat['terlambat'])
+                                — <span class="text-danger fw-bold">terlambat {{ abs($tenggatTerdekat['sisa_hari']) }} hari</span>, laporan belum masuk.
+                            @elseif($tenggatTerdekat['sisa_hari'] === 0)
+                                — <span class="fw-bold">hari ini</span>, laporan belum masuk.
+                            @else
+                                — tinggal <span class="fw-bold">{{ $tenggatTerdekat['sisa_hari'] }} hari lagi</span>.
+                            @endif
+                        </p>
+                    </div>
+                    <a href="{{ route($tenggatTerdekat['jenis'] === 'kemajuan' ? 'laporan.kemajuan.index' : 'laporan.akhir.index') }}"
+                       class="btn btn-success text-nowrap">
+                        <i class="bi bi-upload me-1"></i> Unggah {{ $tenggatTerdekat['label'] }}
+                    </a>
+                </div>
+                @if($daftarTenggatLaporan->count() > 1)
+                    <ul class="list-unstyled mb-0 mt-3 small text-muted">
+                        @foreach($daftarTenggatLaporan->skip(1) as $tenggatLain)
+                            <li class="py-1 border-top">
+                                {{ $tenggatLain['label'] }} — {{ $tenggatLain['proposal']->judul }}:
+                                tenggat {{ $tenggatLain['tenggat']->locale('id')->translatedFormat('d F Y') }}
+                                @if($tenggatLain['terlambat'])
+                                    (<span class="text-danger fw-bold">terlambat {{ abs($tenggatLain['sisa_hari']) }} hari</span>)
+                                @elseif($tenggatLain['sisa_hari'] === 0)
+                                    (hari ini)
+                                @else
+                                    ({{ $tenggatLain['sisa_hari'] }} hari lagi)
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </div>
+    @endif
+
     {{-- MENU CEPAT --}}
     <div class="mb-4">
 

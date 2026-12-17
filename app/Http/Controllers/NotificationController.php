@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\NotificationHelper;
 use App\Helpers\PesanValidasi;
+use App\Helpers\TenggatLaporan;
 use App\Models\MonevFinding;
 use App\Models\Notification;
 use App\Models\Proposal;
@@ -376,6 +377,14 @@ class NotificationController extends Controller
             }
         }
 
+        // Tenggat laporan (17 Des 2026): penerima ketua + anggota
+        // Diterima proposal Disetujui, peran apa pun.
+        try {
+            TenggatLaporan::generateNotifikasiUntukUser(Auth::user());
+        } catch (\Throwable $e) {
+            Log::error('tenggat laporan notif error (count): '.$e->getMessage());
+        }
+
         $unread = Notification::where('user_id', $uid)
             ->where('is_read', false)
             ->count();
@@ -404,6 +413,12 @@ class NotificationController extends Controller
             } catch (\Throwable $e) {
                 Log::error('deadline notif error (fetch): '.$e->getMessage());
             }
+        }
+
+        try {
+            TenggatLaporan::generateNotifikasiUntukUser($user);
+        } catch (\Throwable $e) {
+            Log::error('tenggat laporan notif error (fetch): '.$e->getMessage());
         }
 
         $notifications = Notification::where('user_id', $uid)
@@ -533,15 +548,14 @@ class NotificationController extends Controller
             return response()->json(['popups' => []]);
         }
 
-        if (Auth::user()->role !== 'reviewer') {
-            return response()->json(['popups' => []]);
-        }
-
         // ✅ FIX: jangan pakai Auth::id() (bisa username), pakai users.id
         $uid = (int) (Auth::user()->id ?? 0);
 
         try {
-            self::generateDeadlineNotifsForReviewer($uid);
+            if (Auth::user()->role === 'reviewer') {
+                self::generateDeadlineNotifsForReviewer($uid);
+            }
+            TenggatLaporan::generateNotifikasiUntukUser(Auth::user());
         } catch (\Throwable $e) {
             Log::error('deadline notif error (deadlineCheck): '.$e->getMessage());
 
@@ -551,7 +565,11 @@ class NotificationController extends Controller
         $items = Notification::where('user_id', $uid)
             ->where('is_read', false)
             ->where('type', 'warning')
-            ->where('title', 'like', 'Tenggat review%')
+            ->where(function ($q) {
+                $q->where('title', 'like', 'Tenggat review%')
+                    ->orWhere('title', 'like', 'Tenggat Laporan %')
+                    ->orWhere('title', 'like', 'Laporan % terlambat');
+            })
             ->orderBy('created_at', 'desc')
             ->limit(3)
             ->get(['title', 'message']);

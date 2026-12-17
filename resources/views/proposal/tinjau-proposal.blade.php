@@ -242,6 +242,41 @@
     </div>
     @endif
 
+    {{-- Perpanjangan tenggat laporan khusus proposal ini (17 Des
+         2026): khusus admin. Kosong = ikut tenggat periode. --}}
+    @if (auth()->user()?->role === 'admin' && $proposal->status_pendanaan === 'Disetujui')
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="mb-1">Tenggat Laporan Proposal Ini</h5>
+                <p class="text-muted small mb-3">
+                    Tenggat periode:
+                    Laporan Kemajuan {{ $proposal->periode?->tenggat_laporan_kemajuan?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }},
+                    Laporan Akhir {{ $proposal->periode?->tenggat_laporan_akhir?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }}.
+                    Isi di bawah hanya untuk perpanjangan khusus proposal ini; kosongkan untuk kembali mengikuti tenggat periode.
+                </p>
+                @if (session('success'))
+                    <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+                @endif
+                <form action="{{ route('proposal.tenggat-laporan', $proposal->id) }}" method="POST"
+                      class="d-flex gap-3 align-items-end flex-wrap">
+                    @csrf
+                    @method('PATCH')
+                    <div class="flex-grow-1">
+                        <label class="fw-semibold" for="tenggat-proposal-kemajuan">Perpanjangan Laporan Kemajuan</label>
+                        <input type="date" id="tenggat-proposal-kemajuan" name="tenggat_laporan_kemajuan" class="form-control"
+                               value="{{ old('tenggat_laporan_kemajuan', $proposal->tenggat_laporan_kemajuan?->format('Y-m-d')) }}">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="fw-semibold" for="tenggat-proposal-akhir">Perpanjangan Laporan Akhir</label>
+                        <input type="date" id="tenggat-proposal-akhir" name="tenggat_laporan_akhir" class="form-control"
+                               value="{{ old('tenggat_laporan_akhir', $proposal->tenggat_laporan_akhir?->format('Y-m-d')) }}">
+                    </div>
+                    <button type="submit" class="btn btn-success">Simpan Tenggat Proposal</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     {{-- Riwayat rangkuman pendanaan (dari log aktivitas admin) --}}
     <div class="card mb-3">
         <div class="card-body">

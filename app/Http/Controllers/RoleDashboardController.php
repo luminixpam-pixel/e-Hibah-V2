@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\TenggatLaporan;
 use App\Models\ActivityLog;
 use App\Models\HibahPeriod;
 use App\Models\Notification;
@@ -126,8 +127,14 @@ class RoleDashboardController extends Controller
 
         $notifications = Notification::where('user_id', $user->id)->latest()->take(5)->get();
 
+        // Kartu tenggat laporan terdekat (17 Des 2026): proposal
+        // Disetujui miliknya / yang diikuti sebagai anggota
+        // Diterima, yang laporannya belum masuk dan tenggatnya
+        // sudah diatur admin/LPPM.
+        $daftarTenggatLaporan = TenggatLaporan::daftarUntukUser($user);
+
         return view('dashboard.pengaju', array_merge(
-            compact('user', 'myProposals', 'proposalDiikuti', 'notifications'),
+            compact('user', 'myProposals', 'proposalDiikuti', 'notifications', 'daftarTenggatLaporan'),
             $stats
         ));
     }
