@@ -207,7 +207,7 @@
                     @endif
                 </div>
 
-                {{{-- BERKAS RTL & BUKTI --}}
+                {{-- BERKAS RTL & BUKTI --}}
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     @if ($finding->file_rtl)
                         <a href="{{ route('monev.download', [$finding, 'rtl']) }}" class="btn-unduh shadow-sm">
