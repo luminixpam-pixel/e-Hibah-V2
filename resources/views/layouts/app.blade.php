@@ -1904,7 +1904,15 @@ body.sidebar-collapsed .sidebar-toggle {
         @endif
 
         {{-- REVIEW --}}
-        @if(in_array(Auth::user()->role, ['reviewer', 'admin']))
+        {{-- Kepala LPPM ikut grup ini (17 Des 2026): tugas
+             utamanya meranking di halaman Review Selesai, tetapi
+             sebelumnya tidak punya menu sidebar ke sana. Untuk
+             kepala_lppm hanya menu Review Selesai yang tampil;
+             antrean reviewer dan menu admin tetap dibatasi di
+             bawah. Route monitoring.reviewSelesai tidak dibatasi
+             role dan route proposal.keputusan mengizinkan
+             admin,kepala_lppm. --}}
+        @if(in_array(Auth::user()->role, ['reviewer', 'admin', 'kepala_lppm']))
         <div class="sidebar-group">
             <a class="main-nav-link dropdown-toggle{{ $isReviewMenuActive ? '' : ' collapsed' }}"
                data-bs-toggle="collapse"
@@ -1915,8 +1923,7 @@ body.sidebar-collapsed .sidebar-toggle {
             </a>
 
             <div class="collapse sidebar-submenu{{ $isReviewMenuActive ? ' show' : '' }}" id="menuReview">
-                @if(Auth::user()->role === 'reviewer')
-                @endif
+                @if(in_array(Auth::user()->role, ['reviewer', 'admin']))
                 <a href="{{ route('monitoring.proposalPerluDireview') }}">
                     <i class="bi bi-inbox"></i> Perlu Direview
                 </a>
@@ -1926,6 +1933,7 @@ body.sidebar-collapsed .sidebar-toggle {
                 <a href="{{ route('monitoring.daftarReview') }}">
                     <i class="bi bi-list-check"></i> Daftar Review
                 </a>
+                @endif
                 <a href="{{ route('monitoring.reviewSelesai') }}">
                     <i class="bi bi-check2-circle"></i> Review Selesai
                 </a>
