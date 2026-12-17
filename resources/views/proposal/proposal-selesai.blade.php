@@ -670,10 +670,16 @@
                                     || ($proposal->status === 'Review Selesai' && Auth::user()->role === 'kepala_lppm');
                             @endphp
                             @if($bisaPutusan)
-                                <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST">
+                                {{-- Keputusan tidak bisa langsung diedit
+                                     (17 Des 2026): dropdown nonaktif secara
+                                     bawaan, klik ikon edit dulu baru aktif,
+                                     supaya tidak salah pencet/berubah
+                                     tidak sengaja. --}}
+                                <form action="{{ route('proposal.keputusan', $proposal->id) }}" method="POST" class="form-keputusan">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="status_pendanaan" aria-label="Keputusan Akhir (dari Yayasan)"
+                                    <div class="d-flex align-items-start gap-1">
+                                    <select name="status_pendanaan" aria-label="Keputusan Akhir (dari Yayasan)" disabled
                                             class="form-select keputusan-select shadow-sm border-{{ $proposal->status == 'Disetujui' ? 'success' : ($proposal->status == 'Ditolak' ? 'danger' : 'primary') }}">
 
                                         <option value="" disabled {{ ! $isDone && ! $isMenungguKeputusan ? 'selected' : '' }}>-- Pilih --</option>
@@ -683,12 +689,20 @@
                                         <option value="Ditolak" {{ $proposal->status == 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
                                         @endif
                                     </select>
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-edit-keputusan" title="Edit keputusan" aria-label="Edit keputusan proposal {{ $proposal->judul }}">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    </div>
+                                    <div class="d-none gap-1 mt-1 aksi-keputusan">
+                                        <button type="submit" class="btn btn-success btn-sm flex-fill btn-simpan-keputusan">Simpan</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill btn-batal-keputusan">Batal</button>
+                                    </div>
                                 </form>
                             @else
                                 {{-- Tampilan untuk User --}}
                                 <div class="text-center">
                                     <span class="badge {{ $isDone ? ($proposal->status == 'Disetujui' ? 'bg-success' : 'bg-danger') : 'bg-secondary' }} p-2 shadow-sm">
-                                        {{ $proposal->status ?? 'PROSES' }}
+                                        {{ $proposal->labelStatus() ?: 'PROSES' }}
                                     </span>
                                 </div>
                             @endif
@@ -745,58 +759,69 @@
         });
     });
 
-    // Keputusan pendanaan: tanya dulu lewat modal bersama (pengganti
-    // confirm() browser). Bila batal, kembalikan pilihan semula —
-    // confirm() lama membiarkan select menunjuk keputusan yang batal.
-    document.querySelectorAll('.keputusan-select').forEach(function (select) {
-        // L7 (uji manual #20): isi nilai awal SEKALI saat halaman
-        // dimuat — handler focus di bawah tidak jalan bila nilai
-        // diubah tanpa fokus dulu (mis. isian programatik / keyboard),
-        // sehingga pembatalan modal dulu mengembalikan '' ("-- Pilih --")
-        // padahal keputusan sudah tersimpan.
+    // Keputusan pendanaan tidak bisa langsung diedit (17 Des 2026):
+    // dropdown nonaktif secara bawaan; klik ikon edit untuk
+    // mengaktifkan, Simpan mengirim (dengan modal konfirmasi bersama),
+    // Batal mengembalikan nilai semula dan menonaktifkan lagi.
+    document.querySelectorAll('.form-keputusan').forEach(function (form) {
+        var select = form.querySelector('.keputusan-select');
+        var btnEdit = form.querySelector('.btn-edit-keputusan');
+        var aksi = form.querySelector('.aksi-keputusan');
+        var btnBatal = form.querySelector('.btn-batal-keputusan');
+        if (!select || !btnEdit || !aksi || !btnBatal) return;
         select.dataset.nilaiSebelumnya = select.value;
-        select.addEventListener('focus', function () {
+
+        function setModeEdit(aktif) {
+            select.disabled = !aktif;
+            btnEdit.classList.toggle('d-none', aktif);
+            aksi.classList.toggle('d-none', !aktif);
+            aksi.classList.toggle('d-flex', aktif);
+            if (aktif) select.focus();
+        }
+
+        btnEdit.addEventListener('click', function () {
             select.dataset.nilaiSebelumnya = select.value;
+            setModeEdit(true);
         });
-        select.addEventListener('change', function () {
+
+        btnBatal.addEventListener('click', function () {
+            select.value = select.dataset.nilaiSebelumnya || '';
+            setModeEdit(false);
+        });
+
+        form.addEventListener('submit', function (event) {
             var pilihan = select.value;
+            // Nilai kosong ("-- Pilih --") bukan keputusan: jangan kirim.
+            if (!pilihan) {
+                event.preventDefault();
+                select.value = select.dataset.nilaiSebelumnya || '';
+                setModeEdit(false);
+                return;
+            }
+            if (pilihan === (select.dataset.nilaiSebelumnya || '')) {
+                event.preventDefault();
+                setModeEdit(false);
+                return;
+            }
             var label = select.options[select.selectedIndex]
                 ? select.options[select.selectedIndex].textContent.trim()
                 : pilihan;
-            // Nilai kosong ("-- Pilih --") bukan keputusan: jangan buka
-            // modal dan jangan submit. Submit kosong hanya menghasilkan
-            // error validasi ("The status pendanaan field is required.")
-            // dan old() catatannya mengotori semua baris (uji manual #22).
-            if (!pilihan) {
-                select.value = select.dataset.nilaiSebelumnya || '';
-                return;
-            }
-            // Temuan 1 (uji manual regresi #9, 29 Nov 2026): bila
-            // ehibahConfirm tidak tersedia (mis. skrip layout gagal
-            // dimuat), JANGAN diam — kirim form langsung. Pilihan di
-            // select ini sudah merupakan niat admin; modal konfirmasi
-            // hanya pengaman tambahan, bukan syarat tersimpannya
-            // keputusan.
-            if (typeof window.ehibahConfirm !== 'function') {
-                select.form.submit();
-                return;
-            }
+            // Bila ehibahConfirm tidak tersedia, kirim langsung:
+            // pilihan + klik Simpan sudah niat yang jelas.
+            if (typeof window.ehibahConfirm !== 'function') return;
+            event.preventDefault();
             ehibahConfirm({
-                title: 'Simpan Rangkuman Pendanaan',
-                message: 'Simpan rangkuman pendanaan "' + label + '" untuk proposal ini?',
-                okLabel: 'Simpan Rangkuman',
+                title: 'Simpan Keputusan Akhir',
+                message: 'Simpan keputusan "' + label + '" untuk proposal ini?',
+                okLabel: 'Simpan Keputusan',
                 okClass: 'btn-success',
-                // L7 (uji manual #20): konfirmasi ini BUKAN destruktif,
-                // jadi fokus ke tombol aksi — sebelumnya modal selalu
-                // memfokuskan "Batal", sehingga Enter (yang wajar
-                // ditekan setelah memilih lewat keyboard) justru
-                // membatalkan dan mengembalikan select ke "-- Pilih --".
                 focusOk: true
             }).then(function (ok) {
                 if (ok) {
-                    select.form.submit();
+                    form.submit();
                 } else {
                     select.value = select.dataset.nilaiSebelumnya || '';
+                    setModeEdit(false);
                 }
             });
         });
