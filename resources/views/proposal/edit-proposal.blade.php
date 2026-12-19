@@ -249,6 +249,9 @@
                                 <div class="p-3 rounded-4 border border-light-subtle bg-light-subtle">
                                     <label class="form-label fw-bold text-secondary d-flex justify-content-between align-items-center">
                                         Rincian Biaya (RAB)
+                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" id="addRabBtn">
+                                            <i class="bi bi-plus-circle me-1"></i> Tambah
+                                        </button>
                                     </label>
 
                                     {{-- Daftar nama komponen RAB yang diizinkan,
@@ -273,26 +276,38 @@
                                         <div class="small mt-1">Total RAB boleh di bawah plafon; yang tidak boleh adalah melebihi plafon. Persentase kelompok dihitung dari total RAB Anda sendiri.</div>
                                     </div>
                                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
-                                        <div class="small fw-bold mb-2">Kelompok biaya — tambah komponen dari kelompoknya</div>
-                                        @foreach ($batasRabAwal['aturan'] as $aturan)
-                                            @php
-                                                $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
-                                                if (isset($aturan['subBatas'])) {
-                                                    $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
-                                                }
-                                            @endphp
-                                            <div class="rab-kelompok" data-bucket="{{ $aturan['bucket'] }}">
-                                                <div class="rab-kelompok-kepala">
-                                                    <span class="fw-semibold">{{ $aturan['label'] }} <span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></span>
-                                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="tambahKomponenKelompok('{{ $aturan['bucket'] }}', @js($aturan['label']))">
-                                                        <i class="bi bi-plus-circle me-1"></i>Tambah komponen {{ $aturan['label'] }}
-                                                    </button>
-                                                </div>
-                                                <div class="small text-muted">{{ implode(', ', $aturan['komponen']) }}</div>
-                                                <div class="rab-kelompok-status" data-status-bucket="{{ $aturan['bucket'] }}">Belum diisi.</div>
-                                                <div class="rab-kelompok-bar"><div data-bar-bucket="{{ $aturan['bucket'] }}" class="rab-bar-aman" style="width:0%"></div></div>
-                                            </div>
-                                        @endforeach
+                                        <div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm align-middle mb-1 rab-kelompok-tabel">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Kelompok Biaya</th>
+                                                        <th>Batas</th>
+                                                        <th>Komponen</th>
+                                                        <th>Posisi terhadap batas</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($batasRabAwal['aturan'] as $aturan)
+                                                        @php
+                                                            $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
+                                                            if (isset($aturan['subBatas'])) {
+                                                                $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
+                                                            }
+                                                        @endphp
+                                                        <tr>
+                                                            <td class="fw-semibold">{{ $aturan['label'] }}</td>
+                                                            <td><span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></td>
+                                                            <td class="text-muted">{{ implode(', ', $aturan['komponen']) }}</td>
+                                                            <td class="rab-posisi">
+                                                                <div class="rab-kelompok-status" data-status-bucket="{{ $aturan['bucket'] }}">Belum diisi.</div>
+                                                                <div class="rab-kelompok-bar"><div data-bar-bucket="{{ $aturan['bucket'] }}" class="rab-bar-aman" style="width:0%"></div></div>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
                                         <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
                                     </div>
 
@@ -604,8 +619,7 @@
     .rab-kelompok-batas { display: inline-block; padding: 1px 8px; background: #eef6f1; border: 1px solid #cfe3d6; border-radius: 999px; font-size: 11px; font-weight: 600; color: #216b45; white-space: nowrap; }
     @media (max-width: 768px) { .rab-detail-wrap { grid-template-columns: repeat(2, 1fr); } }
 
-.rab-kelompok { border:1px solid #dce8df; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fbfdfb; }
-.rab-kelompok-kepala { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.rab-posisi { min-width:180px; }
 .rab-kelompok-status { font-size:12px; color:#33523f; margin-top:6px; }
 .rab-kelompok-bar { height:8px; background:#e4efe7; border-radius:999px; overflow:hidden; margin-top:6px; }
 .rab-kelompok-bar > div { height:100%; background:#2e7d32; border-radius:999px; transition:width .2s, background .2s; }
@@ -711,22 +725,22 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!wadah || !info || !info.batas) {
             return;
         }
-        var html = '<div class="small fw-bold mb-2">Kelompok biaya — tambah komponen dari kelompoknya</div>';
+        var html = '<div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>'
+            + '<div class="table-responsive"><table class="table table-sm align-middle mb-1 rab-kelompok-tabel">'
+            + '<thead><tr><th>Kelompok Biaya</th><th>Batas</th><th>Komponen</th><th>Posisi terhadap batas</th></tr></thead><tbody>';
         info.batas.aturan.forEach(function (aturan) {
             var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
             if (aturan.subBatas) {
                 batas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
             }
-            html += '<div class="rab-kelompok" data-bucket="' + aturan.bucket + '">'
-                + '<div class="rab-kelompok-kepala"><span class="fw-semibold">' + escapeHtml(aturan.label)
-                + ' <span class="rab-kelompok-batas">' + batas + '</span></span>'
-                + '<button type="button" class="btn btn-sm btn-outline-success" onclick="tambahKomponenKelompok(\'' + aturan.bucket + '\', \'' + escapeHtml(aturan.label).replace(/'/g, "\\'") + '\')">'
-                + '<i class="bi bi-plus-circle me-1"></i>Tambah komponen ' + escapeHtml(aturan.label) + '</button></div>'
-                + '<div class="small text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</div>'
-                + '<div class="rab-kelompok-status" data-status-bucket="' + aturan.bucket + '">Belum diisi.</div>'
-                + '<div class="rab-kelompok-bar"><div data-bar-bucket="' + aturan.bucket + '" class="rab-bar-aman" style="width:0%"></div></div></div>';
+            html += '<tr><td class="fw-semibold">' + escapeHtml(aturan.label) + '</td>'
+                + '<td><span class="rab-kelompok-batas">' + batas + '</span></td>'
+                + '<td class="text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</td>'
+                + '<td class="rab-posisi"><div class="rab-kelompok-status" data-status-bucket="' + aturan.bucket + '">Belum diisi.</div>'
+                + '<div class="rab-kelompok-bar"><div data-bar-bucket="' + aturan.bucket + '" class="rab-bar-aman" style="width:0%"></div></div></td></tr>';
         });
-        html += '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
+        html += '</tbody></table></div>'
+            + '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
             + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
         wadah.innerHTML = html;
     }
@@ -984,7 +998,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const rabContainer = document.getElementById('rab-container');
     let rabIndex = document.querySelectorAll('#rab-container .rab-row').length;
 
-    function buatBarisRab(bucket, labelKelompok) {
+    function buatBarisRab() {
         const div = document.createElement('div');
         div.className = 'rab-row rab-kartu';
         div.innerHTML = `
@@ -1031,21 +1045,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="text" name="rab[${rabIndex}][keterangan]" class="form-control border-0 shadow-sm rab-keterangan" placeholder="Keterangan tambahan bila ada" style="border-radius: 10px;">
             </div>
         `;
-        if (bucket) {
-            div.dataset.bucket = bucket;
-            var namaBaru = div.querySelector('.rab-nama');
-            if (namaBaru && labelKelompok) namaBaru.placeholder = 'Pilih komponen ' + labelKelompok;
-        }
         rabIndex++;
         rabContainer.appendChild(div);
         return div;
     }
 
-    window.tambahKomponenKelompok = function(bucket, labelKelompok) {
-        var row = buatBarisRab(bucket, labelKelompok);
+
+    document.getElementById('addRabBtn').addEventListener('click', function() {
+        var row = buatBarisRab();
         var input = row.querySelector('.rab-nama');
         if (input) input.focus();
-    };
+    });
 
     window.isiContohRab = function() {
         var info = skemaTerpilih();
@@ -1064,7 +1074,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         rabContainer.innerHTML = '';
         info.contoh.forEach(function(item) {
-            var row = buatBarisRab(bucketKomponenRab(item.nama_komponen, info.batas), null);
+            var row = buatBarisRab();
             row.querySelector('.rab-nama').value = item.nama_komponen;
             row.querySelector('.rab-volume').value = 1;
             row.querySelector('.rab-harga-satuan').value = item.jumlah;
@@ -1254,12 +1264,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 sudahDipilih[lain.value.trim().toLowerCase()] = true;
             }
         });
-        var barisSaran = input.closest('.rab-row');
-        var bucketBaris = barisSaran ? barisSaran.dataset.bucket : null;
-        var infoSaran = skemaTerpilih();
-        var batasSaran = (infoSaran && infoSaran.batas) ? infoSaran.batas : BATAS_RAB_AWAL;
         var cocok = DAFTAR_KOMPONEN_RAB.filter(function (nama) {
-            if (bucketBaris && bucketKomponenRab(nama, batasSaran) !== bucketBaris) return false;
             if (sudahDipilih[nama.toLowerCase()]) return false;
             return nama.toLowerCase().indexOf(query) !== -1;
         });

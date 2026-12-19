@@ -506,19 +506,27 @@ test('rab: halaman create menampilkan daftar nama komponen RAB per bucket dengan
     $response = $this->actingAs($user)->get(route('proposal.create'));
 
     $response->assertOk();
-    // Form RAB per kelompok (20 Des 2026): judul bagian dan label
-    // kelompok + lencana batasnya, bukan lagi daftar
-    // "Nama komponen yang diizinkan" dengan batas dalam kurung.
-    $response->assertSee('Kelompok biaya — tambah komponen dari kelompoknya');
+    // Form RAB tipe lama + loading bar (20 Des 2026): tabel
+    // komponen yang diizinkan per kelompok, label kelompok dan
+    // lencana batasnya di sel terpisah, bar posisi terhadap batas,
+    // tombol tambah komponen generik — bukan bagian per pos besar.
+    $response->assertSee('Komponen yang diizinkan per kelompok biaya');
+    $response->assertSee('Posisi terhadap batas');
+    $response->assertSee('Tambah Komponen');
+    $response->assertDontSee('tambah komponen dari kelompoknya');
     // Pemetaan server (Setting::batasRab, track penelitian): Publikasi
     // → Luaran (bukan Penelitian seperti tertulis di laporan uji),
     // Pelatihan dan Pemberdayaan → Penelitian.
     $response->assertSee('Publikasi');
-    $response->assertSee('Luaran <span class="rab-kelompok-batas">maks 10%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Luaran</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 10%</span>', false);
     $response->assertSee('Pelatihan dan Pemberdayaan');
-    $response->assertSee('Penelitian <span class="rab-kelompok-batas">maks 55%</span>', false);
-    $response->assertSee('Honorarium <span class="rab-kelompok-batas">maks 20%</span>', false);
-    $response->assertSee('Perjalanan Dinas <span class="rab-kelompok-batas">maks 15%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Penelitian</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 55%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Honorarium</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 20%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Perjalanan Dinas</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 15%</span>', false);
 });
 
 test('rab: halaman edit menampilkan daftar nama komponen RAB yang sama', function () {
@@ -530,9 +538,11 @@ test('rab: halaman edit menampilkan daftar nama komponen RAB yang sama', functio
     $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
 
     $response->assertOk();
-    $response->assertSee('Kelompok biaya — tambah komponen dari kelompoknya');
-    $response->assertSee('Luaran <span class="rab-kelompok-batas">maks 10%</span>', false);
-    $response->assertSee('Penelitian <span class="rab-kelompok-batas">maks 55%</span>', false);
+    $response->assertSee('Komponen yang diizinkan per kelompok biaya');
+    $response->assertSee('<td class="fw-semibold">Luaran</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 10%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Penelitian</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 55%</span>', false);
 });
 
 // --- T4a + T4b uji manual #13 (30 Nov 2026 sore) ---
@@ -565,14 +575,19 @@ test('rab: halaman create track pkm menampilkan sub-batas Honorarium 20% di daft
     $response = $this->actingAs($user)->get(route('proposal.create'));
 
     $response->assertOk();
-    $response->assertSee('Kelompok biaya — tambah komponen dari kelompoknya');
+    $response->assertSee('Komponen yang diizinkan per kelompok biaya');
     // T4b: label kelompok harus jujur soal sub-batas, bukan hanya
     // maks bucket.
-    $response->assertSee('Honorarium dan Upah/Jasa <span class="rab-kelompok-batas">maks 25%; Honorarium saja maks 20%</span>', false);
-    $response->assertSee('Teknologi dan Intervensi <span class="rab-kelompok-batas">min 35%</span>', false);
-    $response->assertSee('Pelatihan dan Pemberdayaan <span class="rab-kelompok-batas">maks 20%</span>', false);
-    $response->assertSee('Perjalanan Dinas <span class="rab-kelompok-batas">maks 15%</span>', false);
-    $response->assertSee('Biaya Lainnya <span class="rab-kelompok-batas">maks 5%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Honorarium dan Upah/Jasa</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 25%; Honorarium saja maks 20%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Teknologi dan Intervensi</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">min 35%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Pelatihan dan Pemberdayaan</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 20%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Perjalanan Dinas</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 15%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Biaya Lainnya</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 5%</span>', false);
     // T4a: data fallback label saran (BATAS_RAB_AWAL) ter-render di
     // halaman supaya sufiks bucket tetap tampil walau skema belum
     // dipilih. Isi dropdown saran sendiri dirender JS sehingga hanya
@@ -589,9 +604,11 @@ test('rab: halaman edit track pkm menampilkan sub-batas Honorarium 20% di daftar
     $response = $this->actingAs($user)->get(route('proposal.edit', $draft->id));
 
     $response->assertOk();
-    $response->assertSee('Kelompok biaya — tambah komponen dari kelompoknya');
-    $response->assertSee('Honorarium dan Upah/Jasa <span class="rab-kelompok-batas">maks 25%; Honorarium saja maks 20%</span>', false);
-    $response->assertSee('Teknologi dan Intervensi <span class="rab-kelompok-batas">min 35%</span>', false);
+    $response->assertSee('Komponen yang diizinkan per kelompok biaya');
+    $response->assertSee('<td class="fw-semibold">Honorarium dan Upah/Jasa</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 25%; Honorarium saja maks 20%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Teknologi dan Intervensi</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">min 35%</span>', false);
 });
 
 test('rab: halaman create track penelitian tidak menampilkan sub-batas honor PkM', function () {
@@ -602,6 +619,7 @@ test('rab: halaman create track penelitian tidak menampilkan sub-batas honor PkM
     $response = $this->actingAs($user)->get(route('proposal.create'));
 
     $response->assertOk();
-    $response->assertSee('Honorarium <span class="rab-kelompok-batas">maks 20%</span>', false);
+    $response->assertSee('<td class="fw-semibold">Honorarium</td>', false);
+    $response->assertSee('<span class="rab-kelompok-batas">maks 20%</span>', false);
     $response->assertDontSee('Honorarium saja maks 20%');
 });

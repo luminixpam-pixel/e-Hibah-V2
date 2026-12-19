@@ -142,6 +142,13 @@ test('rab form: loading bar per kelompok menggantikan saran', function () {
         ->assertSee('.rab-kelompok-bar > div.rab-bar-lewat', false)
         // Keterangan angka tetap di samping bar.
         ->assertSee('data-status-bucket="honor"', false)
+        // Tipe form lama: tabel komponen per kelompok + tombol
+        // tambah generik, tanpa tombol tambah per kelompok.
+        ->assertSee('Komponen yang diizinkan per kelompok biaya')
+        ->assertSee('Posisi terhadap batas')
+        ->assertSee('Tambah Komponen')
+        ->assertDontSee('tambahKomponenKelompok', false)
+        ->assertDontSee('tambah komponen dari kelompoknya')
         // Kotak saran lama sudah tidak ada.
         ->assertDontSee('rabBatasWarning', false)
         ->assertDontSee('rabPlafonWarning', false)
