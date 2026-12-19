@@ -359,7 +359,7 @@
                                             $chipDana = $statusMap[$p->status_pendanaan] ?? ['class' => 'bg-dark', 'icon' => 'bi-info-circle'];
                                         @endphp
                                         <span class="badge {{ $chipDana['class'] }} px-2 py-1 rounded-pill" style="font-size: 10px; font-weight: 600; {{ $chipDana['style'] ?? '' }}">
-                                            <i class="{{ $chipDana['icon'] }} me-1"></i>{{ strtoupper($p->status_pendanaan) }}
+                                            <i class="{{ $chipDana['icon'] }} me-1"></i>{{ strtoupper(\App\Models\Proposal::labelStatusDari($p->status_pendanaan)) }}
                                         </span>
                                     @endif
 

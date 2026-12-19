@@ -63,7 +63,7 @@
         <tr><td class="k">Periode</td><td>: {{ $periodeLabel }}</td></tr>
         <tr><td class="k">Nomor Pengajuan</td><td>: {{ $proposal->no_pengajuan ?? '-' }}</td></tr>
         <tr><td class="k">Tanggal Pengajuan</td><td>: {{ $proposal->created_at ? $proposal->created_at->format('d M Y') : '-' }}</td></tr>
-        <tr><td class="k">Status Usulan</td><td>: {{ $proposal->status ?? '-' }}</td></tr>
+        <tr><td class="k">Status Usulan</td><td>: {{ $proposal->labelStatus() ?: '-' }}</td></tr>
         <tr><td class="k">Target Luaran</td><td>: {{ $proposal->target_luaran ?? '-' }}</td></tr>
     </table>
 

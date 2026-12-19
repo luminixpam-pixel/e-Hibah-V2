@@ -470,7 +470,7 @@
                             {{-- STATUS --}}
                             <td class="text-center">
                                 <span class="status-badge">
-                                    {{ $status }}
+                                    {{ \App\Models\Proposal::labelStatusDari($status) }}
                                 </span>
                             </td>
 

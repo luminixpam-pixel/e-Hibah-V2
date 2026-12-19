@@ -77,7 +77,7 @@
                     Pengusul: {{ $p->user->name ?? '-' }} ·
                     Status: {{ $p->labelStatus() }}
                     @if ($p->status_pendanaan)
-                        · Pendanaan: {{ $p->status_pendanaan }}
+                        · Pendanaan: {{ \App\Models\Proposal::labelStatusDari($p->status_pendanaan) }}
                     @endif
                 </small><br>
                 <a href="{{ route('proposal.tinjau', $p->id) }}" class="btn btn-sm btn-primary mt-1">Tinjau</a>

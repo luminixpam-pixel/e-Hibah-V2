@@ -780,7 +780,7 @@
                                  supaya terlihat proposal mana yang sudah
                                  Disetujui pendanaannya. --}}
                             @php($sp = $p->status_pendanaan ?? 'Proses')
-                            <span class="badge {{ $sp === 'Disetujui' ? 'bg-success' : ($sp === 'Ditolak' ? 'bg-danger' : ($sp === 'Direvisi' ? 'bg-warning text-dark' : 'bg-light text-dark border')) }}">{{ $sp }}</span>
+                            <span class="badge {{ $sp === 'Disetujui' ? 'bg-success' : ($sp === 'Ditolak' ? 'bg-danger' : ($sp === 'Direvisi' ? 'bg-warning text-dark' : 'bg-light text-dark border')) }}">{{ \App\Models\Proposal::labelStatusDari($sp) }}</span>
                         </td>
                         <td class="text-center">
                             @if($p->file_laporan_akhir)

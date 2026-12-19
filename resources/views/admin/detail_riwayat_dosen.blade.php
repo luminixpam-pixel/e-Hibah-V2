@@ -136,7 +136,7 @@
                             <td>{{ $p->periode ?? '-' }}</td>
                             <td>
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
-                                    {{ $p->status ?? '-' }}
+                                    {{ $p->labelStatus() ?: '-' }}
                                 </span>
                             </td>
                             <td>
@@ -147,7 +147,7 @@
                                     elseif ($sp === 'Ditolak') $cls = 'bg-danger-subtle text-danger border border-danger-subtle';
                                     elseif ($sp === 'Direvisi') $cls = 'bg-warning-subtle text-warning border border-warning-subtle';
                                 @endphp
-                                <span class="badge {{ $cls }}">{{ $sp }}</span>
+                                <span class="badge {{ $cls }}">{{ \App\Models\Proposal::labelStatusDari($sp) }}</span>
                             </td>
                             <td class="text-end">
                                 Rp {{ number_format($p->biaya ?? 0, 0, ',', '.') }}

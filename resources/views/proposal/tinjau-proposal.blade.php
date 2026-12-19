@@ -66,7 +66,7 @@
                      lama): total di atas memakai kolom biaya. --}}
                 <p class="text-muted small mb-0">Rincian per item belum tersimpan di sistem.</p>
             @endif
-            <p><strong>Status:</strong> {{ $proposal->status ?? '-' }}</p>
+            <p><strong>Status:</strong> {{ $proposal->labelStatus() ?: '-' }}</p>
 
             {{-- Rekomendasi biaya dari reviewer ditampilkan terpisah dengan label
                  yang jelas — ini BUKAN total RAB proposal, melainkan usulan

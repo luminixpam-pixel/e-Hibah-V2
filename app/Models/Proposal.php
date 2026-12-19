@@ -19,9 +19,21 @@ class Proposal extends Model
      */
     public function labelStatus(): string
     {
-        return $this->status === 'Menunggu Keputusan'
+        return self::labelStatusDari($this->status);
+    }
+
+    /**
+     * Label tampilan untuk nilai status/status_pendanaan mentah
+     * (20 Des 2026): tempat yang hanya memegang string status —
+     * badge Status Alur, kolom pendanaan, kepala analitik — memakai
+     * pemetaan yang sama supaya 'Menunggu Keputusan' tidak tampil
+     * tanpa keterangan Yayasan di halaman mana pun.
+     */
+    public static function labelStatusDari(?string $status): string
+    {
+        return $status === 'Menunggu Keputusan'
             ? 'Menunggu Keputusan Yayasan'
-            : (string) $this->status;
+            : (string) $status;
     }
 
     /**

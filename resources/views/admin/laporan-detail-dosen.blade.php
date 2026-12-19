@@ -107,8 +107,8 @@
                         <div style="font-size: 10px; color: #555;">Fakultas/Prodi: {{ $p->fakultas->nama_fakultas ?? '-' }}</div>
                     </td>
                     <td class="tengah">{{ $p->getAttribute('periode') ?? '-' }}</td>
-                    <td class="tengah">{{ $p->status ?? '-' }}</td>
-                    <td class="tengah">{{ $p->status_pendanaan ?? '-' }}</td>
+                    <td class="tengah">{{ $p->labelStatus() ?: '-' }}</td>
+                    <td class="tengah">{{ $p->status_pendanaan ? \App\Models\Proposal::labelStatusDari($p->status_pendanaan) : '-' }}</td>
                     <td class="kanan">Rp {{ number_format($p->biaya ?? 0, 0, ',', '.') }}</td>
                 </tr>
             @empty

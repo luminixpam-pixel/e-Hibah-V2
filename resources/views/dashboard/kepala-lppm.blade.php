@@ -227,7 +227,7 @@
                                         info
                                     @endif
                                 ">
-                                    {{ $p->status_pendanaan }}
+                                    {{ \App\Models\Proposal::labelStatusDari($p->status_pendanaan) }}
                                 </span>
 
                                 <small>
@@ -277,7 +277,7 @@
                                     <th class="px-3 py-3 font-semibold whitespace-nowrap">Periode</th>
                                     <th class="px-3 py-3 font-semibold text-center">Total</th>
                                     @foreach ($analitikStatus ?? [] as $status)
-                                        <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">{{ $status }}</th>
+                                        <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">{{ \App\Models\Proposal::labelStatusDari($status) }}</th>
                                     @endforeach
                                 </tr>
                             </thead>

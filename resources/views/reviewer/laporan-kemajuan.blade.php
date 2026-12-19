@@ -815,7 +815,7 @@
                                      Proposal yang baru lolos review masih 'Proses'
                                      sampai ada keputusan pendanaan. --}}
                                 @php($sp = $proposal->status_pendanaan ?? 'Proses')
-                                <span class="badge {{ $sp === 'Disetujui' ? 'bg-success' : ($sp === 'Ditolak' ? 'bg-danger' : ($sp === 'Direvisi' ? 'bg-warning text-dark' : 'bg-light text-dark border')) }}">{{ $sp }}</span>
+                                <span class="badge {{ $sp === 'Disetujui' ? 'bg-success' : ($sp === 'Ditolak' ? 'bg-danger' : ($sp === 'Direvisi' ? 'bg-warning text-dark' : 'bg-light text-dark border')) }}">{{ \App\Models\Proposal::labelStatusDari($sp) }}</span>
                             </td>
                             <td class="text-center">
                                 @if($proposal->file_laporan)

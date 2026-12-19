@@ -83,3 +83,27 @@ test('peran tanpa hak keputusan tidak melihat ikon edit', function () {
         // halaman; yang tidak boleh tampil adalah tombolnya.
         ->assertDontSee('aria-label="Edit keputusan proposal', false);
 });
+
+test('badge Status Alur di Status Proposal terbaca Menunggu Keputusan Yayasan', function () {
+    // Temuan uji manual 20 Des 2026: judul kelompok sudah
+    // "MENUNGGU KEPUTUSAN YAYASAN" tetapi badge kolom Status Alur
+    // hanya "MENUNGGU KEPUTUSAN" karena memakai status mentah.
+    // Assert lama yang hanya assertSee label lengkap lolos oleh
+    // judul kelompok, jadi di sini diperiksa tidak ada teks
+    // huruf besar tanpa kata Yayasan dan label lengkap muncul
+    // minimal dua kali (judul kelompok + badge).
+    $proposal = ekrProposalMenunggu();
+    $lppm = User::factory()->create(['role' => 'lppm']);
+
+    $isi = $this->actingAs($lppm)->get(route('proposal.index'))
+        ->assertOk()
+        ->assertSee('Status Alur')
+        ->getContent();
+
+    expect(substr_count($isi, 'MENUNGGU KEPUTUSAN YAYASAN'))->toBeGreaterThanOrEqual(2)
+        ->and(preg_match('/MENUNGGU KEPUTUSAN(?! YAYASAN)/', $isi))->toBe(0);
+
+    $this->actingAs($lppm)->get(route('proposal.tinjau', $proposal->id))
+        ->assertOk()
+        ->assertSee('Status:</strong> Menunggu Keputusan Yayasan', false);
+});

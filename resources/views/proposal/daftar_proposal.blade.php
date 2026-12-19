@@ -604,7 +604,7 @@
                                  mengizinkan badge melipat. --}}
                             <span class="badge {{ $currentStatus['class'] }} px-2 py-2 rounded-pill shadow-sm" style="font-size: 0.7rem; letter-spacing: 0.2px; {{ $currentStatus['style'] ?? '' }}">
                                 <i class="{{ $currentStatus['icon'] }} me-1"></i>
-                                {{ strtoupper($proposal->status) }}
+                                {{ strtoupper($proposal->labelStatus()) }}
                             </span>
                         </td>
 
