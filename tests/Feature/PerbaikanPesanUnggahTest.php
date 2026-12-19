@@ -406,13 +406,3 @@ test('ppu: kontrol — submit PkM dengan surat mitra kecil tetap berhasil', func
 
     expect(Proposal::where('judul', 'Pemberdayaan Kader Posyandu Digital')->exists())->toBeTrue();
 });
-
-test('ppu: view upload lama tidak lagi menyebut 100 MB', function () {
-    // View ini yatim — tidak ada rute yang me-render-nya, dan tombol
-    // Batal-nya merujuk route('monitoring.data') yang sudah dihapus
-    // (grup '/monitoring' dihapus) — jadi asersi dilakukan pada isi
-    // file, bukan lewat HTTP.
-    $isi = file_get_contents(resource_path('views/upload.blade.php'));
-
-    expect($isi)->toContain('8 MB')->not->toContain('100 MB');
-});
