@@ -187,7 +187,7 @@ test('rab: submit ditolak bila Honorarium melebihi 20% total RAB', function () {
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Honorarium sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -206,7 +206,7 @@ test('rab: submit ditolak bila bucket penelitian melebihi 55% total RAB', functi
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Penelitian sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Penelitian Rp 6.000.000 sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -225,7 +225,7 @@ test('rab: submit ditolak bila perjalanan melebihi 15% total RAB', function () {
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Perjalanan Dinas sudah 20% dari total RAB, padahal batasnya 15% (maksimal Rp 1.500.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Perjalanan Dinas Rp 2.000.000 sudah 20% dari total RAB, padahal batasnya 15% (maksimal Rp 1.500.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -244,7 +244,7 @@ test('rab: submit ditolak bila luaran melebihi 10% total RAB', function () {
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Luaran sudah 15% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Luaran Rp 1.500.000 sudah 15% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -308,7 +308,7 @@ test('rab: kirim dari form edit ditolak bila Honorarium melebihi 20%, simpan dra
 
     $response = $this->actingAs($pengaju)->put(route('proposal.update', $proposal->id), $payload);
 
-    $response->assertSessionHas('error', 'Honorarium sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
     expect($proposal->fresh()->status)->toBe('Draft');
 
     $response = $this->actingAs($pengaju)->put(route('proposal.update', $proposal->id), array_merge($payload, ['aksi' => 'draft']));
@@ -338,7 +338,7 @@ test('rab: tombol Kirim menolak draft yang Honorarium-nya melebihi 20%', functio
 
     $response = $this->actingAs($pengaju)->post(route('proposal.kirim', $proposal->id));
 
-    $response->assertSessionHas('error', 'Honorarium sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
     expect($proposal->fresh()->status)->toBe('Draft');
 });
 
@@ -377,7 +377,7 @@ test('rab: komponen kustom dihitung ke bucket penelitian dan ditolak bila melebi
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Penelitian sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Penelitian Rp 6.000.000 sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -421,7 +421,7 @@ test('rab: pkm ditolak bila honorarium dan upah/jasa melebihi 25%', function () 
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Honorarium dan Upah/Jasa sudah 30% dari total RAB, padahal batasnya 25% (maksimal Rp 2.500.000). Kelebihan Rp 500.000.');
+        ->toBe('Honorarium dan Upah/Jasa Rp 3.000.000 sudah 30% dari total RAB, padahal batasnya 25% (maksimal Rp 2.500.000). Kelebihan Rp 500.000.');
 });
 
 test('rab: pkm ditolak bila Honorarium saja melebihi sub-batas 20%', function () {
@@ -435,7 +435,7 @@ test('rab: pkm ditolak bila Honorarium saja melebihi sub-batas 20%', function ()
 
     // Bucket honor 25% masih lolos, tetapi Honorarium saja 25% > 20%.
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Honorarium sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+        ->toBe('Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
 });
 
 test('rab: pkm ditolak bila teknologi di bawah minimal 35%', function () {
@@ -453,7 +453,7 @@ test('rab: pkm ditolak bila teknologi di bawah minimal 35%', function () {
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Teknologi dan Intervensi baru 30% dari total RAB, padahal minimalnya 35% (minimal Rp 3.500.000). Kurang Rp 500.000.');
+        ->toBe('Teknologi dan Intervensi Rp 3.000.000 baru 30% dari total RAB, padahal minimalnya 35% (minimal Rp 3.500.000). Kurang Rp 500.000.');
 });
 
 test('rab: pkm ditolak bila pelatihan melebihi 20%', function () {
@@ -466,7 +466,7 @@ test('rab: pkm ditolak bila pelatihan melebihi 20%', function () {
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Pelatihan dan Pemberdayaan sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+        ->toBe('Pelatihan dan Pemberdayaan Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
 });
 
 test('rab: pkm ditolak bila perjalanan melebihi 15%', function () {
@@ -479,7 +479,7 @@ test('rab: pkm ditolak bila perjalanan melebihi 15%', function () {
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Perjalanan Dinas sudah 20% dari total RAB, padahal batasnya 15% (maksimal Rp 1.500.000). Kelebihan Rp 500.000.');
+        ->toBe('Perjalanan Dinas Rp 2.000.000 sudah 20% dari total RAB, padahal batasnya 15% (maksimal Rp 1.500.000). Kelebihan Rp 500.000.');
 });
 
 test('rab: pkm ditolak bila biaya lainnya melebihi 5%', function () {
@@ -493,7 +493,7 @@ test('rab: pkm ditolak bila biaya lainnya melebihi 5%', function () {
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Biaya Lainnya sudah 10% dari total RAB, padahal batasnya 5% (maksimal Rp 500.000). Kelebihan Rp 500.000.');
+        ->toBe('Biaya Lainnya Rp 1.000.000 sudah 10% dari total RAB, padahal batasnya 5% (maksimal Rp 500.000). Kelebihan Rp 500.000.');
 });
 
 // --- Daftar nama komponen RAB di form (T4 uji manual regresi #12) ---
@@ -552,7 +552,7 @@ test('rab: pkm ditolak bila Honorarium saja 22% walau bucket honor masih di bawa
     ];
 
     expect(Setting::cekBatasRab($rab, 'pkm'))
-        ->toBe('Honorarium sudah 22% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 200.000.');
+        ->toBe('Honorarium Rp 2.200.000 sudah 22% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 200.000.');
 });
 
 test('rab: halaman create track pkm menampilkan sub-batas Honorarium 20% di daftar komponen', function () {

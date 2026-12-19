@@ -169,7 +169,7 @@ test('batas-rab: tanpa settings, Honorarium 25% ditolak dengan batas bawaan 20%'
 
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), aprPayloadSubmit($skema));
 
-    $response->assertSessionHas('error', 'Honorarium sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 
@@ -231,7 +231,7 @@ test('batas-rab: admin menurunkan batas honor penelitian ke 10% lalu submit Hono
 
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), aprPayloadSubmit($skema));
 
-    $response->assertSessionHas('error', 'Honorarium sudah 25% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 1.500.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 2.500.000 sudah 25% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 1.500.000.');
     $this->assertDatabaseCount('proposals', 0);
 
     // Contoh literal dari spesifikasi: Honorarium 15% juga ditolak
@@ -245,7 +245,7 @@ test('batas-rab: admin menurunkan batas honor penelitian ke 10% lalu submit Hono
     ];
 
     expect(Setting::cekBatasRab($rab15, 'penelitian'))
-        ->toBe('Honorarium sudah 15% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 500.000.');
+        ->toBe('Honorarium Rp 1.500.000 sudah 15% dari total RAB, padahal batasnya 10% (maksimal Rp 1.000.000). Kelebihan Rp 500.000.');
 });
 
 // --- (c) Batas honor penelitian dinaikkan ke 40% ---
@@ -316,7 +316,7 @@ test('batas-rab: batas PkM independen — min teknologi diturunkan lalu submit P
     // Bawaan: teknologi 30% < min 35% → ditolak dengan pesan teknologi.
     $response = $this->actingAs($pengaju)->post(route('proposal.store'), aprPayloadPkmSubmit($skema, $fakultas));
 
-    $response->assertSessionHas('error', 'Teknologi dan Intervensi baru 30% dari total RAB, padahal minimalnya 35% (minimal Rp 3.500.000). Kurang Rp 500.000.');
+    $response->assertSessionHas('error', 'Teknologi dan Intervensi Rp 3.000.000 baru 30% dari total RAB, padahal minimalnya 35% (minimal Rp 3.500.000). Kurang Rp 500.000.');
     expect(Proposal::count())->toBe(0);
 
     // Admin menurunkan min teknologi PkM ke 20% dan menaikkan maks

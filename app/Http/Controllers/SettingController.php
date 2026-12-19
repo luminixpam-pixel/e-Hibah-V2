@@ -24,14 +24,24 @@ class SettingController extends Controller
                 Setting::RAB_BATAS_PKM_KEY,
                 Setting::RAB_KOMPONEN_KUSTOM_KEY,
                 Setting::RAB_KOMPONEN_DAFTAR_KEY,
+                Setting::RAB_KELOMPOK_PENELITIAN_KEY,
+                Setting::RAB_KELOMPOK_PKM_KEY,
             ])
             ->get();
         $batasPenelitian = Setting::batasRabNilai('penelitian');
         $batasPkm = Setting::batasRabNilai('pkm');
         $daftarKomponen = Setting::daftarKomponenRab();
+        $kelompokPenelitian = Setting::kelompokRabNilai('penelitian');
+        $kelompokPkm = Setting::kelompokRabNilai('pkm');
+        $labelKelompokPenelitian = collect(Setting::batasRabDefault('penelitian')['aturan'])
+            ->pluck('label', 'bucket')->all();
+        $labelKelompokPkm = collect(Setting::batasRabDefault('pkm')['aturan'])
+            ->pluck('label', 'bucket')->all();
 
         return view('admin.settings.index', compact(
-            'settings', 'batasPenelitian', 'batasPkm', 'daftarKomponen'
+            'settings', 'batasPenelitian', 'batasPkm', 'daftarKomponen',
+            'kelompokPenelitian', 'kelompokPkm',
+            'labelKelompokPenelitian', 'labelKelompokPkm'
         ));
     }
 
@@ -47,6 +57,60 @@ class SettingController extends Controller
         ])->delete();
 
         return back()->with('success', 'Batas persentase RAB dikembalikan ke nilai panduan.');
+    }
+
+    /**
+     * Simpan pengelompokan komponen RAB per track: komponen mana
+     * masuk kelompok mana, sepenuhnya pilihan admin (20 Des 2026).
+     * Nama komponen dikirim sebagai field tersembunyi sejajar
+     * pilihan kelompoknya supaya nama ber-spasi tetap utuh.
+     */
+    public function updateKelompokRab(Request $request)
+    {
+        $bucketPenelitian = array_column(Setting::batasRabDefault('penelitian')['aturan'], 'bucket');
+        $bucketPkm = array_column(Setting::batasRabDefault('pkm')['aturan'], 'bucket');
+
+        $validated = $request->validate([
+            'penelitian_nama' => ['required', 'array', 'min:1'],
+            'penelitian_nama.*' => ['required', 'string', 'max:100'],
+            'penelitian_kelompok' => ['required', 'array'],
+            'penelitian_kelompok.*' => ['required', Rule::in($bucketPenelitian)],
+            'pkm_nama' => ['required', 'array', 'min:1'],
+            'pkm_nama.*' => ['required', 'string', 'max:100'],
+            'pkm_kelompok' => ['required', 'array'],
+            'pkm_kelompok.*' => ['required', Rule::in($bucketPkm)],
+        ], PesanValidasi::pesan([
+            'penelitian_nama' => 'Komponen RAB Penelitian',
+            'penelitian_kelompok' => 'Kelompok komponen Penelitian',
+            'pkm_nama' => 'Komponen RAB PkM',
+            'pkm_kelompok' => 'Kelompok komponen PkM',
+        ]));
+
+        foreach (['penelitian' => Setting::RAB_KELOMPOK_PENELITIAN_KEY, 'pkm' => Setting::RAB_KELOMPOK_PKM_KEY] as $track => $key) {
+            $peta = [];
+            foreach ($validated[$track.'_nama'] as $i => $nama) {
+                $nama = trim($nama);
+                if ($nama !== '' && isset($validated[$track.'_kelompok'][$i])) {
+                    $peta[$nama] = $validated[$track.'_kelompok'][$i];
+                }
+            }
+            Setting::updateOrCreate(['key' => $key], ['value' => json_encode($peta)]);
+        }
+
+        return back()->with('success', 'Pengelompokan komponen RAB berhasil diperbarui.');
+    }
+
+    /**
+     * Kembalikan pengelompokan komponen ke pemetaan bawaan.
+     */
+    public function resetKelompokRab()
+    {
+        Setting::whereIn('key', [
+            Setting::RAB_KELOMPOK_PENELITIAN_KEY,
+            Setting::RAB_KELOMPOK_PKM_KEY,
+        ])->delete();
+
+        return back()->with('success', 'Pengelompokan komponen RAB dikembalikan ke bawaan.');
     }
 
     /**

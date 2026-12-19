@@ -445,6 +445,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/admin/setelan/batas-rab/reset', [SettingController::class, 'resetBatasRab'])->name('admin.settings.batas-rab.reset');
     Route::post('/admin/setelan/komponen-kustom', [SettingController::class, 'updateKomponenKustom'])->name('admin.settings.komponen-kustom');
     Route::post('/admin/setelan/komponen-daftar', [SettingController::class, 'updateKomponenDaftar'])->name('admin.settings.komponen-daftar');
+    Route::post('/admin/setelan/kelompok-rab', [SettingController::class, 'updateKelompokRab'])->name('admin.settings.kelompok-rab');
+    Route::post('/admin/setelan/kelompok-rab/reset', [SettingController::class, 'resetKelompokRab'])->name('admin.settings.kelompok-rab.reset');
     Route::post('/admin/setelan/komponen-daftar/reset', [SettingController::class, 'resetKomponenDaftar'])->name('admin.settings.komponen-daftar.reset');
     Route::put('/admin/setelan/{id}', [SettingController::class, 'update'])->name('admin.settings.update');
     Route::delete('/admin/setelan/{id}', [SettingController::class, 'destroy'])->name('admin.settings.destroy');

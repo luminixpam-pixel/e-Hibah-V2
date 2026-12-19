@@ -551,34 +551,36 @@
                         $batasRabAwal = \App\Models\Setting::batasRab($trackRabAwal);
                     @endphp
                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
-                        <div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-1 rab-kelompok-tabel">
-                                <thead>
-                                    <tr>
-                                        <th>Kelompok Biaya</th>
-                                        <th>Batas</th>
-                                        <th>Komponen</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($batasRabAwal['aturan'] as $aturan)
-                                        @php
-                                            $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
-                                            if (isset($aturan['subBatas'])) {
-                                                $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
-                                            }
-                                        @endphp
-                                        <tr>
-                                            <td class="fw-semibold">{{ $aturan['label'] }}</td>
-                                            <td><span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></td>
-                                            <td class="text-muted">{{ implode(', ', $aturan['komponen']) }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                        <div class="small fw-bold mb-2">Kelompok biaya — tambah komponen dari kelompoknya</div>
+                        @foreach ($batasRabAwal['aturan'] as $aturan)
+                            @php
+                                $teksBatasRab = isset($aturan['maks']) ? 'maks '.$aturan['maks'].'%' : 'min '.$aturan['min'].'%';
+                                if (isset($aturan['subBatas'])) {
+                                    $teksBatasRab .= '; '.$aturan['subBatas']['label'].' saja maks '.$aturan['subBatas']['maks'].'%';
+                                }
+                            @endphp
+                            <div class="rab-kelompok" data-bucket="{{ $aturan['bucket'] }}">
+                                <div class="rab-kelompok-kepala">
+                                    <span class="fw-semibold">{{ $aturan['label'] }} <span class="rab-kelompok-batas">{{ $teksBatasRab }}</span></span>
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="tambahKomponenKelompok('{{ $aturan['bucket'] }}', @js($aturan['label']))">
+                                        <i class="bi bi-plus-circle me-1"></i>Tambah komponen {{ $aturan['label'] }}
+                                    </button>
+                                </div>
+                                <div class="small text-muted">{{ implode(', ', $aturan['komponen']) }}</div>
+                                <div class="rab-kelompok-status" data-status-bucket="{{ $aturan['bucket'] }}">Belum diisi.</div>
+                                <div class="rab-kelompok-bar"><div data-bar-bucket="{{ $aturan['bucket'] }}" style="width:0%"></div></div>
+                            </div>
+                        @endforeach
                         <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
+                    </div>
+                    <div class="rab-ringkasan" id="rabRingkasan">
+                        <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                            <span>Total RAB: <strong id="rabRingkasanTotal">Rp 0</strong></span>
+                            <span>Plafon skema: <strong id="rabRingkasanPlafon">—</strong></span>
+                            <span>Sisa ruang: <strong id="rabRingkasanSisa">—</strong></span>
+                            <button type="button" class="btn btn-sm btn-success" onclick="isiContohRab()">Isi contoh sesuai plafon</button>
+                        </div>
+                        <div class="small mt-1">Total RAB boleh di bawah plafon; yang tidak boleh adalah melebihi plafon. Persentase kelompok dihitung dari total RAB Anda sendiri.</div>
                     </div>
 
                     <div id="rab-wrap">
@@ -685,12 +687,6 @@
 
                     </div>
 
-                    <button type="button"
-                            class="proposal-add-member"
-                            onclick="tambahRab()">
-                        <i class="bi bi-plus-circle"></i>
-                        Tambah Komponen
-                    </button>
 
                     <div class="proposal-rab-total">
                         <span>Total RAB:</span>
@@ -1053,6 +1049,7 @@ const SKEMA_INFO = {
             syarat_html: @json($s->syaratHtml()),
             track: @json($trackSkema),
             batas: @json(\App\Models\Setting::batasRab($trackSkema)),
+            contoh: @json(\App\Models\Setting::contohRab($trackSkema, (int) $s->plafon)),
         },
     @endforeach
 };
@@ -1120,22 +1117,76 @@ function renderDaftarKomponenRab(info) {
     if (!wadah || !info || !info.batas) {
         return;
     }
-    var html = '<div class="small fw-bold mb-2">Komponen yang diizinkan per kelompok biaya</div>'
-        + '<div class="table-responsive"><table class="table table-sm align-middle mb-1 rab-kelompok-tabel">'
-        + '<thead><tr><th>Kelompok Biaya</th><th>Batas</th><th>Komponen</th></tr></thead><tbody>';
+    var html = '<div class="small fw-bold mb-2">Kelompok biaya — tambah komponen dari kelompoknya</div>';
     info.batas.aturan.forEach(function (aturan) {
         var batas = aturan.maks !== undefined ? 'maks ' + aturan.maks + '%' : 'min ' + aturan.min + '%';
         if (aturan.subBatas) {
             batas += '; ' + aturan.subBatas.label + ' saja maks ' + aturan.subBatas.maks + '%';
         }
-        html += '<tr><td class="fw-semibold">' + escapeHtml(aturan.label) + '</td>'
-            + '<td><span class="rab-kelompok-batas">' + batas + '</span></td>'
-            + '<td class="text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</td></tr>';
+        html += '<div class="rab-kelompok" data-bucket="' + aturan.bucket + '">'
+            + '<div class="rab-kelompok-kepala"><span class="fw-semibold">' + escapeHtml(aturan.label)
+            + ' <span class="rab-kelompok-batas">' + batas + '</span></span>'
+            + '<button type="button" class="btn btn-sm btn-outline-success" onclick="tambahKomponenKelompok(\'' + aturan.bucket + '\', \'' + escapeHtml(aturan.label).replace(/'/g, "\\'") + '\')">'
+            + '<i class="bi bi-plus-circle me-1"></i>Tambah komponen ' + escapeHtml(aturan.label) + '</button></div>'
+            + '<div class="small text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</div>'
+            + '<div class="rab-kelompok-status" data-status-bucket="' + aturan.bucket + '">Belum diisi.</div>'
+            + '<div class="rab-kelompok-bar"><div data-bar-bucket="' + aturan.bucket + '" style="width:0%"></div></div></div>';
     });
-    html += '</tbody></table></div>'
-        + '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
+    html += '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
         + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
     wadah.innerHTML = html;
+}
+
+/* Keterangan berjalan tiap kelompok + ringkasan menempel
+   (20 Des 2026): nominal terisi dari maksimal/targetnya menurut
+   batas setelan admin pada skema terpilih. */
+function statusKelompokRab(info, total, rowSelector) {
+    var perBucket = {};
+    if (info && info.batas) {
+        document.querySelectorAll(rowSelector).forEach(function(row) {
+            var namaInput = row.querySelector('.rab-nama');
+            var jumlahInput = row.querySelector('.rab-jumlah');
+            var nama = namaInput ? namaInput.value.trim() : '';
+            var jumlah = jumlahInput ? parseFloat(jumlahInput.value) || 0 : 0;
+            if (!nama || jumlah <= 0) return;
+            var bucket = bucketKomponenRab(nama, info.batas);
+            perBucket[bucket] = (perBucket[bucket] || 0) + jumlah;
+        });
+        info.batas.aturan.forEach(function(aturan) {
+            var el = document.querySelector('[data-status-bucket="' + aturan.bucket + '"]');
+            var bar = document.querySelector('[data-bar-bucket="' + aturan.bucket + '"]');
+            if (!el) return;
+            var isi = perBucket[aturan.bucket] || 0;
+            if (total <= 0) {
+                el.textContent = aturan.maks !== undefined
+                    ? 'Belum diisi — maksimal ' + aturan.maks + '% dari total RAB.'
+                    : 'Belum diisi — target minimal ' + aturan.min + '% dari total RAB.';
+                if (bar) bar.style.width = '0%';
+                return;
+            }
+            if (aturan.maks !== undefined) {
+                var maksRp = Math.floor(aturan.maks * total / 100);
+                el.textContent = formatRupiah(isi) + ' dari maksimal ' + formatRupiah(maksRp)
+                    + ' (' + formatPersenRab(isi, total) + ' dari total, batas ' + aturan.maks + '%)'
+                    + (isi > maksRp ? ' — kelebihan ' + formatRupiah(isi - maksRp) + '.' : '.');
+                if (bar) bar.style.width = Math.min(100, aturan.maks ? (isi * 100 / total) / aturan.maks * 100 : 0) + '%';
+            } else {
+                var minRp = Math.ceil(aturan.min * total / 100);
+                el.textContent = formatRupiah(isi) + ' dari target minimal ' + formatRupiah(minRp)
+                    + ' (' + formatPersenRab(isi, total) + ' dari total, minimal ' + aturan.min + '%)'
+                    + (isi < minRp ? ' — kurang ' + formatRupiah(minRp - isi) + ' lagi.' : ' — target tercapai.');
+                if (bar) bar.style.width = Math.min(100, aturan.min ? (isi * 100 / total) / aturan.min * 100 : 100) + '%';
+            }
+        });
+    }
+    var totalEl = document.getElementById('rabRingkasanTotal');
+    var plafonEl = document.getElementById('rabRingkasanPlafon');
+    var sisaEl = document.getElementById('rabRingkasanSisa');
+    if (totalEl) totalEl.textContent = formatRupiah(total);
+    if (plafonEl) plafonEl.textContent = info && info.plafon > 0 ? formatRupiah(info.plafon) : '—';
+    if (sisaEl) sisaEl.textContent = info && info.plafon > 0
+        ? (total > info.plafon ? 'lebih ' + formatRupiah(total - info.plafon) : formatRupiah(info.plafon - total))
+        : '—';
 }
 
 function escapeHtml(teks) {
@@ -1416,13 +1467,14 @@ function hitungTotalRab() {
     }
 
     submitBtn.disabled = plafonLanggar || pelanggaran.length > 0;
+    statusKelompokRab(info, total, '.proposal-rab-row');
 
     return total;
 }
 
 let rabIndex = document.querySelectorAll('.proposal-rab-row').length;
 
-function tambahRab() {
+function tambahRab(bucket, labelKelompok) {
     var wrap = document.getElementById('rab-wrap');
 
     var row = document.createElement('div');
@@ -1472,10 +1524,52 @@ function tambahRab() {
         </div>
     `;
 
+    if (bucket) {
+        row.dataset.bucket = bucket;
+        var namaBaru = row.querySelector('.rab-nama');
+        if (namaBaru && labelKelompok) namaBaru.placeholder = 'Pilih komponen ' + labelKelompok;
+    }
     rabIndex++;
     wrap.appendChild(row);
 
     updateRabButtons();
+    return row;
+}
+
+function tambahKomponenKelompok(bucket, labelKelompok) {
+    var row = tambahRab(bucket, labelKelompok);
+    var input = row.querySelector('.rab-nama');
+    if (input) input.focus();
+}
+
+/* Isi contoh sesuai plafon: contoh dihitung server dari batas +
+   pengelompokan setelan admin yang berlaku. Isian lama tidak
+   ditimpa tanpa konfirmasi. */
+function isiContohRab() {
+    var info = skemaTerpilih();
+    if (!info || !info.contoh || info.contoh.length === 0) {
+        alert('Pilih skema dulu, contoh RAB mengikuti plafon dan aturan skema itu.');
+        return;
+    }
+    var adaIsi = false;
+    document.querySelectorAll('.proposal-rab-row').forEach(function(row) {
+        var nama = row.querySelector('.rab-nama');
+        var jumlah = row.querySelector('.rab-jumlah');
+        if ((nama && nama.value.trim() !== '') || (jumlah && parseFloat(jumlah.value) > 0)) adaIsi = true;
+    });
+    if (adaIsi && !confirm('RAB yang sudah Anda isi akan diganti contoh. Lanjutkan?')) {
+        return;
+    }
+    document.getElementById('rab-wrap').innerHTML = '';
+    info.contoh.forEach(function(item) {
+        var row = tambahRab(bucketKomponenRab(item.nama_komponen, info.batas), null);
+        row.querySelector('.rab-nama').value = item.nama_komponen;
+        row.querySelector('.rab-volume').value = 1;
+        row.querySelector('.rab-harga-satuan').value = item.jumlah;
+        row.querySelector('.rab-jumlah').value = item.jumlah;
+        row.querySelector('.rab-keterangan').value = item.keterangan || '';
+    });
+    hitungTotalRab();
 }
 
 function hapusRab(button) {
@@ -1636,9 +1730,14 @@ function saranRab(input) {
             sudahDipilih[lain.value.trim().toLowerCase()] = true;
         }
     });
+    var baris = input.closest('.proposal-rab-row');
+    var bucketBaris = baris ? baris.dataset.bucket : null;
+    var infoSaran = skemaTerpilih();
+    var batasSaran = (infoSaran && infoSaran.batas) ? infoSaran.batas : BATAS_RAB_AWAL;
     var cocok = DAFTAR_KOMPONEN_RAB.filter(function (nama) {
         return nama.toLowerCase().indexOf(query) !== -1
-            && !sudahDipilih[nama.toLowerCase()];
+            && !sudahDipilih[nama.toLowerCase()]
+            && (!bucketBaris || bucketKomponenRab(nama, batasSaran) === bucketBaris);
     });
     isiKotakSaran(box, cocok.map(function (nama) {
         return { nama: nama, sub: labelBucketRab(nama), nilai: nama };
@@ -2521,5 +2620,12 @@ updateRabButtons();
        turun utuh ke baris berikut bila tidak. */
 }
 
+
+.rab-kelompok { border:1px solid #dce8df; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fbfdfb; }
+.rab-kelompok-kepala { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.rab-kelompok-status { font-size:12px; color:#33523f; margin-top:6px; }
+.rab-kelompok-bar { height:8px; background:#e4efe7; border-radius:999px; overflow:hidden; margin-top:6px; }
+.rab-kelompok-bar > div { height:100%; background:#2e7d32; border-radius:999px; transition:width .2s; }
+.rab-ringkasan { position:sticky; top:8px; z-index:5; background:#eef6f1; border:1px solid #cfe3d6; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; color:#20563c; }
 </style>
 @endsection

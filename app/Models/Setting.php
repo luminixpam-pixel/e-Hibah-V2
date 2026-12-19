@@ -40,6 +40,16 @@ class Setting extends Model
     public const RAB_BATAS_PKM_KEY = 'rab_batas_pkm';
 
     /**
+     * Key settings pengelompokan komponen RAB per track (JSON object
+     * nama komponen => bucket). Admin bisa memindah komponen ke
+     * kelompok mana pun di Setelan Admin (20 Des 2026); bila key
+     * belum ada, pemetaan bawaan batasRabDefault() yang berlaku.
+     */
+    public const RAB_KELOMPOK_PENELITIAN_KEY = 'rab_kelompok_penelitian';
+
+    public const RAB_KELOMPOK_PKM_KEY = 'rab_kelompok_pkm';
+
+    /**
      * Bucket yang bisa diatur per track (kunci JSON di settings).
      * Track pkm punya satu kunci tambahan 'honor_sub' untuk
      * sub-batas Honorarium saja (20% bawaan).
@@ -378,6 +388,41 @@ class Setting extends Model
         $batas = static::batasRabDefault($track);
         $tersimpan = static::batasRabTersimpan($track);
 
+        // Pengelompokan komponen dari setelan admin menimpa pemetaan
+        // bawaan; komponen daftar yang belum dikenal masuk fallback.
+        $kelompok = static::kelompokRabTersimpan($track);
+        if ($kelompok !== null) {
+            foreach ($batas['aturan'] as &$aturanKelompok) {
+                $aturanKelompok['komponen'] = array_values(array_filter(
+                    $aturanKelompok['komponen'],
+                    fn ($nama) => ! array_key_exists($nama, $kelompok)
+                ));
+            }
+            unset($aturanKelompok);
+            foreach ($kelompok as $nama => $bucket) {
+                foreach ($batas['aturan'] as &$aturanKelompok) {
+                    if ($aturanKelompok['bucket'] === $bucket && ! in_array($nama, $aturanKelompok['komponen'], true)) {
+                        $aturanKelompok['komponen'][] = $nama;
+                    }
+                }
+                unset($aturanKelompok);
+            }
+        }
+        $dikenal = [];
+        foreach ($batas['aturan'] as $aturanKelompok) {
+            $dikenal = array_merge($dikenal, $aturanKelompok['komponen']);
+        }
+        foreach (static::daftarKomponenRab() as $nama) {
+            if (! in_array($nama, $dikenal, true)) {
+                foreach ($batas['aturan'] as &$aturanKelompok) {
+                    if ($aturanKelompok['bucket'] === $batas['bucketFallback']) {
+                        $aturanKelompok['komponen'][] = $nama;
+                    }
+                }
+                unset($aturanKelompok);
+            }
+        }
+
         if ($tersimpan === null) {
             return $batas;
         }
@@ -403,6 +448,141 @@ class Setting extends Model
         unset($aturan);
 
         return $batas;
+    }
+
+    /**
+     * Pengelompokan komponen tersimpan (nama => bucket), atau null
+     * bila key belum ada / JSON tidak valid. Bucket tidak dikenal
+     * dibuang, bukan menggagalkan seluruh pemetaan.
+     *
+     * @return array<string, string>|null
+     */
+    public static function kelompokRabTersimpan(string $track): ?array
+    {
+        $key = $track === 'pkm' ? self::RAB_KELOMPOK_PKM_KEY : self::RAB_KELOMPOK_PENELITIAN_KEY;
+        $raw = static::nilai($key);
+        if ($raw === null || trim($raw) === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return null;
+        }
+        $bucketSah = array_column(static::batasRabDefault($track)['aturan'], 'bucket');
+        $hasil = [];
+        foreach ($decoded as $nama => $bucket) {
+            $nama = trim((string) $nama);
+            if ($nama !== '' && in_array($bucket, $bucketSah, true)) {
+                $hasil[$nama] = $bucket;
+            }
+        }
+
+        return $hasil === [] ? null : $hasil;
+    }
+
+    /**
+     * Pengelompokan yang berlaku untuk semua komponen di daftar:
+     * nama => bucket (untuk form Setelan Admin).
+     *
+     * @return array<string, string>
+     */
+    public static function kelompokRabNilai(string $track): array
+    {
+        $hasil = [];
+        foreach (static::daftarKomponenRab() as $nama) {
+            $hasil[$nama] = static::kategoriKomponenRab($nama, $track);
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Contoh RAB pas di bawah batas tiap kelompok, dihitung dari
+     * batas + pengelompokan setelan admin yang berlaku saat ini
+     * (tombol "Isi contoh sesuai plafon" di form pengaju).
+     * Total contoh = plafon (atau Rp10.000.000 bila plafon kosong);
+     * tiap kelompok maks diberi sedikit di bawah batasnya dan
+     * kelompok min sedikit di atas minimalnya, selisihnya
+     * ditampung kelompok berbatas paling longgar.
+     *
+     * @return array<int, array{nama_komponen: string, jumlah: int, keterangan: string}>
+     */
+    public static function contohRab(string $track, int $plafon): array
+    {
+        $total = $plafon > 0 ? $plafon : 10000000;
+        $aturan = static::batasRab($track)['aturan'];
+
+        // Porsi awal sedikit di bawah batas maks / di atas batas
+        // min, lalu selisih ke 100 ditampung kelompok min dulu,
+        // baru kelompok maks sampai batasnya (bila jumlah batas
+        // tepat 100, contohnya tepat di batas — tetap lolos).
+        $porsi = [];
+        foreach ($aturan as $a) {
+            $porsi[$a['bucket']] = isset($a['maks'])
+                ? max(0.0, $a['maks'] - 0.5)
+                : $a['min'] + 0.5;
+        }
+        $selisih = 100 - array_sum($porsi);
+        if ($selisih > 0) {
+            foreach ($aturan as $a) {
+                if (isset($a['min']) && $selisih > 0) {
+                    $porsi[$a['bucket']] += $selisih;
+                    $selisih = 0;
+                }
+            }
+            foreach ($aturan as $a) {
+                if (isset($a['maks']) && $selisih > 0) {
+                    $tambah = min($selisih, $a['maks'] - $porsi[$a['bucket']]);
+                    $porsi[$a['bucket']] += $tambah;
+                    $selisih -= $tambah;
+                }
+            }
+        } elseif ($selisih < 0) {
+            foreach ($aturan as $a) {
+                if ($selisih >= 0) {
+                    break;
+                }
+                $lantai = isset($a['min']) ? (float) $a['min'] : 0.0;
+                $kurang = min(-$selisih, $porsi[$a['bucket']] - $lantai);
+                $porsi[$a['bucket']] -= $kurang;
+                $selisih += $kurang;
+            }
+        }
+
+        $contoh = [];
+        $terpakai = 0;
+        foreach ($aturan as $a) {
+            $jumlah = (int) floor($total * $porsi[$a['bucket']] / 100);
+            if ($jumlah <= 0) {
+                continue;
+            }
+            // Komponen contoh: yang pertama di kelompoknya; bila
+            // porsinya melewati sub-batas, pilih komponen di luar
+            // sub-batas supaya contohnya sendiri tidak melanggar.
+            $komponen = $a['komponen'][0] ?? $a['label'];
+            if (isset($a['subBatas']) && $porsi[$a['bucket']] > $a['subBatas']['maks']) {
+                foreach ($a['komponen'] as $calon) {
+                    if (! in_array($calon, $a['subBatas']['komponen'], true)) {
+                        $komponen = $calon;
+                        break;
+                    }
+                }
+            }
+            $contoh[] = ['nama_komponen' => $komponen, 'jumlah' => $jumlah, 'keterangan' => 'Contoh — ubah sesuai kebutuhan'];
+            $terpakai += $jumlah;
+        }
+        // Sisa pembulatan masuk ke baris terbesar.
+        if ($contoh !== [] && $terpakai < $total) {
+            $idx = 0;
+            foreach ($contoh as $i => $baris) {
+                if ($baris['jumlah'] > $contoh[$idx]['jumlah']) {
+                    $idx = $i;
+                }
+            }
+            $contoh[$idx]['jumlah'] += $total - $terpakai;
+        }
+
+        return $contoh;
     }
 
     /**
@@ -464,7 +644,7 @@ class Setting extends Model
             if (isset($aturan['maks']) && $jumlahBucket * 100 > $aturan['maks'] * $total) {
                 $maksRp = intdiv($aturan['maks'] * $total, 100);
 
-                return $aturan['label'].' sudah '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal batasnya '.$aturan['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahBucket - $maksRp, 0, ',', '.').'.';
+                return $aturan['label'].' Rp '.number_format($jumlahBucket, 0, ',', '.').' sudah '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal batasnya '.$aturan['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahBucket - $maksRp, 0, ',', '.').'.';
             }
 
             if (isset($aturan['subBatas'])) {
@@ -484,14 +664,14 @@ class Setting extends Model
                 if ($jumlahSub * 100 > $sub['maks'] * $total) {
                     $maksRp = intdiv($sub['maks'] * $total, 100);
 
-                    return $sub['label'].' sudah '.static::persenRab($jumlahSub, $total).' dari total RAB, padahal batasnya '.$sub['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahSub - $maksRp, 0, ',', '.').'.';
+                    return $sub['label'].' Rp '.number_format($jumlahSub, 0, ',', '.').' sudah '.static::persenRab($jumlahSub, $total).' dari total RAB, padahal batasnya '.$sub['maks'].'% (maksimal Rp '.number_format($maksRp, 0, ',', '.').'). Kelebihan Rp '.number_format($jumlahSub - $maksRp, 0, ',', '.').'.';
                 }
             }
 
             if (isset($aturan['min']) && $jumlahBucket * 100 < $aturan['min'] * $total) {
                 $minRp = intdiv($aturan['min'] * $total + 99, 100);
 
-                return $aturan['label'].' baru '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal minimalnya '.$aturan['min'].'% (minimal Rp '.number_format($minRp, 0, ',', '.').'). Kurang Rp '.number_format($minRp - $jumlahBucket, 0, ',', '.').'.';
+                return $aturan['label'].' Rp '.number_format($jumlahBucket, 0, ',', '.').' baru '.static::persenRab($jumlahBucket, $total).' dari total RAB, padahal minimalnya '.$aturan['min'].'% (minimal Rp '.number_format($minRp, 0, ',', '.').'). Kurang Rp '.number_format($minRp - $jumlahBucket, 0, ',', '.').'.';
             }
         }
 

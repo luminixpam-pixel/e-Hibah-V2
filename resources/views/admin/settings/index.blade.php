@@ -153,6 +153,53 @@
         </div>
     </div>
 
+    {{-- Pengelompokan komponen RAB: admin bebas memindah komponen --}}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h6 class="fw-bold mb-2">Pengelompokan Komponen RAB</h6>
+            <p class="text-muted small">
+                Tentukan tiap komponen masuk kelompok biaya mana. Pengelompokan ini yang dipakai form RAB
+                pengaju, keterangan batas berjalan, contoh isian, dan pemeriksaan saat proposal dikirim —
+                untuk track Penelitian dan PkM masing-masing.
+            </p>
+            <form action="{{ route('admin.settings.kelompok-rab') }}" method="POST" data-kunci-edit>
+                @csrf
+                <div class="row g-4">
+                    @foreach ([['penelitian', 'Penelitian', $kelompokPenelitian, $labelKelompokPenelitian], ['pkm', 'PkM', $kelompokPkm, $labelKelompokPkm]] as [$track, $judulTrack, $kelompok, $labelKelompok])
+                        <div class="col-md-6">
+                            <h6 class="fw-bold">{{ $judulTrack }}</h6>
+                            @foreach ($kelompok as $namaKomponen => $bucket)
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text" style="min-width: 45%;">{{ $namaKomponen }}</span>
+                                    <input type="hidden" name="{{ $track }}_nama[]" value="{{ $namaKomponen }}">
+                                    <select name="{{ $track }}_kelompok[]" class="form-select" disabled>
+                                        @foreach ($labelKelompok as $bucketOpsi => $labelOpsi)
+                                            <option value="{{ $bucketOpsi }}" @selected($bucket === $bucketOpsi)>{{ $labelOpsi }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-outline-primary" data-tombol-edit>
+                        <i class="bi bi-pencil-square me-1"></i> Edit
+                    </button>
+                    <button type="submit" class="btn btn-primary d-none" data-tombol-simpan>Simpan Pengelompokan</button>
+                    <button type="button" class="btn btn-outline-secondary d-none" data-tombol-batal>Batal</button>
+                </div>
+            </form>
+            <form action="{{ route('admin.settings.kelompok-rab.reset') }}" method="POST" class="mt-2"
+                  data-ehibah-confirm="Kembalikan pengelompokan komponen RAB ke bawaan?" data-ehibah-confirm-title="Reset Pengelompokan Komponen" data-ehibah-confirm-label="Kembalikan" data-ehibah-confirm-btn="btn-warning">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan ke Bawaan
+                </button>
+            </form>
+        </div>
+    </div>
+
     {{-- Daftar komponen RAB: semua nama bisa diubah (LPPM) --}}
     <div class="card mb-4">
         <div class="card-body">

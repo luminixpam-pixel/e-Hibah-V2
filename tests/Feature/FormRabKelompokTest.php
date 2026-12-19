@@ -1,0 +1,98 @@
+<?php
+
+// Perbaikan form RAB 20 Des 2026: kelompok per pos besar dengan
+// keterangan berjalan, ringkasan total/plafon/sisa, tombol contoh
+// sesuai plafon, dan pengelompokan komponen yang bisa diubah admin.
+// Semua angka dan pengelompokan mengikuti setelan admin.
+
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function frkAdmin(): User
+{
+    return User::factory()->create(['role' => 'admin']);
+}
+
+test('rab form: keterangan batas mengikuti setelan admin yang diubah', function () {
+    Setting::updateOrCreate(
+        ['key' => Setting::RAB_BATAS_PENELITIAN_KEY],
+        ['value' => json_encode(['honor' => 30, 'penelitian' => 45, 'perjalanan' => 15, 'luaran' => 10])]
+    );
+
+    $aturan = collect(Setting::batasRab('penelitian')['aturan'])->keyBy('bucket');
+    expect($aturan['honor']['maks'])->toBe(30)
+        ->and($aturan['penelitian']['maks'])->toBe(45);
+
+    // Honorarium 25% lolos di batas baru 30%, ditolak di bawaan 20%.
+    $items = [
+        ['nama_komponen' => 'Honorarium', 'jumlah' => 2500000],
+        ['nama_komponen' => 'ATK', 'jumlah' => 5000000],
+        ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 1500000],
+        ['nama_komponen' => 'Publikasi', 'jumlah' => 1000000],
+    ];
+    // Penelitian 50% melewati batas baru 45% — pesan menyebut posnya.
+    expect(Setting::cekBatasRab($items, 'penelitian'))
+        ->toContain('Penelitian Rp 5.000.000')
+        ->toContain('batasnya 45%');
+});
+
+test('rab form: pengelompokan komponen bisa diubah admin dan diikuti pemeriksaan', function () {
+    $admin = frkAdmin();
+    $daftar = Setting::daftarKomponenRab();
+    $payload = [
+        'penelitian_nama' => $daftar,
+        'penelitian_kelompok' => array_map(
+            fn ($nama) => $nama === 'Publikasi' ? 'penelitian' : Setting::kategoriKomponenRab($nama, 'penelitian'),
+            $daftar
+        ),
+        'pkm_nama' => $daftar,
+        'pkm_kelompok' => array_map(
+            fn ($nama) => Setting::kategoriKomponenRab($nama, 'pkm'),
+            $daftar
+        ),
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.settings.kelompok-rab'), $payload)
+        ->assertSessionHas('success');
+
+    expect(Setting::kategoriKomponenRab('Publikasi', 'penelitian'))->toBe('penelitian')
+        ->and(Setting::kelompokRabNilai('penelitian')['Publikasi'])->toBe('penelitian');
+
+    $this->actingAs($admin)->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertSee('Pengelompokan Komponen RAB');
+});
+
+test('rab form: contoh isian di bawah batas dan totalnya sesuai plafon', function () {
+    foreach (['penelitian' => 25000000, 'pkm' => 15000000] as $track => $plafon) {
+        $contoh = Setting::contohRab($track, $plafon);
+
+        expect(array_sum(array_column($contoh, 'jumlah')))->toBe($plafon)
+            ->and(Setting::cekBatasRab($contoh, $track))->toBeNull();
+    }
+
+    // Contoh mengikuti batas admin yang diubah, bukan angka bawaan.
+    Setting::updateOrCreate(
+        ['key' => Setting::RAB_BATAS_PENELITIAN_KEY],
+        ['value' => json_encode(['honor' => 30, 'penelitian' => 45, 'perjalanan' => 15, 'luaran' => 10])]
+    );
+    $contoh = Setting::contohRab('penelitian', 20000000);
+    expect(array_sum(array_column($contoh, 'jumlah')))->toBe(20000000)
+        ->and(Setting::cekBatasRab($contoh, 'penelitian'))->toBeNull();
+});
+
+test('rab form: pesan penolakan menyebut pos, nominal, batas, dan kelebihan', function () {
+    $pesan = Setting::cekBatasRab([
+        ['nama_komponen' => 'Honorarium', 'jumlah' => 6000000],
+        ['nama_komponen' => 'ATK', 'jumlah' => 4000000],
+    ], 'penelitian');
+
+    expect($pesan)->toContain('Honorarium Rp 6.000.000')
+        ->toContain('batasnya 20%')
+        ->toContain('maksimal Rp 2.000.000')
+        ->toContain('Kelebihan Rp 4.000.000');
+});
