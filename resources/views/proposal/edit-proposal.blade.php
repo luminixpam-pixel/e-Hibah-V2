@@ -14,7 +14,7 @@
                 @endif
 
             {{-- Card Header & Container --}}
-            <div class="card border-0 shadow-sm" style="border-radius: 20px; overflow: hidden;">
+            <div class="card border-0 shadow-sm" style="border-radius: 20px; overflow: clip;">
                 <div class="card-header p-4 border-0" style="background-color: #fff9c4;">
                     <div class="d-flex align-items-center">
                         <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm"
@@ -136,7 +136,7 @@
                                     @foreach($list_skema as $s)
                                         @php $trackSkemaOpsi = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
                                         <option value="{{ $s->id }}" data-track="{{ $trackSkemaOpsi }}" {{ old('skema_id', $proposal->skema_id) == $s->id ? 'selected' : '' }}>
-                                            {{ $s->label() }} — Plafon Rp {{ number_format($s->plafon, 0, ',', '.') }}@if ($trackSkemaOpsi === 'pkm' && ($periodeAktif ?? null) && $periodeAktif->track !== 'semua' && $periodeAktif->track !== 'pkm'){{ ' (DRAF — belum dibuka)' }}@endif
+                                            {{ $s->label() }} — Plafon Rp {{ number_format($s->plafonBulat(), 0, ',', '.') }}@if ($trackSkemaOpsi === 'pkm' && ($periodeAktif ?? null) && $periodeAktif->track !== 'semua' && $periodeAktif->track !== 'pkm'){{ ' (DRAF — belum dibuka)' }}@endif
                                         </option>
                                     @endforeach
                                 </select>
@@ -263,6 +263,15 @@
                                         $trackRabAwal = \App\Models\Setting::trackDariKategori($list_skema->first()?->kategori ?? '');
                                         $batasRabAwal = \App\Models\Setting::batasRab($trackRabAwal);
                                     @endphp
+                                    <div class="rab-ringkasan" id="rabRingkasan">
+                                        <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                                            <span>Total RAB: <strong id="rabRingkasanTotal">Rp 0</strong></span>
+                                            <span>Plafon skema: <strong id="rabRingkasanPlafon">—</strong></span>
+                                            <span>Sisa ruang: <strong id="rabRingkasanSisa">—</strong></span>
+                                            <button type="button" class="btn btn-sm btn-success" onclick="isiContohRab()">Isi contoh sesuai plafon</button>
+                                        </div>
+                                        <div class="small mt-1">Total RAB boleh di bawah plafon; yang tidak boleh adalah melebihi plafon. Persentase kelompok dihitung dari total RAB Anda sendiri.</div>
+                                    </div>
                                     <div id="daftarKomponenRab" class="proposal-rab-daftar mb-3">
                                         <div class="small fw-bold mb-2">Kelompok biaya — tambah komponen dari kelompoknya</div>
                                         @foreach ($batasRabAwal['aturan'] as $aturan)
@@ -285,15 +294,6 @@
                                             </div>
                                         @endforeach
                                         <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
-                                    </div>
-                                    <div class="rab-ringkasan" id="rabRingkasan">
-                                        <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
-                                            <span>Total RAB: <strong id="rabRingkasanTotal">Rp 0</strong></span>
-                                            <span>Plafon skema: <strong id="rabRingkasanPlafon">—</strong></span>
-                                            <span>Sisa ruang: <strong id="rabRingkasanSisa">—</strong></span>
-                                            <button type="button" class="btn btn-sm btn-success" onclick="isiContohRab()">Isi contoh sesuai plafon</button>
-                                        </div>
-                                        <div class="small mt-1">Total RAB boleh di bawah plafon; yang tidak boleh adalah melebihi plafon. Persentase kelompok dihitung dari total RAB Anda sendiri.</div>
                                     </div>
 
                                     @php
@@ -615,7 +615,7 @@
 .rab-kelompok-status { font-size:12px; color:#33523f; margin-top:6px; }
 .rab-kelompok-bar { height:8px; background:#e4efe7; border-radius:999px; overflow:hidden; margin-top:6px; }
 .rab-kelompok-bar > div { height:100%; background:#2e7d32; border-radius:999px; transition:width .2s; }
-.rab-ringkasan { position:sticky; top:8px; z-index:5; background:#eef6f1; border:1px solid #cfe3d6; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; color:#20563c; }
+.rab-ringkasan { position:sticky; top:86px; z-index:50; box-shadow:0 6px 18px rgba(32,86,60,.12); background:#eef6f1; border:1px solid #cfe3d6; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; color:#20563c; }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -628,14 +628,14 @@ document.addEventListener('DOMContentLoaded', function() {
         @foreach($list_skema as $s)
             @php $trackSkema = \App\Models\Setting::trackDariKategori($s->kategori); @endphp
             {{ $s->id }}: {
-                plafon: {{ $s->plafon }},
+                plafon: {{ $s->plafonBulat() }},
                 kategori: @json($s->label()),
                 maksTim: {{ $s->maksUkuranTim() ?? 'null' }},
                 deskripsi: @json($s->deskripsi),
                 syarat_html: @json($s->syaratHtml()),
                 track: @json($trackSkema),
                 batas: @json(\App\Models\Setting::batasRab($trackSkema)),
-                contoh: @json(\App\Models\Setting::contohRab($trackSkema, (int) $s->plafon)),
+                contoh: @json(\App\Models\Setting::contohRab($trackSkema, $s->plafonBulat())),
             },
         @endforeach
     };
@@ -648,7 +648,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const BATAS_RAB_AWAL = @json($batasRabAwal);
 
     function formatRupiah(n) {
-        return 'Rp ' + new Intl.NumberFormat('id-ID').format(n);
+        return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
     }
 
     /* Bucket komponen RAB menurut aturan track skema terpilih

@@ -550,6 +550,7 @@ class Setting extends Model
         }
 
         $contoh = [];
+        $contohAturan = [];
         $terpakai = 0;
         foreach ($aturan as $a) {
             $jumlah = (int) floor($total * $porsi[$a['bucket']] / 100);
@@ -569,17 +570,49 @@ class Setting extends Model
                 }
             }
             $contoh[] = ['nama_komponen' => $komponen, 'jumlah' => $jumlah, 'keterangan' => 'Contoh — ubah sesuai kebutuhan'];
+            $contohAturan[] = $a;
             $terpakai += $jumlah;
         }
-        // Sisa pembulatan masuk ke baris terbesar.
-        if ($contoh !== [] && $terpakai < $total) {
-            $idx = 0;
+        // Sisa pembulatan dibagikan rupiah demi rupiah ke
+        // kelompok yang masih punya ruang di bawah batas maksnya
+        // (kelompok min selalu boleh menerima). Menumpuk sisa ke
+        // baris terbesar bisa membuat kelompok itu kelebihan
+        // beberapa rupiah dari maksimalnya.
+        $sisa = $total - $terpakai;
+        while ($sisa > 0 && $contoh !== []) {
+            $idx = null;
+            $ruangTerbesar = 0.0;
             foreach ($contoh as $i => $baris) {
-                if ($baris['jumlah'] > $contoh[$idx]['jumlah']) {
+                $aturanBaris = $contohAturan[$i] ?? null;
+                if ($aturanBaris === null || isset($aturanBaris['min'])) {
+                    $ruang = PHP_FLOAT_MAX;
+                } else {
+                    $ruang = $total * $aturanBaris['maks'] / 100 - $baris['jumlah'];
+                }
+                if ($ruang >= 1 && $ruang > $ruangTerbesar) {
+                    $ruangTerbesar = $ruang;
                     $idx = $i;
                 }
             }
-            $contoh[$idx]['jumlah'] += $total - $terpakai;
+            if ($idx === null) {
+                // Tidak ada kelompok yang bisa menerima tanpa
+                // melewati batasnya; sisa masuk kelompok min bila
+                // ada, selain itu total contoh sedikit di bawah
+                // plafon daripada ada kelompok yang kelebihan.
+                foreach ($contohAturan as $i => $aturanBaris) {
+                    if (isset($aturanBaris['min']) && isset($contoh[$i])) {
+                        $idx = $i;
+                        break;
+                    }
+                }
+                if ($idx === null) {
+                    break;
+                }
+                $contoh[$idx]['jumlah'] += $sisa;
+                break;
+            }
+            $contoh[$idx]['jumlah']++;
+            $sisa--;
         }
 
         return $contoh;

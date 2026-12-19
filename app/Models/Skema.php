@@ -44,6 +44,18 @@ class Skema extends Model
     ];
 
     /**
+     * Plafon dalam rupiah bulat. Kolom plafon decimal:2 bisa
+     * menyimpan sen (mis. 14999999.74) sedangkan label skema
+     * menampilkannya bulat (Rp15.000.000); tampilan ringkasan,
+     * contoh RAB, dan pemeriksaan plafon semuanya memakai nilai
+     * bulat ini supaya tidak ada sisa sen yang membingungkan.
+     */
+    public function plafonBulat(): int
+    {
+        return (int) round((float) $this->plafon);
+    }
+
+    /**
      * Nama tampil skema: kategori + bidang, mis. "Kompetisi Kesehatan".
      * Khusus tidak punya bidang sehingga labelnya hanya "Khusus".
      * PkM memakai jalur: "PkM – Jalur Fakultas/Sekolah Pascasarjana"

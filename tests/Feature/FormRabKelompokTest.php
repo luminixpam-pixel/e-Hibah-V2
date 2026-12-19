@@ -96,3 +96,24 @@ test('rab form: pesan penolakan menyebut pos, nominal, batas, dan kelebihan', fu
         ->toContain('maksimal Rp 2.000.000')
         ->toContain('Kelebihan Rp 4.000.000');
 });
+
+test('rab form: contoh plafon Rp15.000.000 total pas tanpa kelompok kelebihan', function () {
+    // Skema Pembinaan Kesehatan: plafon label Rp15.000.000.
+    $contoh = Setting::contohRab('penelitian', 15000000);
+
+    expect(array_sum(array_column($contoh, 'jumlah')))->toBe(15000000)
+        ->and(Setting::cekBatasRab($contoh, 'penelitian'))->toBeNull();
+
+    // Plafon tersimpan bisa bersen (decimal:2); nilai bulatnya
+    // yang dipakai ringkasan, contoh, dan pemeriksaan plafon.
+    $skema = new \App\Models\Skema([
+        'kategori' => 'Pembinaan',
+        'bidang' => 'Kesehatan',
+        'plafon' => '14999999.74',
+    ]);
+    expect($skema->plafonBulat())->toBe(15000000);
+
+    $contohBulat = Setting::contohRab('penelitian', $skema->plafonBulat());
+    expect(array_sum(array_column($contohBulat, 'jumlah')))->toBe(15000000)
+        ->and(Setting::cekBatasRab($contohBulat, 'penelitian'))->toBeNull();
+});
