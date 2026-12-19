@@ -577,7 +577,7 @@
                                 </div>
                                 <div class="small text-muted">{{ implode(', ', $aturan['komponen']) }}</div>
                                 <div class="rab-kelompok-status" data-status-bucket="{{ $aturan['bucket'] }}">Belum diisi.</div>
-                                <div class="rab-kelompok-bar"><div data-bar-bucket="{{ $aturan['bucket'] }}" style="width:0%"></div></div>
+                                <div class="rab-kelompok-bar"><div data-bar-bucket="{{ $aturan['bucket'] }}" class="rab-bar-aman" style="width:0%"></div></div>
                             </div>
                         @endforeach
                         <div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya {{ $batasRabAwal['bucketFallback'] === 'penelitian' ? 'Penelitian' : 'Lainnya' }}.</div>
@@ -691,20 +691,6 @@
                     <div class="proposal-rab-total">
                         <span>Total RAB:</span>
                         <strong id="rabTotalDisplay">Rp 0</strong>
-                    </div>
-
-                    <div id="rabPlafonWarning" class="proposal-rab-warning" style="display: none;">
-                        <i class="bi bi-lightbulb"></i>
-                        <span id="rabPlafonWarningText"></span>
-                    </div>
-
-                    <div id="rabBatasWarning" class="proposal-rab-warning" style="display: none;">
-                        <i class="bi bi-lightbulb"></i>
-                        <span style="display: block; flex: 1; min-width: 0;">
-                            <span id="rabBatasWarningText" style="display: block; white-space: pre-line;"></span>
-                            <span id="rabBatasWarningPenjelasan" style="display: block; margin-top: 8px; opacity: .8;"></span>
-                            <span id="rabBatasWarningKosong" style="display: block; margin-top: 2px; opacity: .8;"></span>
-                        </span>
                     </div>
                 </div>
 
@@ -1130,7 +1116,7 @@ function renderDaftarKomponenRab(info) {
             + '<i class="bi bi-plus-circle me-1"></i>Tambah komponen ' + escapeHtml(aturan.label) + '</button></div>'
             + '<div class="small text-muted">' + aturan.komponen.map(escapeHtml).join(', ') + '</div>'
             + '<div class="rab-kelompok-status" data-status-bucket="' + aturan.bucket + '">Belum diisi.</div>'
-            + '<div class="rab-kelompok-bar"><div data-bar-bucket="' + aturan.bucket + '" style="width:0%"></div></div></div>';
+            + '<div class="rab-kelompok-bar"><div data-bar-bucket="' + aturan.bucket + '" class="rab-bar-aman" style="width:0%"></div></div></div>';
     });
     html += '<div class="small text-muted">Komponen lain yang Anda ketik sendiri dihitung sebagai biaya '
         + (info.batas.bucketFallback === 'penelitian' ? 'Penelitian' : 'Lainnya') + '.</div>';
@@ -1161,7 +1147,8 @@ function statusKelompokRab(info, total, rowSelector) {
                 el.textContent = aturan.maks !== undefined
                     ? 'Belum diisi — maksimal ' + aturan.maks + '% dari total RAB.'
                     : 'Belum diisi — target minimal ' + aturan.min + '% dari total RAB.';
-                if (bar) bar.style.width = '0%';
+                if (bar) { bar.style.width = '0%'; bar.className = 'rab-bar-aman'; }
+                el.className = 'rab-kelompok-status';
                 return;
             }
             if (aturan.maks !== undefined) {
@@ -1169,13 +1156,17 @@ function statusKelompokRab(info, total, rowSelector) {
                 el.textContent = formatRupiah(isi) + ' dari maksimal ' + formatRupiah(maksRp)
                     + ' (' + formatPersenRab(isi, total) + ' dari total, batas ' + aturan.maks + '%)'
                     + (isi > maksRp ? ' — kelebihan ' + formatRupiah(isi - maksRp) + '.' : '.');
-                if (bar) bar.style.width = Math.min(100, aturan.maks ? (isi * 100 / total) / aturan.maks * 100 : 0) + '%';
+                if (bar) { bar.style.width = Math.min(100, aturan.maks ? (isi * 100 / total) / aturan.maks * 100 : 0) + '%';
+                    bar.className = isi > maksRp ? 'rab-bar-lewat' : (maksRp > 0 && isi >= maksRp * 0.8 ? 'rab-bar-dekat' : 'rab-bar-aman'); }
+                el.className = 'rab-kelompok-status' + (isi > maksRp ? ' rab-status-lewat' : '');
             } else {
                 var minRp = Math.ceil(aturan.min * total / 100);
                 el.textContent = formatRupiah(isi) + ' dari target minimal ' + formatRupiah(minRp)
                     + ' (' + formatPersenRab(isi, total) + ' dari total, minimal ' + aturan.min + '%)'
                     + (isi < minRp ? ' — kurang ' + formatRupiah(minRp - isi) + ' lagi.' : ' — target tercapai.');
-                if (bar) bar.style.width = Math.min(100, aturan.min ? (isi * 100 / total) / aturan.min * 100 : 100) + '%';
+                if (bar) { bar.style.width = Math.min(100, aturan.min ? (isi * 100 / total) / aturan.min * 100 : 100) + '%';
+                    bar.className = isi >= minRp ? 'rab-bar-aman' : 'rab-bar-dekat'; }
+                el.className = 'rab-kelompok-status';
             }
         });
     }
@@ -1208,7 +1199,7 @@ function formatPersenRab(bagian, total) {
 /* Pelanggaran batas per bucket (maks/min + sub-batas) untuk baris
    RAB saat ini. Mengembalikan daftar pesan Bahasa Indonesia. */
 function pelanggaranBatasRab(info, total) {
-    var pelanggaran = [];
+    var pelanggaran = 0;
 
     if (!info || !info.batas || total <= 0) {
         return pelanggaran;
@@ -1237,7 +1228,7 @@ function pelanggaranBatasRab(info, total) {
 
         if (aturan.maks !== undefined && jumlahBucket * 100 > aturan.maks * total) {
             var maksRp = Math.floor(aturan.maks * total / 100);
-            pelanggaran.push('Saran: kurangi biaya ' + aturan.label + ' sebesar ' + formatRupiah(jumlahBucket - maksRp) + '. Sekarang ' + formatPersenRab(jumlahBucket, total) + ' dari total, batasnya ' + aturan.maks + '%.');
+            pelanggaran++;
         }
 
         if (aturan.subBatas) {
@@ -1248,64 +1239,19 @@ function pelanggaranBatasRab(info, total) {
 
             if (jumlahSub * 100 > aturan.subBatas.maks * total) {
                 var maksRp = Math.floor(aturan.subBatas.maks * total / 100);
-                pelanggaran.push('Saran: kurangi biaya ' + aturan.subBatas.label + ' sebesar ' + formatRupiah(jumlahSub - maksRp) + '. Sekarang ' + formatPersenRab(jumlahSub, total) + ' dari total, batasnya ' + aturan.subBatas.maks + '%.');
+                pelanggaran++;
             }
         }
 
         if (aturan.min !== undefined && jumlahBucket * 100 < aturan.min * total) {
             var minRp = Math.ceil(aturan.min * total / 100);
-            pelanggaran.push('Saran: tambah biaya ' + aturan.label + ' sebesar ' + formatRupiah(minRp - jumlahBucket) + '. Sekarang ' + formatPersenRab(jumlahBucket, total) + ' dari total, minimalnya ' + aturan.min + '%.');
+            pelanggaran++;
         }
     });
 
     return pelanggaran;
 }
 
-/* Bucket yang belum punya komponen sama sekali (total 0), untuk
-   petunjuk di bawah peringatan batas RAB. Mengembalikan label
-   bucket, atau [] bila semua bucket sudah terisi. */
-function daftarBucketKosongRab(info, total) {
-    if (!info || !info.batas || total <= 0) {
-        return [];
-    }
-
-    var perBucket = {};
-
-    document.querySelectorAll('.proposal-rab-row').forEach(function(row) {
-        var namaInput = row.querySelector('.rab-nama');
-        var jumlahInput = row.querySelector('.rab-jumlah');
-        var nama = namaInput ? namaInput.value.trim() : '';
-        var jumlah = jumlahInput ? parseFloat(jumlahInput.value) || 0 : 0;
-
-        if (!nama || jumlah <= 0) {
-            return;
-        }
-
-        var bucket = bucketKomponenRab(nama, info.batas);
-        perBucket[bucket] = (perBucket[bucket] || 0) + jumlah;
-    });
-
-    var kosong = [];
-    info.batas.aturan.forEach(function(aturan) {
-        if (!(perBucket[aturan.bucket] > 0)) {
-            kosong.push(aturan.label);
-        }
-    });
-
-    return kosong;
-}
-
-/* Gabung daftar label ala Bahasa Indonesia: "A", "A dan B",
-   "A, B, dan C". */
-function gabungDaftar(daftar) {
-    if (daftar.length <= 1) {
-        return daftar.join('');
-    }
-    if (daftar.length === 2) {
-        return daftar[0] + ' dan ' + daftar[1];
-    }
-    return daftar.slice(0, -1).join(', ') + ', dan ' + daftar[daftar.length - 1];
-}
 
 function skemaTerpilih() {
     var sel = document.getElementById('skema_id');
@@ -1425,48 +1371,16 @@ function hitungTotalRab() {
     document.getElementById('rabTotalDisplay').textContent = formatRupiah(total);
 
     var info = skemaTerpilih();
-    var warning = document.getElementById('rabPlafonWarning');
     var submitBtn = document.getElementById('submitButton');
     var plafonLanggar = info && info.plafon > 0 && total > info.plafon;
 
-    if (plafonLanggar) {
-        document.getElementById('rabPlafonWarningText').textContent =
-            'Saran: kurangi total RAB sebesar ' + formatRupiah(total - info.plafon) + '. Total sekarang ' + formatRupiah(total) + ', plafon skema ' + info.kategori + ' ' + formatRupiah(info.plafon) + '.';
-        warning.style.display = 'flex';
-    } else {
-        warning.style.display = 'none';
-    }
-
-    /* Peringatan live batas per bucket (Tier 2, Tugas B): cermin
-       pola plafon di atas — hanya tombol kirim yang di-disable,
-       tombol Simpan Draft tidak pernah diblokir JS ini. */
-    var batasWarning = document.getElementById('rabBatasWarning');
+    /* Loading bar per kelompok menggantikan saran (20 Des 2026):
+       pelanggaran hanya mengunci tombol kirim, keterangan dan
+       warna bar di tiap kelompok yang menjelaskan posisinya.
+       Simpan Draft tidak pernah diblokir JS ini. */
     var pelanggaran = pelanggaranBatasRab(info, total);
-    var bucketKosong = daftarBucketKosongRab(info, total);
 
-    /* Saran batas persen hanya muncul di akhir (16 Des 2026):
-       selama masih ada kelompok biaya yang kosong, persennya
-       belum final dan saran "kurangi" hanya membingungkan.
-       Yang ditampilkan cukup kelompok yang belum diisi; saran
-       persen muncul setelah semua kelompok terisi. */
-    if (total > 0 && bucketKosong.length > 0) {
-        document.getElementById('rabBatasWarningText').textContent =
-            'Kelompok biaya yang belum diisi: ' + gabungDaftar(bucketKosong) + '.';
-        document.getElementById('rabBatasWarningPenjelasan').textContent =
-            'Isi dulu semua kelompoknya. Saran batas persen muncul setelah lengkap, karena persennya dihitung dari total akhir.';
-        document.getElementById('rabBatasWarningKosong').style.display = 'none';
-        batasWarning.style.display = 'flex';
-    } else if (pelanggaran.length > 0) {
-        document.getElementById('rabBatasWarningText').textContent = pelanggaran.join('\n');
-        document.getElementById('rabBatasWarningPenjelasan').textContent =
-            'Sesuaikan jumlahnya sampai semua kelompok berada di dalam batasnya, baru proposal bisa dikirim. Simpan Draft tetap bisa kapan saja.';
-        document.getElementById('rabBatasWarningKosong').style.display = 'none';
-        batasWarning.style.display = 'flex';
-    } else {
-        batasWarning.style.display = 'none';
-    }
-
-    submitBtn.disabled = plafonLanggar || pelanggaran.length > 0;
+    submitBtn.disabled = plafonLanggar || pelanggaran > 0;
     statusKelompokRab(info, total, '.proposal-rab-row');
 
     return total;
@@ -2627,7 +2541,11 @@ updateRabButtons();
 .rab-kelompok-kepala { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
 .rab-kelompok-status { font-size:12px; color:#33523f; margin-top:6px; }
 .rab-kelompok-bar { height:8px; background:#e4efe7; border-radius:999px; overflow:hidden; margin-top:6px; }
-.rab-kelompok-bar > div { height:100%; background:#2e7d32; border-radius:999px; transition:width .2s; }
+.rab-kelompok-bar > div { height:100%; background:#2e7d32; border-radius:999px; transition:width .2s, background .2s; }
+.rab-kelompok-bar > div.rab-bar-aman { background:#2e7d32; }
+.rab-kelompok-bar > div.rab-bar-dekat { background:#e0a800; }
+.rab-kelompok-bar > div.rab-bar-lewat { background:#c62828; }
+.rab-kelompok-status.rab-status-lewat { color:#c62828; font-weight:600; }
 .rab-ringkasan { position:sticky; top:86px; z-index:50; box-shadow:0 6px 18px rgba(32,86,60,.12); background:#eef6f1; border:1px solid #cfe3d6; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13px; color:#20563c; }
 </style>
 @endsection

@@ -117,3 +117,34 @@ test('rab form: contoh plafon Rp15.000.000 total pas tanpa kelompok kelebihan', 
     expect(array_sum(array_column($contohBulat, 'jumlah')))->toBe(15000000)
         ->and(Setting::cekBatasRab($contohBulat, 'penelitian'))->toBeNull();
 });
+
+test('rab form: loading bar per kelompok menggantikan saran', function () {
+    \App\Models\HibahPeriod::create([
+        'nama' => 'Periode 2026',
+        'start_date' => now()->subMonth(),
+        'end_date' => now()->addMonth(),
+    ]);
+    \App\Models\Skema::create([
+        'kategori' => 'Pembinaan',
+        'plafon' => 25000000,
+        'kuota' => 2,
+        'deskripsi' => 'Skema pembinaan.',
+        'syarat' => 'Dosen aktif.',
+    ]);
+    $pengaju = User::factory()->create(['role' => 'pengaju']);
+
+    $response = $this->actingAs($pengaju)->get(route('proposal.create'));
+
+    $response->assertOk()
+        // Bar tiap kelompok dengan tiga keadaan warna.
+        ->assertSee('data-bar-bucket="honor" class="rab-bar-aman"', false)
+        ->assertSee('.rab-kelompok-bar > div.rab-bar-dekat', false)
+        ->assertSee('.rab-kelompok-bar > div.rab-bar-lewat', false)
+        // Keterangan angka tetap di samping bar.
+        ->assertSee('data-status-bucket="honor"', false)
+        // Kotak saran lama sudah tidak ada.
+        ->assertDontSee('rabBatasWarning', false)
+        ->assertDontSee('rabPlafonWarning', false)
+        ->assertDontSee('Saran: kurangi', false)
+        ->assertDontSee('Saran: tambah', false);
+});
