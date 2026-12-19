@@ -79,5 +79,7 @@ test('peran tanpa hak keputusan tidak melihat ikon edit', function () {
     $this->actingAs($lppm)->get(route('monitoring.reviewSelesai'))
         ->assertOk()
         ->assertSee('Menunggu Keputusan Yayasan')
-        ->assertDontSee('btn-edit-keputusan', false);
+        // Nama kelas btn-edit-keputusan tetap ada di JS bersama
+        // halaman; yang tidak boleh tampil adalah tombolnya.
+        ->assertDontSee('aria-label="Edit keputusan proposal', false);
 });

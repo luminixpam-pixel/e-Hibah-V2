@@ -58,7 +58,14 @@ class TenggatLaporan
     {
         $kolom = self::JENIS[$jenis]['kolom_tenggat'];
 
-        $nilai = $proposal->{$kolom} ?? $proposal->periode?->{$kolom};
+        // Kolom string proposals.periode menutupi relasi periode()
+        // pada akses $proposal->periode, jadi periode diambil dari
+        // relasi yang sudah di-eager-load atau lewat query relasi.
+        $periode = $proposal->relationLoaded('periode')
+            ? $proposal->getRelation('periode')
+            : $proposal->periode()->first();
+
+        $nilai = $proposal->{$kolom} ?? $periode?->{$kolom};
 
         if (! $nilai) {
             return null;

@@ -250,8 +250,11 @@
                 <h5 class="mb-1">Tenggat Laporan Proposal Ini</h5>
                 <p class="text-muted small mb-3">
                     Tenggat periode:
-                    Laporan Kemajuan {{ $proposal->periode?->tenggat_laporan_kemajuan?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }},
-                    Laporan Akhir {{ $proposal->periode?->tenggat_laporan_akhir?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }}.
+                    {{-- Kolom string proposals.periode menutupi relasi
+                         periode(), jadi ambil lewat query relasi. --}}
+                    @php $periodeTenggat = $proposal->periode()->first(); @endphp
+                    Laporan Kemajuan {{ $periodeTenggat?->tenggat_laporan_kemajuan?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }},
+                    Laporan Akhir {{ $periodeTenggat?->tenggat_laporan_akhir?->locale('id')->translatedFormat('d F Y') ?? 'belum diatur' }}.
                     Isi di bawah hanya untuk perpanjangan khusus proposal ini; kosongkan untuk kembali mengikuti tenggat periode.
                 </p>
                 @if (session('success'))

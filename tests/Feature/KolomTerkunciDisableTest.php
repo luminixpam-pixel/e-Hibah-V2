@@ -27,7 +27,16 @@ test('setelan admin terkunci sejak html dan gaya nonaktif global tampil', functi
 
 test('track rubrik tampil disable di form ubah rubrik', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $rubrik = Rubrik::where('track', 'penelitian')->firstOrFail();
+    // Database tes kosong (tanpa seed), jadi rubriknya dibuat
+    // sendiri di sini, bukan diambil dari data seed.
+    $rubrik = Rubrik::create([
+        'track' => 'penelitian',
+        'nama' => 'Rubrik Penelitian Uji',
+        'skala' => 500,
+        'skor_maks' => 5,
+        'skor_diizinkan' => [1, 2, 4, 5],
+        'aktif' => true,
+    ]);
 
     $this->actingAs($admin)
         ->get(route('admin.rubrik.edit', $rubrik))
