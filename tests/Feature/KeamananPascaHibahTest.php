@@ -268,6 +268,7 @@ test('pengaju lain ditolak saat mengunggah laporan kemajuan untuk proposal orang
     $proposal = khBuatProposal($pemilik);
 
     $response = $this->actingAs($orangLain)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => khFilePdf(),
     ]);

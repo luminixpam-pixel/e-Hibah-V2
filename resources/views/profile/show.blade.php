@@ -138,7 +138,7 @@
                             <p class="label-minimal">Status Autentikasi</p>
                             <p class="value-minimal">
                                 <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                {{ $user->password ? 'Akun Lokal Terverifikasi' : 'Login via SSO YARSI' }}
+                                {{ $user->akunLdap() ? 'Login via SSO YARSI' : 'Akun Lokal Terverifikasi' }}
                             </p>
                         </div>
                     </div>
@@ -194,7 +194,7 @@
             <input type="email" name="email" class="form-control bg-light border-0 py-3" style="border-radius: 10px;" value="{{ $user->email }}" required>
         </div>
 
-        @if(Auth::user()->role === 'admin')
+        @if($user->role === 'admin' && ! $user->akunLdap())
             {{-- Field Khusus Admin: Password --}}
             <div class="mb-3">
                 <label class="label-minimal text-danger">Ganti Password Baru</label>
@@ -228,4 +228,23 @@
     </div>
 </div>
 
+<section class="card border-0 rounded-4 shadow-sm p-4 my-4">
+    <h5 class="fw-bold text-success"><i class="bi bi-shield-check me-2"></i>Keamanan akun</h5>
+    <p class="text-muted small">Sesi aktif dan waktu aktivitas terakhir dalam WIB.</p>
+    @foreach(request()->attributes->get('daftar_sesi', []) as $id => $sesi)
+        <div class="py-2 border-top text-break small">
+            <strong>{{ $sesi['ip'] }}</strong>
+            @if($id === session('perangkat')) <span class="badge bg-success">Perangkat ini</span> @endif
+            <div>{{ date('d M Y H:i', $sesi['aktif']) }}</div>
+            <div class="text-muted">{{ $sesi['browser'] }}</div>
+        </div>
+    @endforeach
+    @if(count(request()->attributes->get('daftar_sesi', [])) > 1)
+        <form method="POST" action="{{ route('sesi.akhiri-lain') }}">
+            @csrf
+            @method('DELETE')
+            <button class="btn btn-outline-danger mt-3">Keluar dari perangkat lain</button>
+        </form>
+    @endif
+</section>
 @endsection

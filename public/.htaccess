@@ -4,6 +4,7 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteRule ^storage/(proposal_files|surat_mitra|laporan_akhir|laporan_kemajuan|luaran|logbook_bukti|monev_bukti|monev_rtl|preview-cache)(/|$) - [F,L,NC]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

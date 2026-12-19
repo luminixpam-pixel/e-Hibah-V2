@@ -233,6 +233,7 @@ class ProposalController extends Controller
             'file.required' => 'File proposal wajib diunggah.',
             'file.file' => 'File proposal harus berupa berkas.',
             'file.mimes' => 'File proposal harus berformat PDF, DOC, atau DOCX.',
+            'file.extensions' => 'File proposal harus berformat PDF, DOC, atau DOCX.',
             'file.max' => 'Ukuran file proposal maksimal 8 MB.',
             'rab.required' => 'RAB wajib diisi minimal satu komponen.',
             'rab.array' => 'RAB harus berupa daftar komponen.',
@@ -264,6 +265,7 @@ class ProposalController extends Controller
             'surat_mitra.required' => 'Surat kesediaan mitra wajib diunggah untuk proposal PkM.',
             'surat_mitra.file' => 'Surat kesediaan mitra harus berupa berkas.',
             'surat_mitra.mimes' => 'Surat kesediaan mitra harus berformat PDF, DOC, atau DOCX.',
+            'surat_mitra.extensions' => 'Surat kesediaan mitra harus berformat PDF, DOC, atau DOCX.',
             'surat_mitra.max' => 'Ukuran surat kesediaan mitra maksimal 8 MB.',
             'sdg.required' => 'SDG wajib diisi untuk proposal PkM.',
             'sdg.string' => 'SDG harus berupa teks.',
@@ -436,7 +438,7 @@ class ProposalController extends Controller
      * (`file_tersimpan`) dan kini ada unggahan baru, berkas lama yang
      * tergantikan dihapus agar tidak menjadi orphan.
      *
-     * @return string|null path berkas di disk 'public', atau null bila tidak ada unggahan baru yang valid
+     * @return string|null path berkas di disk privat, atau null bila tidak ada unggahan baru yang valid
      */
     private function simpanFileUnggahanAwal(Request $request): ?string
     {
@@ -447,17 +449,19 @@ class ProposalController extends Controller
         $file = $request->file('file');
         $ekstensi = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 8192 * 1024) {
+        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true)
+            || validator(['berkas' => $file], ['berkas' => 'file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192'])->fails()) {
             return null;
         }
 
         $cleanName = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $request->input('judul', ''));
         $finalName = substr($cleanName, 0, 50).'_'.time().'_'.bin2hex(random_bytes(3)).'.'.$ekstensi;
-        $path = $file->storeAs('proposal_files', $finalName, 'public');
+        $path = $file->storeAs('proposal_files', $finalName, 'hibah');
+        $request->session()->put('unggahan_pending.'.sha1($path), $request->user()->id);
 
         $lama = $this->fileTersimpanSebelumnya($request);
         if ($lama && $lama !== $path) {
-            Storage::disk('public')->delete($lama);
+            $this->diskBerkas($lama)->delete($lama);
         }
 
         return $path;
@@ -471,7 +475,11 @@ class ProposalController extends Controller
      */
     private function fileTersimpanSebelumnya(Request $request): ?string
     {
-        $path = trim((string) $request->input('file_tersimpan', ''));
+        $path = $request->input('file_tersimpan');
+        if (! is_string($path) || $request->session()->get('unggahan_pending.'.sha1($path)) !== $request->user()->id
+            || Proposal::where('file_path', $path)->exists()) {
+            return null;
+        }
 
         if ($path === '' || ! str_starts_with($path, 'proposal_files/') || str_contains($path, '..')) {
             return null;
@@ -481,7 +489,7 @@ class ProposalController extends Controller
             return null;
         }
 
-        return Storage::disk('public')->exists($path) ? $path : null;
+        return Storage::disk('hibah')->exists($path) ? $path : null;
     }
 
     /**
@@ -513,7 +521,7 @@ class ProposalController extends Controller
      * yang lolos aturan dasar (format PDF/DOC/DOCX, maks 8 MB)
      * yang disimpan.
      *
-     * @return string|null path berkas di disk 'public', atau null bila tidak ada unggahan baru yang valid
+     * @return string|null path berkas di disk privat, atau null bila tidak ada unggahan baru yang valid
      */
     private function simpanSuratMitraAwal(Request $request): ?string
     {
@@ -524,16 +532,18 @@ class ProposalController extends Controller
         $file = $request->file('surat_mitra');
         $ekstensi = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true) || $file->getSize() > 8192 * 1024) {
+        if (! in_array($ekstensi, ['pdf', 'doc', 'docx'], true)
+            || validator(['berkas' => $file], ['berkas' => 'file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192'])->fails()) {
             return null;
         }
 
         $finalName = 'surat-mitra_'.time().'_'.bin2hex(random_bytes(3)).'.'.$ekstensi;
-        $path = $file->storeAs('surat_mitra', $finalName, 'public');
+        $path = $file->storeAs('surat_mitra', $finalName, 'hibah');
+        $request->session()->put('unggahan_pending.'.sha1($path), $request->user()->id);
 
         $lama = $this->suratMitraTersimpanSebelumnya($request);
         if ($lama && $lama !== $path) {
-            Storage::disk('public')->delete($lama);
+            $this->diskBerkas($lama)->delete($lama);
         }
 
         return $path;
@@ -547,7 +557,11 @@ class ProposalController extends Controller
      */
     private function suratMitraTersimpanSebelumnya(Request $request): ?string
     {
-        $path = trim((string) $request->input('surat_mitra_tersimpan', ''));
+        $path = $request->input('surat_mitra_tersimpan');
+        if (! is_string($path) || $request->session()->get('unggahan_pending.'.sha1($path)) !== $request->user()->id
+            || Proposal::where('surat_mitra_path', $path)->exists()) {
+            return null;
+        }
 
         if ($path === '' || ! str_starts_with($path, 'surat_mitra/') || str_contains($path, '..')) {
             return null;
@@ -557,7 +571,7 @@ class ProposalController extends Controller
             return null;
         }
 
-        return Storage::disk('public')->exists($path) ? $path : null;
+        return Storage::disk('hibah')->exists($path) ? $path : null;
     }
 
     /**
@@ -580,7 +594,7 @@ class ProposalController extends Controller
                 'jalur_koordinasi' => 'nullable|in:Fakultas/SPS,PPKS,YARSI TB Care',
                 'mitra_nama' => 'nullable|string|max:255',
                 'mitra_kontribusi' => 'nullable|string',
-                'surat_mitra' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
+                'surat_mitra' => 'nullable|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192',
                 'sdg' => 'nullable|string|max:255',
                 'sdg_target' => 'nullable|string|max:500',
                 'tema_unggulan' => ['nullable', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
@@ -593,7 +607,7 @@ class ProposalController extends Controller
             'jalur_koordinasi' => 'required|in:Fakultas/SPS,PPKS,YARSI TB Care',
             'mitra_nama' => 'required|string|max:255',
             'mitra_kontribusi' => 'required|string',
-            'surat_mitra' => ($wajibSurat ? 'required' : 'nullable').'|file|mimes:pdf,doc,docx|max:8192',
+            'surat_mitra' => ($wajibSurat ? 'required' : 'nullable').'|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192',
             'sdg' => 'required|string|max:255',
             'sdg_target' => 'required|string|max:500',
             'tema_unggulan' => ['required', 'string', Rule::in(Proposal::TEMA_UNGGULAN)],
@@ -1454,7 +1468,7 @@ class ProposalController extends Controller
                     'skema_id' => 'nullable|exists:skemas,id',
                     // F1 (Batch 1): target luaran boleh kosong di draft.
                     'target_luaran' => 'nullable|string|max:255',
-                    'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
+                    'file' => 'nullable|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192',
                     'anggota' => 'nullable|array',
                     'rab' => 'nullable|array',
                     'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
@@ -1473,7 +1487,7 @@ class ProposalController extends Controller
                     'skema_id' => 'required|exists:skemas,id',
                     // F1 (Batch 1): target luaran wajib saat kirim.
                     'target_luaran' => ['required', 'string', Rule::in(Proposal::daftarTargetLuaran())],
-                    'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|max:8192', // Maks 8 MB
+                    'file' => ($fileSudahTersimpan ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192', // Maks 8 MB
                     'anggota' => 'nullable|array',
                     'rab' => 'required|array|min:1',
                     'rab.*.nama_komponen' => ['required', 'string', 'max:255'],
@@ -1643,7 +1657,7 @@ class ProposalController extends Controller
             return redirect()->route('proposal.index')
                 ->with('success', 'Proposal berhasil diajukan! Nomor pengajuan: '.$proposal->no_pengajuan.$this->catatanAnggotaKetua());
         } catch (\Exception $e) {
-            return redirect()->back()->withInput()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
+            return redirect()->back()->withInput()->with('error', $this->pesanGangguan($e, 'Proposal belum berhasil disimpan.'));
         }
     }
 
@@ -1824,7 +1838,7 @@ class ProposalController extends Controller
                 'target_luaran' => $kirim
                     ? ['required', Rule::in(Proposal::daftarTargetLuaran())]
                     : 'nullable|string|max:255',
-                'file' => 'nullable|file|mimes:pdf,doc,docx|max:8192',
+                'file' => 'nullable|file|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:8192',
                 'anggota' => 'nullable|array',
                 'rab' => 'nullable|array',
                 'rab.*.nama_komponen' => ['nullable', 'string', 'max:255'],
@@ -1983,7 +1997,7 @@ class ProposalController extends Controller
             $filePathDipakai = $filePathBaru ?? $this->fileTersimpanSebelumnya($request);
             if ($filePathDipakai) {
                 if ($proposal->file_path && $proposal->file_path !== $filePathDipakai) {
-                    Storage::disk('public')->delete($proposal->file_path);
+                    $this->diskBerkas($proposal->file_path)->delete($proposal->file_path);
                 }
                 $proposal->file_path = $filePathDipakai;
             }
@@ -1997,13 +2011,13 @@ class ProposalController extends Controller
             if ($skema?->kategori === 'PkM') {
                 if ($suratMitraDipakai) {
                     if ($proposal->surat_mitra_path && $proposal->surat_mitra_path !== $suratMitraDipakai) {
-                        Storage::disk('public')->delete($proposal->surat_mitra_path);
+                        $this->diskBerkas($proposal->surat_mitra_path)->delete($proposal->surat_mitra_path);
                     }
                     $suratMitraPathAkhir = $suratMitraDipakai;
                 }
             } else {
                 if ($proposal->surat_mitra_path) {
-                    Storage::disk('public')->delete($proposal->surat_mitra_path);
+                    $this->diskBerkas($proposal->surat_mitra_path)->delete($proposal->surat_mitra_path);
                 }
                 $suratMitraPathAkhir = null;
             }
@@ -2277,14 +2291,14 @@ class ProposalController extends Controller
         }
 
         // Cek apakah file ada di disk public
-        if (! $proposal->file_path || ! \Storage::disk('public')->exists($proposal->file_path)) {
+        if (! $proposal->file_path || ! $this->diskBerkas($proposal->file_path)->exists($proposal->file_path)) {
             return back()->with('error', 'File tidak ditemukan di server.');
         }
 
         $this->logActivity('Mendownload file proposal ID: '.$id);
 
         // Menggunakan Storage download lebih aman daripada response()->download(storage_path(...))
-        return \Storage::disk('public')->download($proposal->file_path);
+        return $this->diskBerkas($proposal->file_path)->download($proposal->file_path);
     }
 
     /**
@@ -2703,8 +2717,8 @@ class ProposalController extends Controller
     private function prosesHapus($proposal)
     {
         // Hapus file jika ada
-        if ($proposal->file_path && \Storage::disk('public')->exists($proposal->file_path)) {
-            \Storage::disk('public')->delete($proposal->file_path);
+        if ($proposal->file_path && $this->diskBerkas($proposal->file_path)->exists($proposal->file_path)) {
+            $this->diskBerkas($proposal->file_path)->delete($proposal->file_path);
         }
 
         $proposal->delete();
@@ -2907,7 +2921,7 @@ class ProposalController extends Controller
         // keduanya POST ke assignReviewer yang sama).
         $kandidat = [];
         $jumlahKandidat = [];
-        $penilai = new ProposalReviewerController();
+        $penilai = new ProposalReviewerController;
         foreach ($proposals as $proposal) {
             $kandidat[$proposal->id] = $penilai->candidatesFor($proposal);
             $jumlahKandidat[$proposal->id] = $penilai->jumlahKandidat($proposal);

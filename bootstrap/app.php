@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(append: [\App\Http\Middleware\BatasSesi::class]);
+
         // Alias middleware role
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
@@ -28,5 +31,22 @@ return Application::configure(basePath: dirname(__DIR__))
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->context(function (): array {
+            if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+                return [];
+            }
+
+            $referensi = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(10));
+            request()->attributes->set('kode_kejadian', $referensi);
+
+            return ['kode_kejadian' => $referensi];
+        });
+
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception, \Illuminate\Http\Request $request): ?\Symfony\Component\HttpFoundation\Response {
+            if ($exception->getStatusCode() !== 503 || $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->view('errors.500', ['pemeliharaan' => true], 503, $exception->getHeaders());
+        });
     })->create();

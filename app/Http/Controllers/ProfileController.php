@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\PesanValidasi;
+use App\Models\ActivityLog;
 use App\Models\Fakultas;
+use App\Support\SesiPengguna;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +19,19 @@ class ProfileController extends Controller
         $user = Auth::user();
 
         return view('profile.show', compact('user'));
+    }
+
+    public function statusSesi(Request $request): JsonResponse
+    {
+        return response()->json(['sisa' => max(0, $request->attributes->get('akhir_sesi') - now()->timestamp)])->header('Cache-Control', 'no-store');
+    }
+
+    public function akhiriSesiLain(Request $request): RedirectResponse
+    {
+        abort_unless(SesiPengguna::periksa($request, true, true), 401);
+        ActivityLog::keamanan('Sesi perangkat lain diakhiri');
+
+        return back()->with('success', 'Semua sesi lain telah diakhiri.');
     }
 
     public function edit()
@@ -40,7 +57,7 @@ class ProfileController extends Controller
             'name' => 'required|string|max:255',
             'nama_lengkap' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
-            'password' => 'nullable|min:8',
+            'password' => $user->akunLdap() ? 'prohibited' : 'nullable|string|min:8|max:255',
             'nidn' => 'nullable|string|max:50',
             'phone' => 'nullable|string|max:20',
             'fakultas' => 'nullable|string|max:255',

@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\PesanValidasi;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\SesiPengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
@@ -19,7 +23,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Batas percobaan login: 5 kali gagal per menit per username+IP.
+     * Batas percobaan login: 5 kali gagal per 15 menit per username+IP.
      *
      * PENTING: limiter bernama 'login' di config/fortify.php dan
      * FortifyServiceProvider TIDAK melindungi jalur ini — login yang
@@ -31,85 +35,79 @@ class AuthController extends Controller
      */
     private const MAKS_PERCOBAAN_LOGIN = 5;
 
-    private const DETIK_BLOKIR_LOGIN = 60;
+    private const DETIK_BLOKIR_LOGIN = 900;
 
     private function kunciThrottleLogin(Request $request): string
     {
         return Str::transliterate(Str::lower((string) $request->input('username')).'|'.$request->ip());
     }
 
-    public function login(Request $request)
+    public function login(Request $request): Response
     {
         $request->validate([
-            'username' => 'required',
-            'password' => 'required',
+            'username' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
+            'password' => 'required|string|max:1024',
         ], PesanValidasi::pesan([
             'username' => 'Username',
             'password' => 'Kata sandi',
         ]));
 
-        // Throttle dicek SETELAH validasi: request tanpa kredensial
-        // (field kosong) bukan percobaan login dan tidak dihitung.
         $kunci = $this->kunciThrottleLogin($request);
-
         if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN_LOGIN)) {
-            $detik = RateLimiter::availableIn($kunci);
+            $detik = max(1, RateLimiter::availableIn($kunci));
+            Log::notice('Login dibatasi', ['ip' => $request->ip(), 'username' => $request->username]);
+            $pesan = 'Terlalu banyak percobaan login. Silakan tunggu sebelum mencoba lagi.';
+            $response = $request->expectsJson()
+                ? response()->json(['message' => $pesan], 429)
+                : response()->view('auth.login', ['waktuTunggu' => $detik, 'namaLogin' => $request->username], 429);
 
-            return back()->withErrors([
-                'login' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$detik} detik.",
-            ])->withInput($request->only('username'));
+            return $response->header('Retry-After', (string) $detik)->header('Cache-Control', 'no-store');
         }
 
-        // 1. Cek Login Lokal (Admin / User yang sudah di-override)
-        $userLokal = User::where('username', $request->username)->first();
-        if ($userLokal && $userLokal->password && Hash::check($request->password, $userLokal->password)) {
-            RateLimiter::clear($kunci);
-            Auth::login($userLokal);
-            $request->session()->regenerate();
-
-            return redirect()->intended($this->dashboardUrlFor($userLokal));
-        }
-
-        // 2. Cek Login LDAP
-        try {
-            if (Auth::attempt(['uid' => $request->username, 'password' => $request->password])) {
-                $user = Auth::user();
-
-                if (! $user->role) {
-                    $user->role = 'pengaju';
-                    $user->save();
-                }
-
-                RateLimiter::clear($kunci);
-                $request->session()->regenerate();
-
-                return redirect()->intended($this->dashboardUrlFor($user));
+        $akun = User::where('username', $request->username)->first();
+        $gangguan = false;
+        if ($akun && ! $akun->akunLdap() && $akun->password) {
+            $berhasil = Hash::check($request->password, $akun->password);
+            if ($berhasil) {
+                Auth::login($akun);
             }
-
-            // LDAP merespon, tapi username/password salah
-            RateLimiter::hit($kunci, self::DETIK_BLOKIR_LOGIN);
-
-            return back()->withErrors([
-                'login' => 'Username atau kata sandi salah. Periksa kembali dan coba lagi.',
-            ])->withInput($request->only('username'));
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('LDAP login error: '.$e->getMessage(), [
-                'exception' => $e,
-            ]);
-
-            // Server LDAP tidak merespon. Tetap dihitung sebagai
-            // percobaan gagal: tanpa ini, penyerang bisa membanjiri
-            // jalur login lewat akun LDAP saat server LDAP mati dan
-            // tidak pernah kena throttle (login lokal yang gagal pun
-            // jatuh ke cabang ini). Pengguna sah tidak dirugikan:
-            // kata sandi lokal yang benar sudah lolos di langkah 1
-            // sebelum LDAP dicoba.
-            RateLimiter::hit($kunci, self::DETIK_BLOKIR_LOGIN);
-
-            return back()->withErrors([
-                'ldap' => 'Server LDAP tidak merespon. Silakan coba lagi nanti atau hubungi pihak YARSI.',
-            ])->withInput($request->only('username'));
+        } else {
+            try {
+                if (! config('ldap.connections.default.use_ssl') && ! config('ldap.connections.default.use_tls')) {
+                    throw new \RuntimeException('Koneksi LDAP terenkripsi diperlukan.');
+                }
+                $berhasil = Auth::attempt(['uid' => $request->username, 'password' => $request->password]);
+            } catch (\Throwable $exception) {
+                $berhasil = false;
+                $gangguan = true;
+                $referensi = Str::upper(Str::random(10));
+                Log::error('Gangguan LDAP', ['referensi' => $referensi, 'jenis' => $exception::class]);
+            }
         }
+
+        if (! $berhasil) {
+            RateLimiter::hit($kunci, self::DETIK_BLOKIR_LOGIN);
+            ActivityLog::keamanan('Login gagal', $akun);
+
+            return back()->withErrors($gangguan
+                ? ['ldap' => 'Layanan login sedang bermasalah. Coba lagi nanti. Kode kejadian '.$referensi]
+                : ['login' => 'Username atau kata sandi salah. Periksa kembali dan coba lagi.']
+            )->withInput($request->only('username'));
+        }
+
+        $user = Auth::user();
+        if (! $user->role) {
+            $user->role = 'pengaju';
+            $user->save();
+        }
+
+        RateLimiter::clear($kunci);
+        $request->session()->regenerate();
+        $request->session()->forget('perangkat');
+        SesiPengguna::periksa($request);
+        ActivityLog::keamanan('Login berhasil', $user);
+
+        return redirect()->intended($this->dashboardUrlFor($user));
     }
 
     /**
@@ -165,6 +163,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        ActivityLog::keamanan('Logout');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

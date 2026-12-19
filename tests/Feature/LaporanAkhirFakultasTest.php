@@ -116,3 +116,16 @@ test('dekan tanpa fakultas_id tetap melihat semua laporan akhir', function () {
     $response->assertSee(route('laporan.akhir.download', $proposalA->id));
     $response->assertSee(route('laporan.akhir.download', $proposalB->id));
 });
+
+test('daftar laporan dekan hanya memuat fakultas yang ditugaskan', function (string $route) {
+    $fti = Fakultas::create(['nama_fakultas' => 'Teknologi Informasi']);
+    $fk = Fakultas::create(['nama_fakultas' => 'Kedokteran']);
+    $dekan = f4eUser('dekan', ['fakultas_id' => $fti->id]);
+    $pengaju = f4eUser('pengaju');
+    $skema = f4eSkema();
+    $laporan = ['status' => 'Disetujui', 'status_pendanaan' => 'Disetujui', 'file_laporan' => 'kemajuan.pdf', 'file_laporan_akhir' => 'akhir.pdf'];
+    $milikFti = f4eProposal($pengaju, $skema, $fti, $laporan);
+    f4eProposal($pengaju, $skema, $fk, $laporan);
+    $this->actingAs($dekan)->get(route($route))->assertOk()
+        ->assertViewHas('proposals', fn ($proposals): bool => $proposals->pluck('id')->all() === [$milikFti->id]);
+})->with(['laporan.akhir.index', 'laporan.kemajuan.index']);

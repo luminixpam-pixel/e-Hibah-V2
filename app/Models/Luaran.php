@@ -69,10 +69,10 @@ class Luaran extends Model
     public static function aturanFile(string $jenis): array
     {
         if ($jenis === 'Video') {
-            return ['mimes:'.implode(',', self::FILE_VIDEO_MIMES), 'max:'.self::FILE_VIDEO_MAX_KB];
+            return ['mimes:'.implode(',', self::FILE_VIDEO_MIMES), 'extensions:'.implode(',', self::FILE_VIDEO_MIMES), 'max:'.self::FILE_VIDEO_MAX_KB];
         }
 
-        return ['mimes:pdf', 'max:'.self::FILE_DOKUMEN_MAX_KB];
+        return ['mimes:pdf', 'extensions:pdf', 'max:'.self::FILE_DOKUMEN_MAX_KB];
     }
 
     /**

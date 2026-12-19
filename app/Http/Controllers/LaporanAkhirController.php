@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class LaporanAkhirController extends Controller
 {
@@ -99,7 +98,7 @@ class LaporanAkhirController extends Controller
      */
     private function arsipkanVersiLama(Proposal $proposal, string $jenis, ?string $filePathLama, int $diunggahOleh): void
     {
-        if (! $filePathLama || ! Storage::disk('public')->exists($filePathLama)) {
+        if (! $filePathLama || ! $this->diskBerkas($filePathLama)->exists($filePathLama)) {
             return;
         }
 
@@ -156,9 +155,9 @@ class LaporanAkhirController extends Controller
                     });
             });
         }
-        // admin, lppm, kepala_lppm, dekan: tanpa filter,
-        // memantau semua laporan. Akses unduh/preview per proposal
-        // tetap dijaga canAccess() (mis. dekan hanya fakultasnya).
+        if ($user->role === 'dekan' && $user->fakultas_id) {
+            $query->where('fakultas_prodi', $user->fakultas_id);
+        }
 
         // Search — selaras dengan LaporanKemajuanController@index:
         // kotak search di blade mengirim ?search=, tetapi index()
@@ -238,9 +237,9 @@ class LaporanAkhirController extends Controller
         // tanggal tidak ditampilkan.
         $akhirDiperbarui = [];
         foreach ($proposals as $proposal) {
-            if ($proposal->file_laporan_akhir && Storage::disk('public')->exists($proposal->file_laporan_akhir)) {
+            if ($proposal->file_laporan_akhir && $this->diskBerkas($proposal->file_laporan_akhir)->exists($proposal->file_laporan_akhir)) {
                 $akhirDiperbarui[$proposal->id] = Carbon::createFromTimestamp(
-                    Storage::disk('public')->lastModified($proposal->file_laporan_akhir)
+                    $this->diskBerkas($proposal->file_laporan_akhir)->lastModified($proposal->file_laporan_akhir)
                 );
             }
         }
@@ -265,10 +264,11 @@ class LaporanAkhirController extends Controller
         // 1. Validasi dengan pesan error kustom agar kita tahu apa yang salah
         $request->validate([
             'proposal_id' => 'required|exists:proposals,id',
-            'file' => 'required|mimes:pdf|max:51200',
+            'file' => 'required|mimes:pdf|extensions:pdf|max:51200',
             'keterangan' => 'nullable|string|max:2000',
         ], [
             'file.mimes' => 'File harus berupa PDF.',
+            'file.extensions' => 'File harus berupa PDF.',
             'file.max' => 'File terlalu besar (Maks 50MB).',
         ]);
 
@@ -309,7 +309,7 @@ class LaporanAkhirController extends Controller
                 $this->arsipkanVersiLama($proposal, 'akhir', $proposal->file_laporan_akhir, (int) auth()->user()->id);
 
                 // Simpan file
-                $path = $file->store('laporan_akhir', 'public');
+                $path = $file->store('laporan_akhir', 'hibah');
 
                 // 2. Update dengan pengecekan sukses
                 $isSuccess = $proposal->update([
@@ -328,14 +328,7 @@ class LaporanAkhirController extends Controller
                 }
             }
         } catch (\Exception $e) {
-            // Jangan bocorkan pesan exception ke user (dulu
-            // $e->getMessage() ditampilkan mentah di halaman).
-            Log::error('Gagal mengunggah laporan akhir: '.$e->getMessage(), [
-                'proposal_id' => $request->proposal_id,
-                'user_id' => auth()->user()->id,
-            ]);
-
-            return back()->with('error', 'Terjadi kesalahan sistem saat mengunggah laporan akhir.');
+            return back()->with('error', $this->pesanGangguan($e, 'Terjadi kesalahan sistem saat mengunggah laporan akhir.'));
         }
 
         return back()->with('error', 'Gagal: File tidak terbaca oleh server.');
@@ -409,15 +402,15 @@ class LaporanAkhirController extends Controller
             return back()->with('error', 'Belum ada berkas laporan akhir yang bisa dihapus.');
         }
 
-        if (Storage::disk('public')->exists($proposal->file_laporan_akhir)) {
-            Storage::disk('public')->delete($proposal->file_laporan_akhir);
+        if ($this->diskBerkas($proposal->file_laporan_akhir)->exists($proposal->file_laporan_akhir)) {
+            $this->diskBerkas($proposal->file_laporan_akhir)->delete($proposal->file_laporan_akhir);
         }
 
         // Riwayat versi laporan ini ikut terhapus beserta berkasnya.
         $versi = LaporanVersiBerkas::where('proposal_id', $proposal->id)->where('jenis', 'akhir')->get();
         foreach ($versi as $v) {
-            if (Storage::disk('public')->exists($v->file_path)) {
-                Storage::disk('public')->delete($v->file_path);
+            if ($this->diskBerkas($v->file_path)->exists($v->file_path)) {
+                $this->diskBerkas($v->file_path)->delete($v->file_path);
             }
             $v->delete();
         }
@@ -448,7 +441,7 @@ class LaporanAkhirController extends Controller
         }
 
         // Cek keberadaan file di kolom file_laporan_akhir
-        if (! $proposal->file_laporan_akhir || ! Storage::disk('public')->exists($proposal->file_laporan_akhir)) {
+        if (! $proposal->file_laporan_akhir || ! $this->diskBerkas($proposal->file_laporan_akhir)->exists($proposal->file_laporan_akhir)) {
             return back()->with('error', 'File tidak ditemukan di server.');
         }
 
@@ -456,7 +449,7 @@ class LaporanAkhirController extends Controller
         $cleanTitle = str_replace([' ', '/', '\\'], '_', $proposal->judul);
         $downloadName = 'Laporan_Akhir_'.$cleanTitle.'.'.$extension;
 
-        return Storage::disk('public')->download($proposal->file_laporan_akhir, $downloadName);
+        return $this->diskBerkas($proposal->file_laporan_akhir)->download($proposal->file_laporan_akhir, $downloadName);
     }
 
     /**
@@ -473,7 +466,7 @@ class LaporanAkhirController extends Controller
         }
 
         // Cek keberadaan file di kolom file_laporan_akhir
-        if (! $proposal->file_laporan_akhir || ! Storage::disk('public')->exists($proposal->file_laporan_akhir)) {
+        if (! $proposal->file_laporan_akhir || ! $this->diskBerkas($proposal->file_laporan_akhir)->exists($proposal->file_laporan_akhir)) {
             return back()->with('error', 'File tidak ditemukan di server.');
         }
 

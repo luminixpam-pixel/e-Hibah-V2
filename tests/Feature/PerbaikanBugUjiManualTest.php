@@ -200,6 +200,7 @@ test('bug 6: unggah laporan kemajuan untuk proposal belum Disetujui ditolak', fu
     $draft = pbProposal($pengaju, $skema, ['judul' => 'Proposal draft', 'status' => 'Draft']);
 
     $response = $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $draft->id,
         'file' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
     ]);
@@ -215,6 +216,7 @@ test('bug 6: unggah laporan kemajuan untuk proposal Disetujui berhasil', functio
     $disetujui = pbProposal($pengaju, $skema, ['judul' => 'Proposal disetujui', 'status' => 'Disetujui', 'status_pendanaan' => 'Disetujui']);
 
     $response = $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $disetujui->id,
         'file' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
     ]);

@@ -41,6 +41,8 @@ class PesanValidasi
             $pesan["{$field}.after_or_equal"] = "{$nama} tidak boleh lebih awal dari tanggal mulai.";
             $pesan["{$field}.confirmed"] = "Konfirmasi {$nama} tidak cocok.";
             $pesan["{$field}.file"] = "{$nama} harus berupa berkas.";
+            $pesan["{$field}.prohibited"] = "{$nama} tidak dapat diubah untuk akun kampus.";
+            $pesan["{$field}.extensions"] = "Ekstensi {$nama} harus berupa :values.";
             $pesan["{$field}.mimes"] = "{$nama} harus berformat :values.";
             $pesan["{$field}.regex"] = "Format {$nama} tidak valid.";
             $pesan["{$field}.in"] = "{$nama} yang dipilih tidak valid.";

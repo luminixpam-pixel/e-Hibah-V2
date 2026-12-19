@@ -11,6 +11,27 @@ class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests;
 
+    protected function pesanGangguan(\Throwable $exception, string $pesan): string
+    {
+        $kode = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(10));
+        \Illuminate\Support\Facades\Log::error($pesan, [
+            'referensi' => $kode,
+            'jenis' => $exception::class,
+            'rute' => request()->route()?->getName(),
+            'user_id' => request()->user()?->id,
+        ]);
+
+        return $pesan.' Kode kejadian '.$kode;
+    }
+
+    /** Berkas sebelum pemisahan disk privat masih berada di disk lama. */
+    protected function diskBerkas(string $path): \Illuminate\Filesystem\FilesystemAdapter
+    {
+        $privat = Storage::disk('hibah');
+
+        return $privat->exists($path) ? $privat : Storage::disk('public');
+    }
+
     /**
      * MIME type yang bisa di-preview inline di browser (PDF dan gambar).
      */
@@ -23,7 +44,7 @@ class Controller extends BaseController
     ];
 
     /**
-     * Tampilkan file dari disk public di dalam browser bila tipenya
+     * Tampilkan file dari penyimpanan aplikasi di dalam browser bila tipenya
      * bisa di-preview (PDF / gambar); bila tidak, arahkan ke route
      * download yang diberikan.
      *
@@ -32,14 +53,14 @@ class Controller extends BaseController
      */
     protected function previewStoredFile(string $path, string $displayName, string $downloadRoute, array $downloadParams = []): \Symfony\Component\HttpFoundation\Response|\Illuminate\Http\RedirectResponse
     {
-        if (! Storage::disk('public')->exists($path)) {
+        if (! $this->diskBerkas($path)->exists($path)) {
             return back()->with('error', 'File tidak ditemukan di server.');
         }
 
         $mimeType = null;
 
         try {
-            $mimeType = Storage::disk('public')->mimeType($path) ?: null;
+            $mimeType = $this->diskBerkas($path)->mimeType($path) ?: null;
         } catch (\Throwable $e) {
             $mimeType = null;
         }
@@ -59,7 +80,7 @@ class Controller extends BaseController
         // dikonversi ke PDF lalu inline; bila LibreOffice tidak
         // ada di server, cadangan pratinjau teks HTML sederhana.
         if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'docx') {
-            $pdfAsli = \App\Support\DocxPdfPreview::pdfPath(Storage::disk('public')->path($path));
+            $pdfAsli = \App\Support\DocxPdfPreview::pdfPath($this->diskBerkas($path)->path($path));
             if ($pdfAsli !== null) {
                 $safeName = str_replace(['"', "\r", "\n"], '', $displayName);
 
@@ -69,7 +90,7 @@ class Controller extends BaseController
                 ]);
             }
 
-            $isiHtml = \App\Support\DocxPreview::keHtml(Storage::disk('public')->path($path));
+            $isiHtml = \App\Support\DocxPreview::keHtml($this->diskBerkas($path)->path($path));
 
             return response()
                 ->view('admin.template.preview-docx', [
@@ -82,7 +103,7 @@ class Controller extends BaseController
         if ($mimeType && in_array($mimeType, self::PREVIEWABLE_MIME_TYPES, true)) {
             $safeName = str_replace(['"', "\r", "\n"], '', $displayName);
 
-            return Storage::disk('public')->response($path, $displayName, [
+            return $this->diskBerkas($path)->response($path, $displayName, [
                 'Content-Type' => $mimeType,
                 'Content-Disposition' => 'inline; filename="'.$safeName.'"',
             ]);

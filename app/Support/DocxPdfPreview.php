@@ -27,8 +27,8 @@ class DocxPdfPreview
         }
 
         $cacheRel = 'preview-cache/'.$hash.'.pdf';
-        if (Storage::disk('public')->exists($cacheRel)) {
-            return Storage::disk('public')->path($cacheRel);
+        if (Storage::disk('hibah')->exists($cacheRel)) {
+            return Storage::disk('hibah')->path($cacheRel);
         }
 
         $soffice = self::cariSoffice();
@@ -36,7 +36,7 @@ class DocxPdfPreview
             return null;
         }
 
-        $dirCache = Storage::disk('public')->path('preview-cache');
+        $dirCache = Storage::disk('hibah')->path('preview-cache');
         if (! is_dir($dirCache)) {
             mkdir($dirCache, 0775, true);
         }
@@ -59,9 +59,9 @@ class DocxPdfPreview
                 return null;
             }
 
-            rename($hasil, Storage::disk('public')->path($cacheRel));
+            rename($hasil, Storage::disk('hibah')->path($cacheRel));
 
-            return Storage::disk('public')->path($cacheRel);
+            return Storage::disk('hibah')->path($cacheRel);
         } catch (\Throwable $e) {
             return null;
         } finally {
@@ -89,6 +89,7 @@ class DocxPdfPreview
                 if ($kode === 0 && ! empty($out[0])) {
                     return trim($out[0]);
                 }
+
                 continue;
             }
             if (is_file($path)) {

@@ -148,7 +148,7 @@ class AdminController extends Controller
             'email' => 'nullable|email|max:255|unique:users,email',
             'role' => 'required|in:admin,pengaju,reviewer,lppm,dekan,kepala_lppm',
             'fakultas_id' => 'required_if:role,dekan|nullable|exists:fakultas,id',
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|string|min:8|max:255|confirmed',
         ], PesanValidasi::pesan([
             'name' => 'Nama',
             'username' => 'Username',
@@ -195,7 +195,7 @@ class AdminController extends Controller
             // Dekan wajib punya fakultas: tanpa itu cakupan datanya
             // kosong dan ia melihat semua fakultas (16 Des 2026).
             'fakultas_id' => 'required_if:role,dekan|nullable|exists:fakultas,id',
-            'password' => 'nullable|min:8|confirmed', // 'confirmed' berarti butuh input password_confirmation
+            'password' => $user->akunLdap() ? 'prohibited' : 'nullable|string|min:8|max:255|confirmed', // 'confirmed' berarti butuh input password_confirmation
         ], PesanValidasi::pesan([
             'name' => 'Nama',
             'username' => 'Username',
@@ -245,15 +245,15 @@ class AdminController extends Controller
             abort(403);
         }
 
+        $user = \App\Models\User::findOrFail($id);
         $request->validate([
             'username' => 'required|string|max:255|unique:users,username,'.$id,
-            'password' => 'nullable|min:8|confirmed', // password opsional, diisi jika ingin diubah
+            'password' => $user->akunLdap() ? 'prohibited' : 'nullable|string|min:8|max:255|confirmed', // password opsional, diisi jika ingin diubah
         ], PesanValidasi::pesan([
             'username' => 'Username',
             'password' => 'Kata sandi',
         ]));
 
-        $user = \App\Models\User::findOrFail($id);
         $user->username = $request->username;
 
         // Hanya update password jika kolom diisi

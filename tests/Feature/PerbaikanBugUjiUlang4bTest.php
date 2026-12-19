@@ -158,9 +158,9 @@ test('pu4b: unggah laporan kemajuan ditolak bila pendanaan belum disetujui', fun
     ]);
 
     $response = $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
-        'keterangan' => 'Progres 50%.',
     ]);
 
     $response->assertSessionHas('error', 'Laporan kemajuan hanya dapat diunggah untuk proposal yang sudah disetujui pendanaannya.');
@@ -177,9 +177,9 @@ test('pu4b: unggah laporan kemajuan diterima bila pendanaan sudah disetujui', fu
     ]);
 
     $response = $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
-        'keterangan' => 'Progres 50%.',
     ]);
 
     $response->assertSessionHas('success', 'Laporan berhasil diunggah!');
@@ -393,4 +393,3 @@ test('pu4b: halaman proposal-sedang-direview menyembunyikan nama co-reviewer dar
     $response->assertSee('Reviewer Proposal');
     $response->assertSee('Reviewer Proposal 2');
 });
-

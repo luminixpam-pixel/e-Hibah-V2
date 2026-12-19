@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        User::updated(function (User $user): void {
+            if ($user->wasChanged('role') && Auth::check()) {
+                \App\Models\ActivityLog::keamanan('Perubahan peran pengguna #'.$user->id.' dari '.$user->getOriginal('role').' menjadi '.$user->role);
+            }
+        });
+
         // Gunakan View Composer
         view()->composer('*', function ($view) {
 

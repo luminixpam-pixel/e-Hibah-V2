@@ -162,7 +162,8 @@ test('upload file luaran pdf dan download oleh pemilik', function () {
     $response->assertRedirect(route('luaran.show', $proposal));
     $luaran = Luaran::where('proposal_id', $proposal->id)->firstOrFail();
     expect($luaran->file)->not->toBeNull();
-    Storage::disk('public')->assertExists($luaran->file);
+    Storage::disk('hibah')->assertExists($luaran->file);
+    Storage::disk('public')->assertMissing($luaran->file);
 
     $this->actingAs($pengaju)->get(route('luaran.download', $luaran))->assertOk();
 
@@ -203,8 +204,9 @@ test('pemilik bisa ubah luaran, file lama dihapus bila diganti', function () {
         'status' => 'Submitted',
         'file' => UploadedFile::fake()->create('baru.pdf', 100, 'application/pdf'),
     ]);
-    Storage::disk('public')->assertMissing($fileLama);
-    Storage::disk('public')->assertExists($luaran->fresh()->file);
+    Storage::disk('hibah')->assertMissing($fileLama);
+    Storage::disk('hibah')->assertExists($luaran->fresh()->file);
+    Storage::disk('public')->assertMissing($luaran->fresh()->file);
 });
 
 test('pemilik bisa hapus luaran beserta filenya, bukan pemilik ditolak', function () {

@@ -9,7 +9,6 @@ use App\Models\MonevFinding;
 use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Temuan Monev + RTL (Fase 5, story 10).
@@ -249,22 +248,22 @@ class MonevController extends Controller
         }
 
         $request->validate([
-            'file_rtl' => 'required|file|mimes:pdf|max:2048',
-            'bukti_perbaikan' => 'required|file|mimes:pdf|max:2048',
+            'file_rtl' => 'required|file|mimes:pdf|extensions:pdf|max:2048',
+            'bukti_perbaikan' => 'required|file|mimes:pdf|extensions:pdf|max:2048',
         ]);
 
         // Hapus file lama saat diganti (kirim ulang saat In_Review).
-        if ($finding->file_rtl && Storage::disk('public')->exists($finding->file_rtl)) {
-            Storage::disk('public')->delete($finding->file_rtl);
+        if ($finding->file_rtl && $this->diskBerkas($finding->file_rtl)->exists($finding->file_rtl)) {
+            $this->diskBerkas($finding->file_rtl)->delete($finding->file_rtl);
         }
 
-        if ($finding->bukti_perbaikan && Storage::disk('public')->exists($finding->bukti_perbaikan)) {
-            Storage::disk('public')->delete($finding->bukti_perbaikan);
+        if ($finding->bukti_perbaikan && $this->diskBerkas($finding->bukti_perbaikan)->exists($finding->bukti_perbaikan)) {
+            $this->diskBerkas($finding->bukti_perbaikan)->delete($finding->bukti_perbaikan);
         }
 
         $finding->update([
-            'file_rtl' => $request->file('file_rtl')->store('monev_rtl', 'public'),
-            'bukti_perbaikan' => $request->file('bukti_perbaikan')->store('monev_bukti', 'public'),
+            'file_rtl' => $request->file('file_rtl')->store('monev_rtl', 'hibah'),
+            'bukti_perbaikan' => $request->file('bukti_perbaikan')->store('monev_bukti', 'hibah'),
             'status_temuan' => 'In_Review',
         ]);
 
@@ -359,7 +358,7 @@ class MonevController extends Controller
             abort(404);
         }
 
-        if (! $path || ! Storage::disk('public')->exists($path)) {
+        if (! $path || ! $this->diskBerkas($path)->exists($path)) {
             return redirect()->back()->with('error', 'File tidak ditemukan di server.');
         }
 
@@ -367,7 +366,7 @@ class MonevController extends Controller
         $cleanTitle = str_replace([' ', '/', '\\'], '_', $proposal->judul);
         $downloadName = $label.'_'.$cleanTitle.'.'.$extension;
 
-        return Storage::disk('public')->download($path, $downloadName);
+        return $this->diskBerkas($path)->download($path, $downloadName);
     }
 
     /**
@@ -393,7 +392,7 @@ class MonevController extends Controller
             abort(404);
         }
 
-        if (! $path || ! Storage::disk('public')->exists($path)) {
+        if (! $path || ! $this->diskBerkas($path)->exists($path)) {
             return redirect()->back()->with('error', 'File tidak ditemukan di server.');
         }
 
@@ -409,4 +408,3 @@ class MonevController extends Controller
         );
     }
 }
-

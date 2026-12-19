@@ -112,7 +112,7 @@ class TemplateController extends Controller
                 return back()->with('success', 'Template '.str_replace('_', ' ', $jenis).' berhasil diperbarui!');
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengunggah template: '.$e->getMessage());
+            return back()->with('error', $this->pesanGangguan($e, 'Gagal mengunggah template.'));
         }
     }
 

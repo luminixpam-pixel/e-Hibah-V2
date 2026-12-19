@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class LaporanKemajuanController extends Controller
 {
@@ -80,7 +79,7 @@ class LaporanKemajuanController extends Controller
      */
     private function arsipkanVersiLama(Proposal $proposal, string $jenis, ?string $filePathLama, int $diunggahOleh): void
     {
-        if (! $filePathLama || ! Storage::disk('public')->exists($filePathLama)) {
+        if (! $filePathLama || ! $this->diskBerkas($filePathLama)->exists($filePathLama)) {
             return;
         }
 
@@ -129,6 +128,10 @@ class LaporanKemajuanController extends Controller
                         $m->where('user_id', $user->id)->where('status_konfirmasi', 'Diterima');
                     });
             });
+        }
+
+        if ($user->role === 'dekan' && $user->fakultas_id) {
+            $query->where('fakultas_prodi', $user->fakultas_id);
         }
 
         // 3. Search Logic
@@ -218,9 +221,9 @@ class LaporanKemajuanController extends Controller
         // storage, tanggal tidak ditampilkan.
         $kemajuanDiperbarui = [];
         foreach ($proposals as $proposal) {
-            if ($proposal->file_laporan && Storage::disk('public')->exists($proposal->file_laporan)) {
+            if ($proposal->file_laporan && $this->diskBerkas($proposal->file_laporan)->exists($proposal->file_laporan)) {
                 $kemajuanDiperbarui[$proposal->id] = Carbon::createFromTimestamp(
-                    Storage::disk('public')->lastModified($proposal->file_laporan)
+                    $this->diskBerkas($proposal->file_laporan)->lastModified($proposal->file_laporan)
                 );
             }
         }
@@ -239,8 +242,13 @@ class LaporanKemajuanController extends Controller
     {
         $request->validate([
             'proposal_id' => 'required|exists:proposals,id', // ✅ pilih proposal
-            'file' => 'required|mimes:pdf,doc,docx|max:10240',
+            'file' => 'required|mimes:pdf,doc,docx|extensions:pdf,doc,docx|max:10240',
             'keterangan' => 'required|string|min:20',
+        ], [
+            'file.mimes' => 'Berkas harus berupa PDF, DOC, atau DOCX.',
+            'file.extensions' => 'Ekstensi berkas harus PDF, DOC, atau DOCX.',
+            'keterangan.required' => 'Keterangan progres wajib diisi.',
+            'keterangan.min' => 'Keterangan progres minimal 20 karakter.',
         ]);
 
         if ($request->hasFile('file')) {
@@ -267,7 +275,7 @@ class LaporanKemajuanController extends Controller
             // digantikan (butir 3) — berkas lama TIDAK dihapus.
             $this->arsipkanVersiLama($proposal, 'kemajuan', $proposal->file_laporan, (int) Auth::user()->id);
 
-            $path = $request->file('file')->store('laporan_kemajuan', 'public');
+            $path = $request->file('file')->store('laporan_kemajuan', 'hibah');
 
             $proposal->update([
                 'file_laporan' => $path,
@@ -351,15 +359,15 @@ class LaporanKemajuanController extends Controller
             return back()->with('error', 'Belum ada berkas laporan kemajuan yang bisa dihapus.');
         }
 
-        if (Storage::disk('public')->exists($proposal->file_laporan)) {
-            Storage::disk('public')->delete($proposal->file_laporan);
+        if ($this->diskBerkas($proposal->file_laporan)->exists($proposal->file_laporan)) {
+            $this->diskBerkas($proposal->file_laporan)->delete($proposal->file_laporan);
         }
 
         // Riwayat versi laporan ini ikut terhapus beserta berkasnya.
         $versi = LaporanVersiBerkas::where('proposal_id', $proposal->id)->where('jenis', 'kemajuan')->get();
         foreach ($versi as $v) {
-            if (Storage::disk('public')->exists($v->file_path)) {
-                Storage::disk('public')->delete($v->file_path);
+            if ($this->diskBerkas($v->file_path)->exists($v->file_path)) {
+                $this->diskBerkas($v->file_path)->delete($v->file_path);
             }
             $v->delete();
         }
@@ -388,7 +396,7 @@ class LaporanKemajuanController extends Controller
             abort(403, 'Anda tidak berhak mengunduh berkas versi ini.');
         }
 
-        if (! Storage::disk('public')->exists($versi->file_path)) {
+        if (! $this->diskBerkas($versi->file_path)->exists($versi->file_path)) {
             return redirect()->back()->with('error', 'File versi tidak ditemukan di server.');
         }
 
@@ -397,7 +405,7 @@ class LaporanKemajuanController extends Controller
         $label = $versi->jenis === 'akhir' ? 'Laporan_Akhir' : 'Laporan_Kemajuan';
         $downloadName = $label.'_v'.$versi->nomor_versi.'_'.$cleanTitle.'.'.$extension;
 
-        return Storage::disk('public')->download($versi->file_path, $downloadName);
+        return $this->diskBerkas($versi->file_path)->download($versi->file_path, $downloadName);
     }
 
     /**
@@ -417,7 +425,7 @@ class LaporanKemajuanController extends Controller
             abort(403, 'Anda tidak berhak melihat berkas versi ini.');
         }
 
-        if (! Storage::disk('public')->exists($versi->file_path)) {
+        if (! $this->diskBerkas($versi->file_path)->exists($versi->file_path)) {
             return redirect()->back()->with('error', 'File versi tidak ditemukan di server.');
         }
 
@@ -446,11 +454,11 @@ class LaporanKemajuanController extends Controller
             return redirect()->back()->with('error', 'File laporan belum tersedia.');
         }
 
-        if (! Storage::disk('public')->exists($proposal->file_laporan)) {
+        if (! $this->diskBerkas($proposal->file_laporan)->exists($proposal->file_laporan)) {
             return redirect()->back()->with('error', 'File laporan tidak ditemukan di storage.');
         }
 
-        return Storage::disk('public')->download($proposal->file_laporan);
+        return $this->diskBerkas($proposal->file_laporan)->download($proposal->file_laporan);
     }
 
     /**
@@ -470,7 +478,7 @@ class LaporanKemajuanController extends Controller
             return redirect()->back()->with('error', 'File laporan belum tersedia.');
         }
 
-        if (! Storage::disk('public')->exists($proposal->file_laporan)) {
+        if (! $this->diskBerkas($proposal->file_laporan)->exists($proposal->file_laporan)) {
             return redirect()->back()->with('error', 'File laporan tidak ditemukan di storage.');
         }
 

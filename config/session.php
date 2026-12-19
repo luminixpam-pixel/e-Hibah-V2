@@ -33,6 +33,8 @@ return [
     */
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    'idle_minutes' => max(1, min((int) env('SESSION_LIFETIME', 120), (int) env('SESSION_IDLE_MINUTES', 30))),
+    'absolute_minutes' => max(1, (int) env('SESSION_ABSOLUTE_MINUTES', 480)),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -169,7 +171,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('APP_ENV', 'production') === 'production' || env('SESSION_SECURE_COOKIE', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -182,7 +184,7 @@ return [
     |
     */
 
-    'http_only' => env('SESSION_HTTP_ONLY', true),
+    'http_only' => true,
 
     /*
     |--------------------------------------------------------------------------

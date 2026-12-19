@@ -6,7 +6,6 @@ use App\Models\ActivityLog;
 use App\Models\Logbook;
 use App\Models\Proposal;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Logbook pasca-hibah (Fase 5, story 9).
@@ -104,12 +103,17 @@ class LogbookController extends Controller
             // Tanggal kegiatan tidak boleh di masa depan.
             'tanggal' => 'required|date|before_or_equal:today',
             'uraian_kegiatan' => 'required|string',
-            'file_bukti' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file_bukti' => 'required|file|mimes:pdf,jpg,jpeg,png|extensions:pdf,jpg,jpeg,png|max:5120',
+        ], [
+            'file_bukti.required' => 'Bukti kegiatan wajib diunggah.',
+            'file_bukti.extensions' => 'Gunakan berkas PDF, JPG, atau PNG.',
+            'file_bukti.mimes' => 'Bukti kegiatan harus berupa PDF, JPG, atau PNG.',
+            'file_bukti.max' => 'Ukuran bukti kegiatan maksimal 5 MB.',
         ]);
 
         $path = null;
         if ($request->hasFile('file_bukti')) {
-            $path = $request->file('file_bukti')->store('logbook_bukti', 'public');
+            $path = $request->file('file_bukti')->store('logbook_bukti', 'hibah');
         }
 
         Logbook::create([
@@ -155,7 +159,7 @@ class LogbookController extends Controller
             // Tanggal kegiatan tidak boleh di masa depan.
             'tanggal' => 'required|date|before_or_equal:today',
             'uraian_kegiatan' => 'required|string',
-            'file_bukti' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file_bukti' => 'nullable|file|mimes:pdf,jpg,jpeg,png|extensions:pdf,jpg,jpeg,png|max:5120',
         ]);
 
         $data = [
@@ -164,10 +168,10 @@ class LogbookController extends Controller
         ];
 
         if ($request->hasFile('file_bukti')) {
-            if ($logbook->file_bukti && Storage::disk('public')->exists($logbook->file_bukti)) {
-                Storage::disk('public')->delete($logbook->file_bukti);
+            if ($logbook->file_bukti && $this->diskBerkas($logbook->file_bukti)->exists($logbook->file_bukti)) {
+                $this->diskBerkas($logbook->file_bukti)->delete($logbook->file_bukti);
             }
-            $data['file_bukti'] = $request->file('file_bukti')->store('logbook_bukti', 'public');
+            $data['file_bukti'] = $request->file('file_bukti')->store('logbook_bukti', 'hibah');
         }
 
         $logbook->update($data);
@@ -188,8 +192,8 @@ class LogbookController extends Controller
             abort(403, 'Hanya ketua pengusul atau pembuat entri ini yang bisa menghapus logbook.');
         }
 
-        if ($logbook->file_bukti && Storage::disk('public')->exists($logbook->file_bukti)) {
-            Storage::disk('public')->delete($logbook->file_bukti);
+        if ($logbook->file_bukti && $this->diskBerkas($logbook->file_bukti)->exists($logbook->file_bukti)) {
+            $this->diskBerkas($logbook->file_bukti)->delete($logbook->file_bukti);
         }
 
         $logbookId = $logbook->id;
@@ -210,11 +214,11 @@ class LogbookController extends Controller
             abort(403, 'Anda tidak berhak mengunduh file bukti ini.');
         }
 
-        if (! $logbook->file_bukti || ! Storage::disk('public')->exists($logbook->file_bukti)) {
+        if (! $logbook->file_bukti || ! $this->diskBerkas($logbook->file_bukti)->exists($logbook->file_bukti)) {
             return redirect()->back()->with('error', 'File bukti tidak ditemukan di server.');
         }
 
-        return Storage::disk('public')->download($logbook->file_bukti);
+        return $this->diskBerkas($logbook->file_bukti)->download($logbook->file_bukti);
     }
 
     /**
@@ -227,7 +231,7 @@ class LogbookController extends Controller
             abort(403, 'Anda tidak berhak mengunduh file bukti ini.');
         }
 
-        if (! $logbook->file_bukti || ! Storage::disk('public')->exists($logbook->file_bukti)) {
+        if (! $logbook->file_bukti || ! $this->diskBerkas($logbook->file_bukti)->exists($logbook->file_bukti)) {
             return redirect()->back()->with('error', 'File bukti tidak ditemukan di server.');
         }
 

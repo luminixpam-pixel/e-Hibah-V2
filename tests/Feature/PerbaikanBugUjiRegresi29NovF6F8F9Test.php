@@ -73,11 +73,13 @@ function f689Proposal(User $pengaju, array $attrs = []): Proposal
 function f689UnggahDuaVersi(User $pengaju, Proposal $proposal): LaporanVersiBerkas
 {
     test()->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => UploadedFile::fake()->create('kemajuan.pdf', 100, 'application/pdf'),
     ])->assertRedirect();
 
     test()->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => UploadedFile::fake()->create('kemajuan-v2.pdf', 100, 'application/pdf'),
     ])->assertRedirect();

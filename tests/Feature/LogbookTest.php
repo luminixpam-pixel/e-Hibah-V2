@@ -114,6 +114,7 @@ test('pemilik bisa tambah entri logbook', function () {
     $proposal = f5logBuatProposalDisetujui($pengaju, f5logBuatSkema());
 
     $response = $this->actingAs($pengaju)->post(route('logbook.store', $proposal), [
+        'file_bukti' => \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf'),
         'tanggal' => '2026-11-20',
         'uraian_kegiatan' => 'Observasi laboratorium.',
     ]);
@@ -194,7 +195,8 @@ test('upload file bukti pdf dan download oleh pemilik', function () {
     $response->assertRedirect(route('logbook.show', $proposal));
     $logbook = Logbook::where('proposal_id', $proposal->id)->firstOrFail();
     expect($logbook->file_bukti)->not->toBeNull();
-    Storage::disk('public')->assertExists($logbook->file_bukti);
+    Storage::disk('hibah')->assertExists($logbook->file_bukti);
+    Storage::disk('public')->assertMissing($logbook->file_bukti);
 
     $this->actingAs($pengaju)->get(route('logbook.download', $logbook))->assertOk();
 
@@ -224,8 +226,9 @@ test('pemilik bisa ubah entri logbook, file lama dihapus bila diganti', function
 
     $response->assertRedirect(route('logbook.show', $proposal));
     expect($logbook->fresh()->uraian_kegiatan)->toBe('Uraian diperbarui.');
-    Storage::disk('public')->assertMissing($fileLama);
-    Storage::disk('public')->assertExists($logbook->fresh()->file_bukti);
+    Storage::disk('hibah')->assertMissing($fileLama);
+    Storage::disk('hibah')->assertExists($logbook->fresh()->file_bukti);
+    Storage::disk('public')->assertMissing($logbook->fresh()->file_bukti);
 });
 
 test('pemilik bisa hapus entri logbook beserta filenya, bukan pemilik ditolak', function () {
@@ -259,5 +262,16 @@ test('validasi tambah logbook gagal bila tanggal kosong atau file bukan pdf', fu
         'file_bukti' => UploadedFile::fake()->create('bukti.txt', 100, 'text/plain'),
     ])->assertSessionHasErrors('file_bukti');
 
+    $this->assertDatabaseCount('logbooks', 0);
+});
+
+test('ekstensi bukti logbook harus diizinkan meskipun isi berkas dikenali sebagai PDF', function () {
+    $user = f5logBuatPengaju();
+    $proposal = f5logBuatProposalDisetujui($user, f5logBuatSkema());
+    $this->actingAs($user)->post(route('logbook.store', $proposal), [
+        'tanggal' => '2026-11-20',
+        'uraian_kegiatan' => 'Pengumpulan hasil observasi.',
+        'file_bukti' => UploadedFile::fake()->create('bukti.txt', 10, 'application/pdf'),
+    ])->assertSessionHasErrors('file_bukti');
     $this->assertDatabaseCount('logbooks', 0);
 });

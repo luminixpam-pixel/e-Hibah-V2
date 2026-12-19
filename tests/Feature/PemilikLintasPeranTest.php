@@ -70,6 +70,7 @@ test('pl: reviewer pemilik bisa mengunggah laporan kemajuan untuk proposalnya se
     $proposal = plProposal($reviewer, ['judul' => 'Proposal milik reviewer']);
 
     $response = $this->actingAs($reviewer)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => plPdf(),
     ]);
@@ -162,6 +163,7 @@ test('pl: reviewer pemilik bisa membuka logbook dan menambah entri untuk proposa
     $this->actingAs($reviewer)->get(route('logbook.show', $proposal))->assertOk();
 
     $response = $this->actingAs($reviewer)->post(route('logbook.store', $proposal), [
+        'file_bukti' => \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf'),
         'tanggal' => now()->toDateString(),
         'uraian_kegiatan' => 'Kegiatan lapangan.',
     ]);

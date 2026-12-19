@@ -217,7 +217,8 @@ test('pu4: file tersimpan saat Simpan Draft dari form buat', function () {
     expect($proposal)->not->toBeNull();
     expect($proposal->status)->toBe('Draft');
     expect($proposal->file_path)->not->toBeNull();
-    Storage::disk('public')->assertExists($proposal->file_path);
+    Storage::disk('hibah')->assertExists($proposal->file_path);
+    Storage::disk('public')->assertMissing($proposal->file_path);
 });
 
 test('pu4: file tersimpan saat Simpan Draft dari form edit', function () {
@@ -247,7 +248,8 @@ test('pu4: file tersimpan saat Simpan Draft dari form edit', function () {
     // (kirim, kirim revisi, simpan draft) ke proposal.index.
     $response->assertRedirect(route('proposal.index'));
     expect($proposal->fresh()->file_path)->not->toBeNull();
-    Storage::disk('public')->assertExists($proposal->fresh()->file_path);
+    Storage::disk('hibah')->assertExists($proposal->fresh()->file_path);
+    Storage::disk('public')->assertMissing($proposal->fresh()->file_path);
 });
 
 test('pu4: file bertahan saat submit gagal validasi dan bisa dipakai ulang tanpa unggah ulang', function () {
@@ -264,7 +266,8 @@ test('pu4: file bertahan saat submit gagal validasi dan bisa dipakai ulang tanpa
     $response->assertSessionHasErrors(['judul' => 'Judul proposal wajib diisi.']);
     $fileTersimpan = session('file_tersimpan');
     expect($fileTersimpan)->not->toBeNull();
-    Storage::disk('public')->assertExists($fileTersimpan);
+    Storage::disk('hibah')->assertExists($fileTersimpan);
+    Storage::disk('public')->assertMissing($fileTersimpan);
     $this->assertDatabaseCount('proposals', 0);
 
     // Kirim ulang tanpa unggah baru, hanya membawa file_tersimpan.
@@ -277,7 +280,8 @@ test('pu4: file bertahan saat submit gagal validasi dan bisa dipakai ulang tanpa
     $proposal = Proposal::first();
     expect($proposal->status)->toBe('Dikirim');
     expect($proposal->file_path)->toBe($fileTersimpan);
-    Storage::disk('public')->assertExists($proposal->file_path);
+    Storage::disk('hibah')->assertExists($proposal->file_path);
+    Storage::disk('public')->assertMissing($proposal->file_path);
 });
 
 test('pu4: file bertahan saat submit gagal karena tanggungan laporan', function () {
@@ -295,7 +299,8 @@ test('pu4: file bertahan saat submit gagal karena tanggungan laporan', function 
     $response->assertSessionHas('error', 'Anda masih memiliki tanggungan laporan (laporan akhir belum diunggah atau temuan Monev masih terbuka) sehingga tidak dapat mengajukan proposal baru. Silakan selesaikan kewajiban pelaporan Anda atau hubungi LPPM.');
     $fileTersimpan = session('file_tersimpan');
     expect($fileTersimpan)->not->toBeNull();
-    Storage::disk('public')->assertExists($fileTersimpan);
+    Storage::disk('hibah')->assertExists($fileTersimpan);
+    Storage::disk('public')->assertMissing($fileTersimpan);
     expect(Proposal::where('status', 'Dikirim')->count())->toBe(0);
 });
 
@@ -328,7 +333,8 @@ test('pu4: file baru bertahan saat edit draft gagal validasi (berkas lama tetap 
     $fileTersimpan = session('file_tersimpan');
     expect($fileTersimpan)->not->toBeNull();
     expect($fileTersimpan)->not->toBe('proposal_files/lama.pdf');
-    Storage::disk('public')->assertExists($fileTersimpan);
+    Storage::disk('hibah')->assertExists($fileTersimpan);
+    Storage::disk('public')->assertMissing($fileTersimpan);
 });
 
 // --- Bug #6: submit diblokir tanggungan menampilkan pesan error yang jelas ---
@@ -482,4 +488,19 @@ test('pu4: baris RAB kosong diabaikan saat simpan draft dari form edit', functio
     $response->assertRedirect(route('proposal.index'));
     expect($proposal->fresh()->rabItems()->count())->toBe(1);
     expect($proposal->fresh()->biaya)->toBe(2000000);
+});
+
+test('berkas sementara hanya dapat dilanjutkan oleh pemilik sesi unggahan', function () {
+    pu4PeriodeAktif();
+    $skema = pu4Skema();
+    $fakultas = pu4Fakultas();
+    $this->actingAs(pu4User('pengaju'))->post(route('proposal.store'), pu4PayloadSubmit($skema, $fakultas, ['judul' => '']))
+        ->assertSessionHasErrors('judul');
+    $path = session('file_tersimpan');
+    Storage::disk('hibah')->assertExists($path);
+    $payload = pu4PayloadSubmit($skema, $fakultas, ['file_tersimpan' => $path]);
+    unset($payload['file']);
+    $this->actingAs(pu4User('pengaju'))->post(route('proposal.store'), $payload)->assertSessionHasErrors('file');
+    $this->assertDatabaseCount('proposals', 0);
+    Storage::disk('hibah')->assertExists($path);
 });

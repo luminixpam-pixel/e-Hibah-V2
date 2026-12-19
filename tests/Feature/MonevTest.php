@@ -146,8 +146,10 @@ test('pengaju mengirim RTL: status jadi In_Review, file tersimpan, lppm menerima
     expect($finding->status_temuan)->toBe('In_Review');
     expect($finding->file_rtl)->not->toBeNull();
     expect($finding->bukti_perbaikan)->not->toBeNull();
-    Storage::disk('public')->assertExists($finding->file_rtl);
-    Storage::disk('public')->assertExists($finding->bukti_perbaikan);
+    Storage::disk('hibah')->assertExists($finding->file_rtl);
+    Storage::disk('public')->assertMissing($finding->file_rtl);
+    Storage::disk('hibah')->assertExists($finding->bukti_perbaikan);
+    Storage::disk('public')->assertMissing($finding->bukti_perbaikan);
 
     $this->assertDatabaseHas('notifications', [
         'user_id' => $lppm->id,

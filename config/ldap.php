@@ -36,7 +36,7 @@ return [
             'password' => env('LDAP_PASSWORD'),
 
             'use_ssl' => env('LDAP_SSL', false),
-            'use_tls' => env('LDAP_TLS', false),
+            'use_tls' => ! env('LDAP_SSL', false) && env('LDAP_TLS', true),
             'timeout' => 5,
 
             // PINDAHKAN OPTIONS KE SINI
@@ -59,7 +59,7 @@ return [
     */
 
     'logging' => [
-        'enabled' => env('LDAP_LOGGING', true),
+        'enabled' => env('APP_ENV', 'production') === 'local' && env('LDAP_LOGGING', false),
         'channel' => env('LOG_CHANNEL', 'stack'),
         'level' => env('LOG_LEVEL', 'info'),
     ],

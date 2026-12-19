@@ -55,6 +55,7 @@ function ub5dProposalDidanai(User $pengaju, array $attrs = []): Proposal
 function ub5dUnggahKemajuan(User $pengaju, Proposal $proposal, string $nama = 'kemajuan.pdf'): void
 {
     $response = test()->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => UploadedFile::fake()->create($nama, 100, 'application/pdf'),
     ]);

@@ -9,6 +9,29 @@ class ActivityLog extends Model
 {
     use HasFactory;
 
+    public static function keamanan(string $kejadian, ?User $pelaku = null): void
+    {
+        $request = request();
+        $pelaku ??= $request->user();
+        $data = [
+            'user_id' => $pelaku?->id,
+            'activity' => 'Keamanan - '.$kejadian,
+            'ip_address' => $request->ip(),
+        ];
+
+        if (! $pelaku) {
+            \Illuminate\Support\Facades\Log::notice('Keamanan', $data + ['username' => $request->input('username')]);
+
+            return;
+        }
+
+        try {
+            self::create($data);
+        } catch (\Throwable) {
+            \Illuminate\Support\Facades\Log::warning('Audit tidak tersimpan', $data);
+        }
+    }
+
     protected $fillable = [
         'user_id',
         'activity',

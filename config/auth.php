@@ -67,7 +67,7 @@ return [
             'rules' => [],
             'database' => [
                 'model' => App\Models\User::class, // Model Eloquent (DB Lokal)
-                'sync_passwords' => true,
+                'sync_passwords' => false,
                 'sync_attributes' => [
                     'name' => 'cn',
                     'username' => 'uid',

@@ -6,7 +6,6 @@ use App\Models\ActivityLog;
 use App\Models\Luaran;
 use App\Models\Proposal;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -150,6 +149,7 @@ class LuaranController extends Controller
         ], [
             'tautan_jurnal.url' => 'Tautan jurnal harus berupa alamat web yang valid (diawali http:// atau https://).',
             'file.mimes' => Luaran::pesanFile($jenis),
+            'file.extensions' => Luaran::pesanFile($jenis),
             'file.max' => $jenis === 'Video'
                 ? 'Ukuran file video maksimal 8 MB.'
                 : 'Ukuran file maksimal 2 MB.',
@@ -162,7 +162,7 @@ class LuaranController extends Controller
 
         $path = null;
         if ($request->hasFile('file')) {
-            $path = $request->file('file')->store('luaran', 'public');
+            $path = $request->file('file')->store('luaran', 'hibah');
         }
 
         Luaran::create([
@@ -227,6 +227,7 @@ class LuaranController extends Controller
         ], [
             'tautan_jurnal.url' => 'Tautan jurnal harus berupa alamat web yang valid (diawali http:// atau https://).',
             'file.mimes' => Luaran::pesanFile($jenis),
+            'file.extensions' => Luaran::pesanFile($jenis),
             'file.max' => $jenis === 'Video'
                 ? 'Ukuran file video maksimal 8 MB.'
                 : 'Ukuran file maksimal 2 MB.',
@@ -258,10 +259,10 @@ class LuaranController extends Controller
         ];
 
         if ($request->hasFile('file')) {
-            if ($luaran->file && Storage::disk('public')->exists($luaran->file)) {
-                Storage::disk('public')->delete($luaran->file);
+            if ($luaran->file && $this->diskBerkas($luaran->file)->exists($luaran->file)) {
+                $this->diskBerkas($luaran->file)->delete($luaran->file);
             }
-            $data['file'] = $request->file('file')->store('luaran', 'public');
+            $data['file'] = $request->file('file')->store('luaran', 'hibah');
         }
 
         $luaran->update($data);
@@ -282,8 +283,8 @@ class LuaranController extends Controller
             abort(403, 'Hanya ketua pengusul atau pembuat luaran ini yang bisa menghapus luaran.');
         }
 
-        if ($luaran->file && Storage::disk('public')->exists($luaran->file)) {
-            Storage::disk('public')->delete($luaran->file);
+        if ($luaran->file && $this->diskBerkas($luaran->file)->exists($luaran->file)) {
+            $this->diskBerkas($luaran->file)->delete($luaran->file);
         }
 
         $luaranId = $luaran->id;
@@ -304,11 +305,11 @@ class LuaranController extends Controller
             abort(403, 'Anda tidak berhak mengunduh file luaran ini.');
         }
 
-        if (! $luaran->file || ! Storage::disk('public')->exists($luaran->file)) {
+        if (! $luaran->file || ! $this->diskBerkas($luaran->file)->exists($luaran->file)) {
             return redirect()->back()->with('error', 'File luaran tidak ditemukan di server.');
         }
 
-        return Storage::disk('public')->download($luaran->file);
+        return $this->diskBerkas($luaran->file)->download($luaran->file);
     }
 
     /**
@@ -321,7 +322,7 @@ class LuaranController extends Controller
             abort(403, 'Anda tidak berhak mengunduh file luaran ini.');
         }
 
-        if (! $luaran->file || ! Storage::disk('public')->exists($luaran->file)) {
+        if (! $luaran->file || ! $this->diskBerkas($luaran->file)->exists($luaran->file)) {
             return redirect()->back()->with('error', 'File luaran tidak ditemukan di server.');
         }
 

@@ -66,11 +66,13 @@
                    value="{{ $user->jabatan }}">
         </div>
 
+        @unless($user->akunLdap())
         <div class="mb-3">
             <label>Password Baru (opsional)</label>
             <input type="password" name="password" class="form-control">
         </div>
 
+        @endunless
         <button class="btn btn-success">Simpan Perubahan</button>
     </form>
 </div>

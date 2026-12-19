@@ -1711,6 +1711,15 @@ body.sidebar-collapsed .sidebar-toggle {
      Tanpa div ini, session('success')/session('error') tidak pernah tampil
      karena showAlert memanggil appendChild pada null. --}}
 <div id="alertPlaceholder" class="position-fixed top-0 end-0 p-3" style="z-index:9999;"></div>
+<script>
+function tutupPemberitahuan(wrapper, jeda = 5000) {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Alert) return;
+    setTimeout(() => {
+        const elemen = wrapper.querySelector('.alert.show');
+        if (elemen) bootstrap.Alert.getOrCreateInstance(elemen).close();
+    }, jeda);
+}
+</script>
 
 @php
     $routeName = \Illuminate\Support\Facades\Route::currentRouteName();
@@ -2343,14 +2352,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     const error=@json(session('error'));
     function showAlert(message,type='success'){
         const wrapper=document.createElement('div');
-        wrapper.innerHTML=`<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        wrapper.innerHTML=`<div class="alert alert-${type} alert-dismissible fade show" role="alert"><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        wrapper.querySelector('.alert').prepend(document.createTextNode(String(message ?? '')));
         alertPlaceholder.appendChild(wrapper);
-        // Hardening (uji #10): tanpa Bootstrap (file gagal dimuat), baris ini melempar
-        // di dalam setTimeout 5 detik setelah load. Tanpa Bootstrap, alert
-        // tetap tampil sebagai alert biasa (tombol tutupnya tidak berfungsi).
-        if (typeof bootstrap !== 'undefined') {
-            setTimeout(()=>{const alert=bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));alert.close();},5000);
-        }
+        tutupPemberitahuan(wrapper);
     }
     if(success) showAlert(success,'success');
     if(error) showAlert(error,'danger');
@@ -2386,19 +2391,16 @@ document.addEventListener("DOMContentLoaded",()=>{
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
             <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert" style="min-width:min(320px,100%);max-width:100%;">
-                <div class="fw-bold">${title}</div>
-                <div class="small">${message || ''}</div>
+                <div class="fw-bold"></div>
+                <div class="small"></div>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         `;
+        wrapper.querySelector('.fw-bold').textContent = title;
+        wrapper.querySelector('.small').textContent = message || '';
         alertPlaceholder.appendChild(wrapper);
 
-        setTimeout(() => {
-            try {
-                const alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));
-                alert.close();
-            } catch(e) {}
-        }, 8000);
+        tutupPemberitahuan(wrapper, 8000);
     };
 
     const runDeadlineCheckOnce = async () => {
@@ -2447,13 +2449,10 @@ document.addEventListener("DOMContentLoaded",()=>{
         const holder = document.getElementById('alertPlaceholder');
         if (!holder) return;
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = `<div class="alert alert-${type || 'info'} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        wrapper.innerHTML = `<div class="alert alert-${type || 'info'} alert-dismissible fade show" role="alert"><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        wrapper.querySelector('.alert').prepend(document.createTextNode(String(message ?? '')));
         holder.appendChild(wrapper);
-        // Hardening (uji #10): sama seperti showAlert di atas — tanpa Bootstrap,
-        // baris ini melempar di dalam setTimeout 5 detik setelah load.
-        if (typeof bootstrap !== 'undefined') {
-            setTimeout(() => { const alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert')); alert.close(); }, 5000);
-        }
+        tutupPemberitahuan(wrapper);
     };
 
     // =========================
@@ -2587,15 +2586,17 @@ document.addEventListener("DOMContentLoaded",()=>{
                     item.href = tinjauUrlTemplate.replace('__PROPOSAL_ID__', notif.proposal_id);
                 }
 
-                const remainHtml = notif.remaining_text
-                    ? `<div class="small text-primary mt-1">${notif.remaining_text}</div>`
-                    : '';
-
-                item.innerHTML = `
-                    <div class="notif-title">${notif.title}</div>
-                    <div class="small text-muted">${notif.message || ''}</div>
-                    ${remainHtml}
-                `;
+                for (const [kelas, teks] of [
+                    ['notif-title', notif.title],
+                    ['small text-muted', notif.message],
+                    ['small text-primary mt-1', notif.remaining_text],
+                ]) {
+                    if (!teks) continue;
+                    const baris = document.createElement('div');
+                    baris.className = kelas;
+                    baris.textContent = teks;
+                    item.appendChild(baris);
+                }
 
                 // (a) (uji manual #21): klik item menandai
                 // notifikasi itu dibaca (sebelumnya tidak ada
@@ -2951,15 +2952,7 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.querySelector('.alert').textContent = message;
         wrapper.querySelector('.alert').insertAdjacentHTML('beforeend', '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
         holder.appendChild(wrapper);
-        // Tanpa Bootstrap, toast tetap tampil sebagai alert biasa
-        // (tombol tutupnya tidak berfungsi) — lebih baik daripada
-        // tidak ada umpan balik sama sekali.
-        if (typeof bootstrap !== 'undefined') {
-            setTimeout(function () {
-                var alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));
-                alert.close();
-            }, 5000);
-        }
+        tutupPemberitahuan(wrapper);
     };
 
     okBtn.addEventListener('click', function () {
@@ -3255,6 +3248,73 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         </script>
     @endif
+@endauth
+@auth
+@if(request()->attributes->has('akhir_sesi'))
+<dialog id="peringatanSesi" aria-labelledby="judulSesi" class="border-0 rounded-4 shadow p-4 text-center" style="width:min(92vw,420px);color:#123c2d">
+    <i class="bi bi-clock-history fs-2 text-success" aria-hidden="true"></i>
+    <h5 id="judulSesi" class="fw-bold mt-2">Sesi Anda akan berakhir</h5>
+    <p class="small text-muted" id="pesanSesi">Simpan pekerjaan Anda sebelum waktu habis.</p>
+    <div class="fs-3 fw-bold mb-3" role="timer" id="sisaSesi"></div>
+    <div class="d-flex gap-2 justify-content-center">
+        <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-secondary">Keluar</button></form>
+        <button class="btn btn-success" id="lanjutSesi" type="button">Lanjutkan sesi</button>
+    </div>
+</dialog>
+<script>
+(() => {
+    const dialog = document.getElementById('peringatanSesi');
+    const timer = document.getElementById('sisaSesi');
+    const lanjut = document.getElementById('lanjutSesi');
+    const pesan = document.getElementById('pesanSesi');
+    const masuk = @js(route('login'));
+    let akhir = Date.now() + {{ max(0, request()->attributes->get('akhir_sesi') - now()->timestamp) }} * 1000;
+    let aktif = false, sibuk = false, terakhir = 0;
+    async function periksa(perpanjang) {
+        if (sibuk) return;
+        sibuk = true;
+        terakhir = Date.now();
+        try {
+            const res = await fetch(@js(route('sesi.status')), {
+                method: perpanjang ? 'POST' : 'GET',
+                headers: {'Accept':'application/json','X-CSRF-TOKEN': @js(csrf_token())},
+                cache: 'no-store', signal: AbortSignal.timeout(10000)
+            });
+            if ([401,419].includes(res.status) || res.redirected) return location.replace(masuk);
+            if (!res.ok) throw new Error();
+            const {sisa} = await res.json();
+            akhir = Date.now() + sisa * 1000;
+            if (sisa <= 0) return location.replace(masuk);
+            if (sisa > 120 && dialog.open) dialog.close();
+            if (perpanjang && sisa <= 120) {
+                pesan.textContent = 'Batas maksimum sesi tercapai. Simpan pekerjaan dan masuk kembali.';
+                lanjut.hidden = true;
+            }
+        } catch {
+            if (Date.now() >= akhir) return location.replace(masuk);
+            pesan.textContent = 'Koneksi terganggu. Periksa jaringan Anda dan coba lagi.';
+        } finally { sibuk = false; }
+    }
+    for (const jenis of ['pointerdown','keydown','input','scroll']) {
+        document.addEventListener(jenis, e => { if (e.isTrusted && !dialog.open) aktif = true; }, {passive:true});
+    }
+    lanjut.onclick = () => periksa(true);
+    dialog.addEventListener('cancel', e => e.preventDefault());
+    setInterval(() => {
+        const sisa = Math.ceil((akhir - Date.now()) / 1000);
+        if (sisa <= 0) return periksa(false);
+        if (!dialog.open && aktif && Date.now() - terakhir >= 30000) {
+            aktif = false;
+            periksa(true);
+        }
+        if (sisa <= 120) {
+            if (!dialog.open) { dialog.showModal(); periksa(false); }
+            timer.textContent = Math.floor(sisa / 60) + ':' + String(sisa % 60).padStart(2,'0');
+        }
+    }, 1000);
+})();
+</script>
+@endif
 @endauth
 </body>
 </html>

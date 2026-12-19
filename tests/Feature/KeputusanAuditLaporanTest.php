@@ -56,6 +56,7 @@ function kaFilePdf(string $nama = 'laporan.pdf'): UploadedFile
 function kaUnggahKemajuan(User $pengaju, Proposal $proposal): void
 {
     $response = test()->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf('kemajuan.pdf'),
     ]);
@@ -131,10 +132,12 @@ test('butir 3: unggah ulang laporan kemajuan mengarsipkan berkas lama sebagai ve
     $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf('kemajuan-v2.pdf'),
+        'keterangan' => 'Pemeriksaan ulang data telah selesai.',
     ])->assertRedirect();
 
     // Berkas lama TIDAK dihapus (perubahan perilaku dari 4fb1ddef).
-    Storage::disk('public')->assertExists($lama);
+    Storage::disk('hibah')->assertExists($lama);
+    Storage::disk('public')->assertMissing($lama);
     $this->assertDatabaseHas('laporan_versi_berkas', [
         'proposal_id' => $proposal->id,
         'jenis' => 'kemajuan',
@@ -167,8 +170,10 @@ test('butir 3: unggah ulang laporan akhir mengarsipkan berkas lama dan nomor ver
         'file' => kaFilePdf('akhir-v3.pdf'),
     ])->assertRedirect();
 
-    Storage::disk('public')->assertExists($v1);
-    Storage::disk('public')->assertExists($v2);
+    Storage::disk('hibah')->assertExists($v1);
+    Storage::disk('public')->assertMissing($v1);
+    Storage::disk('hibah')->assertExists($v2);
+    Storage::disk('public')->assertMissing($v2);
     $this->assertDatabaseHas('laporan_versi_berkas', [
         'proposal_id' => $proposal->id, 'jenis' => 'akhir', 'file_path' => $v1, 'nomor_versi' => 1,
     ]);
@@ -188,6 +193,7 @@ test('butir 3: berkas versi lama bisa diunduh yang berhak dan ditolak 403 bagi y
     $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf('kemajuan-v2.pdf'),
+        'keterangan' => 'Pemeriksaan ulang data telah selesai.',
     ])->assertRedirect();
 
     $versi = LaporanVersiBerkas::where('proposal_id', $proposal->id)->where('jenis', 'kemajuan')->firstOrFail();
@@ -295,6 +301,7 @@ test('butir 4: hapus laporan oleh ketua berhasil, oleh pengaju lain 403, laporan
     $this->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf('kemajuan-v2.pdf'),
+        'keterangan' => 'Pemeriksaan ulang data telah selesai.',
     ])->assertRedirect();
     expect($proposal->fresh()->status_laporan_kemajuan)->toBe('Menunggu Verifikasi');
 
@@ -303,7 +310,7 @@ test('butir 4: hapus laporan oleh ketua berhasil, oleh pengaju lain 403, laporan
     $response->assertSessionHas('success');
     expect($proposal->fresh()->file_laporan)->toBeNull();
     expect($proposal->fresh()->status_laporan_kemajuan)->toBeNull();
-    Storage::disk('public')->assertMissing($file);
+    Storage::disk('hibah')->assertMissing($file);
     $this->assertDatabaseCount('laporan_versi_berkas', 0);
 });
 
@@ -394,6 +401,7 @@ test('butir 6: anggota Diterima bisa mengunggah laporan kemajuan dan laporan akh
     kaTambahAnggota($proposal, $anggota, 'Diterima');
 
     $response = $this->actingAs($anggota)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf('kemajuan-anggota.pdf'),
     ]);
@@ -421,6 +429,7 @@ test('butir 6: anggota Menunggu dan Ditolak tidak bisa mengunggah laporan', func
 
     // Laporan kemajuan: penolakan berupa redirect + error (gaya controller ini).
     $response = $this->actingAs($menunggu)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf(),
     ]);
@@ -428,6 +437,7 @@ test('butir 6: anggota Menunggu dan Ditolak tidak bisa mengunggah laporan', func
     $response->assertSessionHas('error');
 
     $response = $this->actingAs($ditolak)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => kaFilePdf(),
     ]);
@@ -458,6 +468,7 @@ test('butir 6: anggota proposal lain tidak bisa mengunggah laporan', function ()
 
     // Anggota A adalah anggota Proposal A, bukan Proposal B.
     $response = $this->actingAs($anggotaA)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposalB->id,
         'file' => kaFilePdf(),
     ]);
@@ -480,6 +491,7 @@ test('butir 6: anggota Diterima bisa menambah logbook dan luaran', function () {
     kaTambahAnggota($proposal, $anggota, 'Diterima');
 
     $response = $this->actingAs($anggota)->post(route('logbook.store', $proposal), [
+        'file_bukti' => \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf'),
         'tanggal' => '2026-11-20',
         'uraian_kegiatan' => 'Kegiatan oleh anggota.',
     ]);

@@ -323,7 +323,7 @@ test('ka: login dibatasi setelah 5 kali gagal berulang', function () {
 
     // Percobaan ke-6 — bahkan dengan kata sandi yang benar — ditolak.
     $this->post('/login', ['username' => $user->username, 'password' => 'password'])
-        ->assertSessionHasErrors('login');
+        ->assertStatus(429)->assertHeader('Retry-After');
 
     $this->assertGuest();
 });

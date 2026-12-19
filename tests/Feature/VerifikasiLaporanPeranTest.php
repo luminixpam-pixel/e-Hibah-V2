@@ -44,6 +44,7 @@ function vlpFilePdf(string $nama = 'laporan.pdf'): UploadedFile
 function vlpUnggahKemajuan(User $pengaju, Proposal $proposal): void
 {
     $response = test()->actingAs($pengaju)->post(route('laporan.kemajuan.store'), [
+        'keterangan' => 'Pengumpulan data lapangan telah selesai.',
         'proposal_id' => $proposal->id,
         'file' => vlpFilePdf('kemajuan.pdf'),
     ]);

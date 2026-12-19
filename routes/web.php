@@ -118,6 +118,9 @@ Route::middleware(['auth', 'nocache'])->group(function () {
 
     // Profil (dashboard lama tetap bisa dipakai lewat DashboardController)
     Route::post('/dashboard/update', [DashboardController::class, 'updateProfile'])->name('dashboard.updateProfile');
+    Route::get('/profile/sesi', [ProfileController::class, 'statusSesi'])->name('sesi.status');
+    Route::post('/profile/sesi', [ProfileController::class, 'statusSesi'])->name('sesi.lanjut');
+    Route::delete('/profile/sesi/lain', [ProfileController::class, 'akhiriSesiLain'])->name('sesi.akhiri-lain');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');

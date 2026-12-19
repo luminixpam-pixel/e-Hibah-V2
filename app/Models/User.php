@@ -105,6 +105,11 @@ class User extends Authenticatable implements LdapAuthenticatable
 
     // app/Models/User.php
 
+    public function akunLdap(): bool
+    {
+        return filled($this->guid) || filled($this->domain);
+    }
+
     public function proposals()
     {
         // Asumsi: satu user bisa punya banyak pengajuan hibah

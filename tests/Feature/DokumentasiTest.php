@@ -10,10 +10,9 @@ function f6nBuatUser(string $role, array $attrs = []): User
     return User::factory()->create(array_merge(['role' => $role], $attrs));
 }
 
-test('user yang login bisa membuka halaman dokumentasi teknis', function () {
-    $pengaju = f6nBuatUser('pengaju');
-
-    $this->actingAs($pengaju)->get(route('dokumentasi'))
+test('dokumentasi teknis dibatasi untuk admin', function () {
+    $this->actingAs(f6nBuatUser('pengaju'))->get(route('dokumentasi'))->assertForbidden();
+    $this->actingAs(f6nBuatUser('admin'))->get(route('dokumentasi'))
         ->assertOk()
         ->assertSee('Dokumentasi Teknis E-Hibah')
         ->assertSee('Gambaran Sistem')

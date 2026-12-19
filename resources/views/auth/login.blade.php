@@ -11,6 +11,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
     <style>
+        .login-terbatas {
+            padding: 14px; margin: 0 0 16px; border-radius: 12px;
+            background: #fff7df; color: #754b09; text-align: center;
+            font-size: .9rem; line-height: 1.55;
+        }
+        #sisaLogin { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+        button.btn-login:disabled { cursor: not-allowed; opacity: .6; }
         * {
             margin: 0;
             padding: 0;
@@ -909,7 +916,7 @@ body {
                                 id="username"
                                 name="username"
                                 placeholder="Nama pengguna"
-                                value="{{ old('username') }}"
+                                value="{{ $namaLogin ?? old('username') }}"
                                 autocomplete="username"
                                 required
                                 autofocus
@@ -947,7 +954,32 @@ body {
                         </a>
                     </div>
 
-                    <button type="submit" class="btn-login">
+                    @isset($waktuTunggu)
+                        <div class="login-terbatas" role="alert">
+                            <strong>Login dibatasi sementara</strong>
+                            <p>Terlalu banyak percobaan masuk. Silakan tunggu sebelum mencoba lagi.</p>
+                            <strong id="sisaLogin" role="timer"></strong>
+                        </div>
+                        <script>
+                            document.addEventListener('DOMContentLoaded', () => {
+                                const akhir = Date.now() + {{ (int) $waktuTunggu }} * 1000;
+                                const timer = document.getElementById('sisaLogin');
+                                const tombol = document.querySelector('button.btn-login');
+                                function hitung() {
+                                    const sisa = Math.ceil((akhir - Date.now()) / 1000);
+                                    if (sisa <= 0) {
+                                        timer.parentElement.remove();
+                                        tombol.disabled = false;
+                                        return;
+                                    }
+                                    timer.textContent = Math.floor(sisa / 60) + ':' + String(sisa % 60).padStart(2, '0');
+                                    setTimeout(hitung, 1000);
+                                }
+                                hitung();
+                            });
+                        </script>
+                    @endisset
+                    <button type="submit" class="btn-login" @disabled(isset($waktuTunggu))>
                         Masuk
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
@@ -975,7 +1007,7 @@ body {
 @if ($errors->any())
     @php
         $isLdapError = $errors->has('ldap');
-        $errorTitle = $isLdapError ? 'Server Tidak Merespon' : 'Login Gagal';
+        $errorTitle = $isLdapError ? 'Layanan Login Terganggu' : 'Login Gagal';
         $errorMessage = $isLdapError
             ? $errors->first('ldap')
             : ($errors->has('login') ? $errors->first('login') : $errors->first());

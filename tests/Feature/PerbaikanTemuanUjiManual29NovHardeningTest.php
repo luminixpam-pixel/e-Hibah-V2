@@ -64,10 +64,10 @@ test('hb: layout menutup alert otomatis hanya bila Bootstrap tersedia', function
     $response = $this->actingAs($admin)->get(route('monitoring.kalender'));
 
     $response->assertOk();
-    // Guard di showAlert (dulu setTimeout tanpa guard di baris 1906).
-    $response->assertSee("if (typeof bootstrap !== 'undefined') {\n            setTimeout(()=>{const alert=bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert'));alert.close();},5000);", false);
-    // Guard di notifAlert (dulu setTimeout tanpa guard di baris 2005).
-    $response->assertSee("if (typeof bootstrap !== 'undefined') {\n            setTimeout(() => { const alert = bootstrap.Alert.getOrCreateInstance(wrapper.querySelector('.alert')); alert.close(); }, 5000);", false);
+    $response->assertSee("if (typeof bootstrap === 'undefined' || !bootstrap.Alert) return;", false)
+        ->assertSee("wrapper.querySelector('.alert.show')", false)
+        ->assertSee('if (elemen) bootstrap.Alert.getOrCreateInstance(elemen).close();', false);
+    expect(substr_count($response->getContent(), 'tutupPemberitahuan(wrapper);'))->toBeGreaterThanOrEqual(2);
 });
 
 test('hb: halaman kalender admin merender guard typeof bootstrap pada klik event', function () {
