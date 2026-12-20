@@ -2,6 +2,12 @@
 
 // Pengelompokan daftar proposal per status (16 Des 2026):
 // satu halaman satu kelompok status sesuai chip yang diklik.
+// Judul proposal uji TIDAK boleh berbentuk "Proposal <status>":
+// label menu sidebar pengaju persis "Proposal Draft",
+// "Proposal Disetujui", dan "Proposal Ditolak"
+// (layouts/app.blade.php), sehingga assertSee lolos dari sidebar
+// saja dan assertDontSee kelompok lain selalu gagal walau daftar
+// proposalnya sudah tersaring benar.
 // CATATAN: test di file ini BELUM dijalankan (tidak ada PHP di VM
 // ini) — jalankan `php artisan test --filter=kelompokProposal`
 // di mesin pengembang sebelum menyatakan lolos.
@@ -28,7 +34,7 @@ test('kelompokProposal: daftar terurut per kelompok status dengan kepala kelompo
     foreach (['Disetujui', 'Dikirim', 'Draft', 'Ditolak'] as $status) {
         Proposal::create([
             'user_id' => $pengaju->id,
-            'judul' => 'Proposal '.$status,
+            'judul' => 'JudulUjiKelompok '.$status,
             'nama_ketua' => $pengaju->name,
             'fakultas_prodi' => $fakultas->id,
             'skema_id' => $skema->id,
@@ -41,15 +47,18 @@ test('kelompokProposal: daftar terurut per kelompok status dengan kepala kelompo
     // 2026): semua kelompok tampil dalam satu halaman.
     $this->actingAs($pengaju)->get(route('proposal.index'))
         ->assertOk()
-        ->assertSee('Proposal Draft')
-        ->assertSee('Proposal Dikirim')
-        ->assertSee('Proposal Disetujui')
-        ->assertSee('Proposal Ditolak');
+        ->assertSeeInOrder([
+            'JudulUjiKelompok Draft',
+            'JudulUjiKelompok Dikirim',
+            'JudulUjiKelompok Disetujui',
+            'JudulUjiKelompok Ditolak',
+        ]);
 
     // Menu kelompok Dikirim & Proses membuka kelompok itu saja.
     $this->actingAs($pengaju)->get(route('proposal.index', ['kelompok' => 'proses']))
         ->assertOk()
-        ->assertSee('Proposal Dikirim')
-        ->assertDontSee('Proposal Draft')
-        ->assertDontSee('Proposal Ditolak');
+        ->assertSee('JudulUjiKelompok Dikirim')
+        ->assertDontSee('JudulUjiKelompok Draft')
+        ->assertDontSee('JudulUjiKelompok Disetujui')
+        ->assertDontSee('JudulUjiKelompok Ditolak');
 });

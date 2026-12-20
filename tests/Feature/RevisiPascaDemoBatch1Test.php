@@ -365,9 +365,13 @@ test('b1: admin tetap melihat nama reviewer di proposal-selesai', function () {
     $response->assertSee('Sinta Maharani');
 });
 
-// --- H2: label rangkuman pendanaan ---
+// --- H2: label keputusan pendanaan ---
+// 17 Des 2026 (1990d9a, temuan bimbingan): kepala kolom diganti dari
+// 'Rangkuman Pendanaan (Yayasan)' menjadi 'Keputusan Akhir (dari
+// Yayasan)' — kolom itu memang mencatat keputusan akhir Yayasan,
+// bukan rangkuman. Label lama tidak boleh muncul lagi.
 
-test('b1: halaman proposal-selesai memakai label rangkuman pendanaan', function () {
+test('b1: halaman proposal-selesai memakai label keputusan akhir dari Yayasan', function () {
     $pengaju = b1User('pengaju', ['name' => 'Dr. Andi']);
     $reviewer = b1User('reviewer', ['name' => 'Sinta Maharani']);
     $admin = b1User('admin', ['name' => 'Admin Uji']);
@@ -376,6 +380,7 @@ test('b1: halaman proposal-selesai memakai label rangkuman pendanaan', function 
 
     $response = $this->actingAs($admin)->get(route('monitoring.reviewSelesai'));
     $response->assertOk();
-    $response->assertSee('Rangkuman Pendanaan (Yayasan)');
+    $response->assertSee('Keputusan Akhir (dari Yayasan)');
+    $response->assertDontSee('Rangkuman Pendanaan (Yayasan)');
     $response->assertDontSee('Keputusan Pendanaan (Yayasan)');
 });

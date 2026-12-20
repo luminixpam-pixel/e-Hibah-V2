@@ -187,7 +187,7 @@ test('rab per item: submit ditolak bila Honorarium terhitung melebihi 20% total 
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Honorarium sudah 30% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 1.000.000.');
+    $response->assertSessionHas('error', 'Honorarium Rp 3.000.000 sudah 30% dari total RAB, padahal batasnya 20% (maksimal Rp 2.000.000). Kelebihan Rp 1.000.000.');
     $this->assertDatabaseCount('proposals', 0);
 });
 

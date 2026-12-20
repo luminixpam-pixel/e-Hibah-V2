@@ -158,6 +158,7 @@ test('submit lolos bila total RAB tepat sama dengan plafon resmi skema', functio
     $skema = skBuatSkema(['kategori' => 'Kompetisi', 'bidang' => 'Humaniora', 'plafon' => 15000000]);
     $fakultas = Fakultas::create(['nama_fakultas' => 'Fakultas Teknologi Informasi']);
     skBuatPeriodeAktif();
+    skBuatAnggota('Anggota Satu');
 
     // Total RAB Rp15jt = plafon Rp15jt, sekaligus tepat di batas
     // per bucket (Tier 2, Tugas B): Honorarium 20%, ATK 55%,
@@ -169,6 +170,8 @@ test('submit lolos bila total RAB tepat sama dengan plafon resmi skema', functio
             ['nama_komponen' => 'Perjalanan Dinas', 'jumlah' => 2250000, 'keterangan' => ''],
             ['nama_komponen' => 'Publikasi', 'jumlah' => 1500000, 'keterangan' => ''],
         ],
+        // Kompetisi wajib minimal 1 anggota (aturan 17 Des 2026).
+        'anggota' => ['Anggota Satu'],
     ]));
 
     $response->assertSessionHasNoErrors();

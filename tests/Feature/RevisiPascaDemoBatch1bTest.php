@@ -232,7 +232,7 @@ test('b1b: landing memakai tab Penelitian/Pengmas dan tidak lagi menampilkan kuo
 
 // --- (5a) menu pengaju tidak lagi ganda ---
 
-test('b1b: grup Pengajuan hanya berisi Ajukan Proposal, Proposal Saya, Cek Kuota, dan Monev', function () {
+test('b1b: grup Pengajuan berisi Ajukan Proposal, menu per kelompok status, Keikutsertaan Pengajuan, dan Monev', function () {
     $bladeLayout = file_get_contents(resource_path('views/layouts/app.blade.php'));
     $mulai = strpos($bladeLayout, '{{-- PENGAJUAN --}}');
     // Batch 3 (8 Des 2026): marker akhir diganti dari `{{-- VERIFIKASI --}}`
@@ -244,12 +244,27 @@ test('b1b: grup Pengajuan hanya berisi Ajukan Proposal, Proposal Saya, Cek Kuota
     $akhir = strpos($bladeLayout, '{{-- VERIFIKASI FAKULTAS', $mulai);
     expect($mulai)->toBeInt();
     expect($akhir)->toBeInt();
-    $pengajuan = substr($bladeLayout, $mulai, $akhir - $mulai);
+    // Komentar Blade dibuang dulu: komentar lama di grup ini masih
+    // menyebut 'Proposal Saya'/'Cek Kuota' sehingga assert label
+    // bisa lolos/gagal karena komentar, bukan menu yang tampil.
+    $pengajuan = preg_replace(
+        '/\{\{--.*?--\}\}/s',
+        '',
+        substr($bladeLayout, $mulai, $akhir - $mulai)
+    );
 
+    // 16 Des 2026: 'Proposal Saya' dipecah jadi menu per kelompok
+    // status (546d420) dan 'Cek Kuota Pengajuan' diganti
+    // 'Keikutsertaan Pengajuan' (7b235f9).
     expect($pengajuan)->toContain('Ajukan Proposal');
-    expect($pengajuan)->toContain('Proposal Saya');
-    expect($pengajuan)->toContain('Cek Kuota Pengajuan');
+    expect($pengajuan)->toContain('Proposal Draft');
+    expect($pengajuan)->toContain('Proposal Dikirim &amp; Proses');
+    expect($pengajuan)->toContain('Proposal Disetujui');
+    expect($pengajuan)->toContain('Proposal Ditolak');
+    expect($pengajuan)->toContain('Keikutsertaan Pengajuan');
     expect($pengajuan)->toContain('Monev');
+    expect($pengajuan)->not->toContain('Proposal Saya');
+    expect($pengajuan)->not->toContain('Cek Kuota');
     // Keempat tautan duplikat sudah tidak ada di grup ini
     // (semuanya tetap ada di grup Pelaporan).
     expect($pengajuan)->not->toContain('laporan.kemajuan.index');

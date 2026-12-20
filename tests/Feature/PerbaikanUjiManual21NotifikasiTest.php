@@ -106,8 +106,14 @@ function n21FetchItem($test, User $user, string $title): array
 }
 
 // --- L16: badan pesan lama yang tersimpan ---
+// 15 Des 2026 (1c7694c): generator kini membersihkan notifikasi
+// tugas/tenggat untuk proposal yang tidak lagi aktif bagi reviewer
+// (sudah dinilai / status berubah / tenggat lewat), dan menulis
+// ulang pesan notifikasi proposal yang masih aktif tanpa snapshot
+// "Tinggal". Premis lama tes ini (baris Hasil Revisi tidak pernah
+// dibersihkan, strip hanya saat render) sudah tidak berlaku.
 
-test('n21: fetch menghilangkan snapshot "Tinggal" dari badan pesan tugas review lama; remaining_text live yang benar', function () {
+test('n21: fetch menulis ulang badan pesan tugas review lama tanpa snapshot "Tinggal"; remaining_text live yang benar', function () {
     $reviewer = n21User('reviewer');
     $pengaju = n21User('pengaju');
     $skema = n21Skema();
@@ -118,14 +124,11 @@ test('n21: fetch menghilangkan snapshot "Tinggal" dari badan pesan tugas review 
     // detik setelah pembuatan tenggat).
     $deadline = Carbon::now('Asia/Jakarta')->addDays(5)->addHours(2);
 
-    // Status 'Hasil Revisi' sengaja dipilih: generator hanya
-    // memperbarui notifikasi untuk proposal yang masih
-    // berstatus review, jadi baris lama untuk proposal ini
-    // TIDAK pernah dibersihkan generator — persis kasus
-    // "[TES] Uji Hasil Revisi Baru 1 Des" di uji #21.
+    // Proposal masih aktif direview reviewer ini, jadi generator
+    // mempertahankan notifikasinya dan menulis ulang pesannya.
     $proposal = n21Proposal($pengaju, $skema, [
         'judul' => 'Uji Hasil Revisi Baru',
-        'status' => 'Hasil Revisi',
+        'status' => 'Sedang Direview',
         'review_deadline' => $deadline,
     ]);
     $proposal->reviewers()->sync([$reviewer->id]);
@@ -150,18 +153,23 @@ test('n21: fetch menghilangkan snapshot "Tinggal" dari badan pesan tugas review 
         ->not->toContain('Tinggal');
     expect($item['remaining_text'])->toBe('Tinggal 5 hari lagi');
 
-    // Strip hanya saat render: baris tersimpan tidak diubah.
+    // Baris tersimpan ikut ditulis ulang bersih oleh generator,
+    // bukan hanya di-strip saat render.
     expect(Notification::where('title', 'Tugas Review Proposal')->first()->message)
-        ->toContain('Tinggal 16 hari lagi');
+        ->not->toContain('Tinggal 16 hari lagi');
 });
 
-test('n21: fetch menghilangkan snapshot "Tinggal" dari badan pesan peringatan tenggat lama', function () {
+test('n21: fetch membersihkan peringatan tenggat lama untuk proposal yang tidak lagi aktif direview', function () {
     $reviewer = n21User('reviewer');
     $pengaju = n21User('pengaju');
     $skema = n21Skema();
 
     $deadline = Carbon::now('Asia/Jakarta')->addDays(5)->addHours(2);
 
+    // Status 'Hasil Revisi': proposal tidak lagi aktif bagi
+    // reviewer ini, jadi peringatan lama (dengan snapshot basi
+    // "Tinggal 16 hari lagi") dibersihkan generator saat fetch —
+    // tidak tampil lagi di lonceng sama sekali.
     $proposal = n21Proposal($pengaju, $skema, [
         'judul' => 'Uji Hasil Revisi Baru',
         'status' => 'Hasil Revisi',
@@ -179,12 +187,16 @@ test('n21: fetch menghilangkan snapshot "Tinggal" dari badan pesan peringatan te
         'is_read' => false,
     ]);
 
-    $item = n21FetchItem($this, $reviewer, 'Tenggat review 5 hari lagi');
+    $items = $this->actingAs($reviewer)->get(route('notifications.fetch'))
+        ->assertOk()
+        ->json();
 
-    expect($item['message'])
-        ->toBe('Proposal "Uji Hasil Revisi Baru" harus dinilai sebelum '.$deadline->translatedFormat('d M Y H:i').' WIB.')
-        ->not->toContain('Tinggal');
-    expect($item['remaining_text'])->toBe('Tinggal 5 hari lagi');
+    expect(collect($items)->pluck('title'))->not->toContain('Tenggat review 5 hari lagi');
+    $this->assertDatabaseMissing('notifications', [
+        'user_id' => $reviewer->id,
+        'proposal_id' => $proposal->id,
+        'title' => 'Tenggat review 5 hari lagi',
+    ]);
 });
 
 // --- (j): hitung mundur di notifikasi keputusan ---

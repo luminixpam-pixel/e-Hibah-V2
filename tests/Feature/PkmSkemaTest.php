@@ -286,7 +286,7 @@ test('pkm: submit PkM dengan RAB melanggar batas PkM ditolak', function () {
     $response = $this->actingAs($user)
         ->post(route('proposal.store'), pkmPayloadSubmit($skema, $fakultas, ['rab' => $rabLanggar]));
 
-    $response->assertSessionHas('error', 'Honorarium dan Upah/Jasa sudah 30% dari total RAB, padahal batasnya 25% (maksimal Rp 2.500.000). Kelebihan Rp 500.000.');
+    $response->assertSessionHas('error', 'Honorarium dan Upah/Jasa Rp 3.000.000 sudah 30% dari total RAB, padahal batasnya 25% (maksimal Rp 2.500.000). Kelebihan Rp 500.000.');
     expect(Proposal::count())->toBe(0);
 });
 

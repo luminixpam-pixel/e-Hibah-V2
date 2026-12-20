@@ -47,6 +47,6 @@ test('setelanRamah: halaman setelan tidak menampilkan JSON mentah batas RAB', fu
         ->get(route('admin.settings.index'))
         ->assertOk()
         ->assertSee('Batas Persentase RAB')
-        ->assertSee('Komponen RAB Tambahan')
+        ->assertSee('Daftar Komponen RAB')
         ->assertDontSee('{"honor"');
 });

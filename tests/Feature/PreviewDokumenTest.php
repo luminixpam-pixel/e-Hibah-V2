@@ -86,6 +86,22 @@ function pvIsiPng(): string
     return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
 }
 
+/**
+ * DOCX asli minimal (zip berisi word/document.xml dengan teks
+ * "Isi pratinjau DOCX uji."). Harus asli: sejak 16 Des 2026 DOCX
+ * dipratinjau inline — dikonversi LibreOffice ke PDF bila tersedia,
+ * cadangan HTML dari isi dokumen bila tidak. Berkas teks polos
+ * ber-ekstensi .docx tidak deterministik untuk diuji: LibreOffice
+ * tetap mengonversinya jadi PDF, tetapi tanpa LibreOffice cabang
+ * template jatuh ke halaman "Pratinjau tidak tersedia".
+ */
+function pvIsiDocx(): string
+{
+    return base64_decode(
+        'UEsDBBQAAAAIAPY8lF3JTxqw6wAAAK4BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbH1QvU7DMBDeeQrLK4odGBBCSTrwMwJDeYCTfUks7LPlc0v79jht6YAK4933q69b7YIXW8zsIvXyRrVSIJloHU29/Fi/NPdScAGy4CNhL/fIcjVcdet9QhZVTNzLuZT0oDWbGQOwigmpImPMAUo986QTmE+YUN+27Z02kQpSacriIYfuCUfY+CKed/V9LJLRsxSPR+KS1UtIyTsDpeJ6S/ZXSnNKUFV54PDsEl9XgtQXExbk74CT7q0uk51F8Q65vEKoLP0Vs9U2mk2oSvW/zYWecRydwbN+cUs5GmSukwevzkgARz/99WHu4RtQSwMEFAAAAAgA9jyUXbmBRHGwAAAAKgEAAAsAAABfcmVscy8ucmVsc43POw7CMAwG4J1TRN5pWgaEUJMuCKkrKgeIEjeNaB5KwqO3JwMDIAZG278/y233sDO5YUzGOwZNVQNBJ70yTjM4D8f1DkjKwikxe4cMFkzQ8VV7wlnkspMmExIpiEsMppzDntIkJ7QiVT6gK5PRRytyKaOmQciL0Eg3db2l8d0A/mGSXjGIvWqADEvAf2w/jkbiwcurRZd/nPhKFFlEjZnB3UdF1atdFRYob+nHi/wJUEsDBBQAAAAIAPY8lF1jJkiLrQAAAOEAAAARAAAAd29yZC9kb2N1bWVudC54bWxFjj0LwjAURXd/RchuUx1ESj8GRXByUXCNTbQpzXshL7X235vUweVcHhfOfWXzsQN7a08GoeKbLOdMQ4vKwKvit+tpveeMggQlBwRd8VkTb+pVORUK29FqCCwagIqp4l0IrhCC2k5bSRk6DbF7orcyxNO/xIReOY+tJooDdhDbPN8JKw3wOiofqOaULsEnhPpMhjkvg4Fejux4OdzZ2JusFKlM9Avdwp9A/J+rv1BLAQIUAxQAAAAIAPY8lF3JTxqw6wAAAK4BAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgA9jyUXbmBRHGwAAAAKgEAAAsAAAAAAAAAAAAAAIABHAEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgA9jyUXWMmSIutAAAA4QAAABEAAAAAAAAAAAAAAIAB9QEAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAADAAMAuQAAANECAAAAAA=='
+    );
+}
+
 function pvBuatReview(Proposal $proposal, User $reviewer, array $attrs = []): Review
 {
     return Review::create(array_merge([
@@ -108,6 +124,22 @@ function pvAssertInlinePdf($response): void
     $response->assertOk();
     $response->assertHeader('Content-Type', 'application/pdf');
     expect($response->headers->get('Content-Disposition'))->toContain('inline');
+}
+
+/**
+ * Pratinjau DOCX inline (16 Des 2026): PDF hasil konversi
+ * LibreOffice bila terpasang di server, HTML cadangan berisi teks
+ * dokumen bila tidak. Keduanya 200 + inline, bukan redirect unduhan
+ * dan bukan halaman pesan.
+ */
+function pvAssertInlineDocx($response): void
+{
+    $response->assertOk();
+    expect($response->headers->get('Content-Disposition'))->toContain('inline');
+
+    if (! str_contains((string) $response->headers->get('Content-Type'), 'application/pdf')) {
+        $response->assertSee('Isi pratinjau DOCX uji.');
+    }
 }
 
 // --- 1: Dokumen resmi PDF ---
@@ -267,17 +299,23 @@ test('dokumen yang disembunyikan: non-admin ditolak 403, admin bisa preview', fu
     pvAssertInlinePdf($this->actingAs($admin)->get(route('dokumen.preview', $doc)));
 });
 
-// --- 9: Fallback tipe non-previewable (docx) ---
+// --- 9: DOCX dipratinjau inline ---
 
-test('preview docx mengarah ke route download dengan flash message', function () {
+test('preview docx tampil inline sebagai pratinjau dokumen, bukan redirect unduhan', function () {
     Storage::fake('public');
-    Storage::disk('public')->put('proposal/dokumen.docx', 'isi-docx-bukan-pdf');
+    Storage::disk('public')->put('proposal/dokumen.docx', pvIsiDocx());
     $pengaju = pvBuatUser('pengaju');
     $proposal = pvBuatProposal($pengaju, pvBuatSkema(), ['file_path' => 'proposal/dokumen.docx']);
 
-    $this->actingAs($pengaju)->get(route('proposal.preview', $proposal))
-        ->assertRedirect(route('proposal.download', $proposal))
-        ->assertSessionHas('success', 'Preview tidak tersedia untuk tipe file ini. File diunduh sebagai gantinya.');
+    // Sejak 16 Des 2026 DOCX tidak lagi diarahkan ke route download:
+    // tampil inline sebagai PDF hasil konversi LibreOffice, atau
+    // HTML cadangan bila LibreOffice tidak ada di server.
+    pvAssertInlineDocx($this->actingAs($pengaju)->get(route('proposal.preview', $proposal)));
+
+    // Otorisasi tetap berlaku di cabang DOCX: pengaju lain ditolak
+    // 403, bukan ikut melihat pratinjaunya.
+    $orangLain = pvBuatUser('pengaju', ['name' => 'Fajar']);
+    $this->actingAs($orangLain)->get(route('proposal.preview', $proposal))->assertForbidden();
 });
 
 // --- 10: Gambar (jpg/png) ---
@@ -322,10 +360,10 @@ test('review pdf bisa di-preview inline oleh user login', function () {
 
 // --- 12: Template ---
 
-test('template pdf bisa di-preview inline, template docx menampilkan halaman pesan', function () {
+test('template pdf dan docx bisa di-preview inline', function () {
     Storage::fake('public');
     pvSimpanPdf('templates/template.pdf');
-    Storage::disk('public')->put('templates/template.docx', 'isi-docx-bukan-pdf');
+    Storage::disk('public')->put('templates/template.docx', pvIsiDocx());
 
     $templatePdf = Template::create([
         'nama_template' => 'Template Laporan.pdf',
@@ -341,15 +379,12 @@ test('template pdf bisa di-preview inline, template docx menampilkan halaman pes
 
     pvAssertInlinePdf($this->actingAs($pengaju)->get(route('template.preview', $templatePdf)));
 
-    // DOCX tidak bisa dirender browser (8 Des 2026): route preview
-    // mengembalikan halaman pesan in-app dengan tautan unduh — bukan
-    // lagi redirect ke download yang membuat tab preview tampil kosong
-    // (pesan flash-nya tidak pernah terlihat). PDF tetap inline.
-    $this->actingAs($pengaju)->get(route('template.preview', $templateDocx))
-        ->assertOk()
-        ->assertSee('Pratinjau tidak tersedia')
-        ->assertSee('Unduh')
-        ->assertSee(route('template.download', $templateDocx), false);
+    // Sejak 16 Des 2026 template DOCX dipratinjau inline seperti
+    // PDF: dikonversi LibreOffice ke PDF, cadangan HTML dari isi
+    // dokumen bila LibreOffice tidak ada. Halaman pesan "Pratinjau
+    // tidak tersedia" (8 Des 2026) kini hanya untuk format lain
+    // yang tidak bisa di-preview (mis. XLSX) atau DOCX rusak.
+    pvAssertInlineDocx($this->actingAs($pengaju)->get(route('template.preview', $templateDocx)));
 });
 
 // --- 13: Berkas fisik hilang ---

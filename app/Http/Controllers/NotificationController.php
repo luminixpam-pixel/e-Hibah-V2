@@ -139,7 +139,8 @@ class NotificationController extends Controller
     /**
      * Generate notif reviewer:
      * 1) "Tugas Review Proposal" (info) selalu ada untuk tiap penugasan aktif
-     * 2) "Tenggat review ..." (warning) H-3/H-2/H-1, dan kalau <24 jam jadi jam
+     * 2) "Tenggat review ..." (warning) H-3/H-2/H-1 dan hari-H,
+     *    dan kalau <24 jam jadi jam
      *
      * ✅ IMPORTANT FIX:
      * Saat dedupe, selalu prioritas simpan notif yang is_read = 0 (unread),
@@ -257,7 +258,7 @@ class NotificationController extends Controller
             }
 
             // ==========================================
-            // 2) NOTIF "TENGGAT REVIEW" (WARNING H-3/2/1)
+            // 2) NOTIF "TENGGAT REVIEW" (WARNING H-3/2/1 + hari-H)
             // ==========================================
             $warnBaseQuery = Notification::where('user_id', $reviewerId)
                 ->where('proposal_id', $proposal->id)
@@ -289,12 +290,19 @@ class NotificationController extends Controller
                 continue;
             }
 
-            // trigger warning berdasarkan H-3/H-2/H-1 (stabil pakai startOfDay WIB)
+            // trigger warning berdasarkan H-3/H-2/H-1 dan hari-H
+            // (stabil pakai startOfDay WIB). Hari-H (daysLeft 0)
+            // WAJIB termasuk: sebelumnya jendela hanya [3,2,1],
+            // sehingga peringatan yang sudah tampil sejak H-1
+            // justru dihapus generator pada hari tenggatnya,
+            // selagi tenggat belum lewat. Pembersihan baru terjadi
+            // setelah tenggat lewat (cabang deadline->lt(now) di
+            // atas) atau proposal tidak lagi aktif bagi reviewer.
             // Cast (int) wajib: Carbon 3 mengembalikan float dari diffInDays() (2.0 untuk H-2),
             // sedangkan in_array strict di bawah membandingkan tipe — tanpa cast, 2.0 === 2 false.
             $daysLeft = (int) $now->copy()->startOfDay()->diffInDays($deadline->copy()->startOfDay(), false);
 
-            if (! in_array($daysLeft, [3, 2, 1], true)) {
+            if (! in_array($daysLeft, [3, 2, 1, 0], true)) {
                 if ($existingWarning) {
                     $existingWarning->delete();
                 }
@@ -303,7 +311,7 @@ class NotificationController extends Controller
             }
 
             // title warning jam kalau <24 jam
-            if ($secondsLeft > 0 && $secondsLeft < 86400) {
+            if ($secondsLeft < 86400) {
                 $hoursLeft = (int) $now->diffInHours($deadline, false);
                 if ($hoursLeft < 1) {
                     $hoursLeft = 1;
