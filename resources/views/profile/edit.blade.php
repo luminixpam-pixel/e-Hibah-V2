@@ -69,11 +69,21 @@
         @unless($user->akunLdap())
         <div class="mb-3">
             <label>Password Baru (opsional)</label>
-            <input type="password" name="password" class="form-control">
+            <div class="input-group">
+                <input type="password" name="password" class="form-control" autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
         </div>
 
         @endunless
         <button class="btn btn-success">Simpan Perubahan</button>
     </form>
 </div>
+
+@push('scripts')
+    @include('partials.skrip-kata-sandi')
+@endpush
+
 @endsection

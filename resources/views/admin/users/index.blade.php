@@ -495,9 +495,9 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ route('admin.users.store') }}" method="POST">
+            <form action="{{ route('admin.users.store') }}" method="POST" class="d-flex flex-column overflow-hidden" style="min-height: 0;" data-cek-kata-sandi>
                 @csrf
-                <div class="modal-body">
+                <div class="modal-body overflow-auto">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Nama *</label>
                         <input type="text" name="name" class="form-control" required value="{{ old('name') }}">
@@ -536,11 +536,22 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Kata Sandi Awal *</label>
-                        <input type="password" name="password" class="form-control" minlength="8" required autocomplete="new-password">
+                        <div class="input-group">
+                            <input type="password" name="password" class="form-control" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Konfirmasi Kata Sandi *</label>
-                        <input type="password" name="password_confirmation" class="form-control" minlength="8" required autocomplete="new-password">
+                        <div class="input-group">
+                            <input type="password" name="password_confirmation" class="form-control" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="form-text" data-pesan-kata-sandi hidden></div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -578,12 +589,12 @@
                 </div>
 
                 <form action="{{ route('admin.users.update', $u->id) }}"
-                      method="POST">
+                      method="POST" class="d-flex flex-column overflow-hidden" style="min-height: 0;" data-cek-kata-sandi>
 
                     @csrf
                     @method('PUT')
 
-                    <div class="modal-body">
+                    <div class="modal-body overflow-auto">
 
                         <div class="mb-3">
                             <label class="form-label fw-bold">Nama *</label>
@@ -640,22 +651,33 @@
                             <label class="form-label fw-bold">
                                 Password Baru (kosongkan bila tidak diubah)
                             </label>
-                            <input type="password"
-                                name="password"
-                                class="form-control"
-                                minlength="8"
-                                autocomplete="new-password">
+                            <div class="input-group">
+                                <input type="password"
+                                    name="password"
+                                    class="form-control"
+                                    minlength="8"
+                                    autocomplete="new-password">
+                                <button type="button" class="btn btn-outline-secondary" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-bold">
                                 Konfirmasi Password Baru
                             </label>
-                            <input type="password"
-                                name="password_confirmation"
-                                class="form-control"
-                                minlength="8"
-                                autocomplete="new-password">
+                            <div class="input-group">
+                                <input type="password"
+                                    name="password_confirmation"
+                                    class="form-control"
+                                    minlength="8"
+                                    autocomplete="new-password">
+                                <button type="button" class="btn btn-outline-secondary" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text" data-pesan-kata-sandi hidden></div>
                         </div>
 
                     </div>
@@ -678,5 +700,9 @@
         </div>
     </div>
 @endforeach
+
+@push('scripts')
+    @include('partials.skrip-kata-sandi')
+@endpush
 
 @endsection

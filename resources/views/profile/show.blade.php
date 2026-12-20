@@ -176,10 +176,10 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-<form action="{{ route('admin.user.update', $user->id) }}" method="POST">
+<form action="{{ route('admin.user.update', $user->id) }}" method="POST" class="d-flex flex-column overflow-hidden" style="min-height: 0;">
     @csrf
     @method('PUT')
-    <div class="modal-body p-4">
+    <div class="modal-body p-4 overflow-auto">
 
         {{-- Nama lengkap resmi (16 Des 2026): dipakai sebagai
              nama ketua pengusul pada proposal. --}}
@@ -198,7 +198,12 @@
             {{-- Field Khusus Admin: Password --}}
             <div class="mb-3">
                 <label class="label-minimal text-danger">Ganti Password Baru</label>
-                <input type="password" name="password" class="form-control bg-light border-0 py-3" style="border-radius: 10px;" placeholder="Isi jika ingin ganti">
+                <div class="input-group">
+                    <input type="password" name="password" class="form-control bg-light border-0 py-3" style="border-radius: 10px 0 0 10px;" placeholder="Isi jika ingin ganti" autocomplete="new-password">
+                    <button type="button" class="btn bg-light border-0" style="border-radius: 0 10px 10px 0;" data-lihat-kata-sandi aria-label="Tampilkan kata sandi" aria-pressed="false">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
             </div>
         @else
             {{-- Field Khusus User: NIDN & Fakultas --}}
@@ -247,4 +252,9 @@
         </form>
     @endif
 </section>
+
+@push('scripts')
+    @include('partials.skrip-kata-sandi')
+@endpush
+
 @endsection
