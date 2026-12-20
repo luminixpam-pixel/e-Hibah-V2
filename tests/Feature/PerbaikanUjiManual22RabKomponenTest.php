@@ -132,6 +132,7 @@ test('rab komponen: "Bahan Habis" yang mendorong bucket Penelitian melewati 55% 
         ],
     ]));
 
-    $response->assertSessionHas('error', 'Penelitian sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
+    // Pesan penolakan kini menyebut nominal posnya (form RAB 20 Des 2026).
+    $response->assertSessionHas('error', 'Penelitian Rp 6.000.000 sudah 60% dari total RAB, padahal batasnya 55% (maksimal Rp 5.500.000). Kelebihan Rp 500.000.');
     $this->assertDatabaseCount('proposals', 0);
 });

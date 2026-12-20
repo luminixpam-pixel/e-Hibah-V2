@@ -47,21 +47,21 @@ function ub5bBuatPengguna(int $jumlah): void
 
 // --- Butir 2: pagination memakai markup Bootstrap 5, bukan Tailwind ---
 
-test('ub5b: pagination admin users merender markup bootstrap-5 bukan tailwind', function () {
+test('ub5b: pagination admin users memakai pagination kustom E-Hibah bukan tailwind', function () {
     $admin = ub5bUser('admin', ['name' => 'Admin Uji']);
     ub5bBuatPengguna(25);
 
     $response = $this->actingAs($admin)->get(route('admin.users.index'));
 
     $response->assertOk();
-    // Markup Bootstrap 5: satu <ul class="pagination"> berisi tautan
-    // .page-link — class yang memang digayakan CSS Bootstrap layout.
-    $response->assertSee('<ul class="pagination">', false);
+    // Pagination kustom E-Hibah (15 Des 2026): daftar halaman
+    // .ehibah-pagination-pages berisi tautan .page-link dan teks
+    // ringkasan berbahasa Indonesia.
+    $response->assertSee('<ul class="ehibah-pagination-pages">', false);
     $response->assertSee('page-link', false);
     $response->assertSee('?page=2', false);
-    // Teks ringkasan tetap ada (view bootstrap-5 merender kalimat yang
-    // sama seperti view Tailwind).
-    $response->assertSee('Showing', false);
+    $response->assertSee('Menampilkan 1&ndash;20', false);
+    $response->assertSee('dari 26 data', false);
     // Tidak ada lagi sisa markup view Tailwind: blok mobile
     // (sm:hidden) dan blok desktop (hidden sm:flex-1) beserta
     // pembungkus tautannya (relative z-0 inline-flex) dan label
@@ -82,8 +82,8 @@ test('ub5b: halaman pertama menampilkan 20 baris pertama terurut nama', function
     // admin + Pengguna 01-19 (20 baris). Periksa baris tabel, bukan
     // seluruh halaman: layout memuat <datalist id="dosenList"> berisi
     // nama SEMUA pengaju/reviewer (AppServiceProvider composer '*').
-    $response->assertSee('<td><strong>Pengguna 01</strong></td>', false);
-    $response->assertDontSee('<td><strong>Pengguna 20</strong></td>', false);
+    expect($response->getContent())->toMatch('/<td>\s*<strong>Pengguna 01<\/strong>\s*<\/td>/');
+    expect($response->getContent())->not->toMatch('/<td>\s*<strong>Pengguna 20<\/strong>\s*<\/td>/');
 });
 
 test('ub5b: halaman kedua menampilkan baris berikutnya beserta tautan kembali', function () {
@@ -93,9 +93,9 @@ test('ub5b: halaman kedua menampilkan baris berikutnya beserta tautan kembali', 
     $response = $this->actingAs($admin)->get(route('admin.users.index', ['page' => 2]));
 
     $response->assertOk();
-    $response->assertSee('<td><strong>Pengguna 20</strong></td>', false);
-    $response->assertSee('<td><strong>Pengguna 25</strong></td>', false);
-    $response->assertDontSee('<td><strong>Pengguna 01</strong></td>', false);
+    expect($response->getContent())->toMatch('/<td>\s*<strong>Pengguna 20<\/strong>\s*<\/td>/');
+    expect($response->getContent())->toMatch('/<td>\s*<strong>Pengguna 25<\/strong>\s*<\/td>/');
+    expect($response->getContent())->not->toMatch('/<td>\s*<strong>Pengguna 01<\/strong>\s*<\/td>/');
     $response->assertSee('?page=1', false);
 });
 

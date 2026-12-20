@@ -133,7 +133,7 @@ test('f8: preview versi lama pdf menampilkan berkas inline bagi pemilik', functi
     expect($response->headers->get('Content-Disposition'))->toContain('inline');
 });
 
-test('f8: preview versi lama docx mengarah ke unduhan versi itu', function () {
+test('f8: preview versi lama docx tampil inline sebagai pratinjau dokumen', function () {
     Storage::fake('public');
     $pengaju = f689User('pengaju');
     $proposal = f689Proposal($pengaju, ['status' => 'Disetujui', 'status_pendanaan' => 'Disetujui']);
@@ -148,7 +148,11 @@ test('f8: preview versi lama docx mengarah ke unduhan versi itu', function () {
 
     $response = $this->actingAs($pengaju)->get(route('laporan.versi.preview', $versi));
 
-    $response->assertRedirect(route('laporan.versi.download', $versi));
+    // Sejak 16 Des 2026 DOCX dipratinjau inline (PDF hasil konversi
+    // atau HTML cadangan), bukan lagi diarahkan ke unduhan. Berkas
+    // uji ini bukan DOCX asli, jadi yang tampil HTML cadangan.
+    $response->assertOk();
+    expect($response->headers->get('Content-Disposition'))->toContain('inline');
 });
 
 test('f8: preview versi lama ditolak 403 bagi pengaju lain', function () {

@@ -121,7 +121,7 @@ test('rg29: sel email di admin users memakai pembungkus kata, bukan text-break',
 
     $response->assertOk();
     $response->assertSee('reviewer.panjang@yarsi.ac.id');
-    $response->assertSee('<td class="email-wrap">reviewer.panjang@yarsi.ac.id</td>', false);
+    expect($response->getContent())->toMatch('/<td class="email-wrap">\s*reviewer\.panjang@yarsi\.ac\.id\s*<\/td>/');
     $response->assertDontSee('class="text-break"', false);
 });
 
@@ -140,7 +140,7 @@ test('rg29: timeline kalender tidak menampilkan bulan ganda atau rentang lintas 
     $response->assertOk();
     // Rentang dalam satu bulan: satu nama bulan saja (L15, uji
     // manual #20: nama bulan Indonesia).
-    $response->assertSee('<td>Mei</td>', false);
+    expect($response->getContent())->toMatch('/<td>\s*Mei\s*<div class="text-muted small">/');
     $response->assertDontSee('Mei – Mei');
     $response->assertDontSee('Juli – Juli');
     $response->assertDontSee('Maret – Maret');

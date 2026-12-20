@@ -140,7 +140,7 @@ test('bug 4: pengembalian tanpa alasan menampilkan pesan validasi di halaman tin
 
 // --- Bug 5: kuota 0 tampil "Penuh" padahal belum ditetapkan ---
 
-test('bug 5: skema berkuota 0 tampil Belum ditetapkan, bukan Penuh', function () {
+test('bug 5: plafon 0 tampil Belum ditetapkan dan kuota tidak ditampilkan sebagai Penuh/sisa', function () {
     $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
     pbSkema(['kategori' => 'Pembinaan', 'kuota' => 0, 'plafon' => 0]);
     pbSkema(['kategori' => 'Kompetisi', 'kuota' => 2, 'plafon' => 50000000]);
@@ -148,19 +148,24 @@ test('bug 5: skema berkuota 0 tampil Belum ditetapkan, bukan Penuh', function ()
     $response = $this->actingAs($pengaju)->get(route('dosen.cek-kuota'));
 
     $response->assertOk();
+    // Halaman Keikutsertaan Pengajuan tidak lagi menampilkan kuota
+    // per skema (keputusan LPPM/Yayasan); plafon 0 = Belum ditetapkan.
     $response->assertSee('Belum ditetapkan');
-    $response->assertSee('2 lagi');
+    $response->assertDontSee('2 lagi');
     $response->assertDontSee('Penuh');
 });
 
-test('bug 5: skema berkuota yang sudah habis tetap tampil Penuh', function () {
+test('bug 5: keikutsertaan terhitung tampil sebagai total, bukan Penuh', function () {
     $pengaju = pbUser('pengaju', ['name' => 'Dr. Andi']);
     $skema = pbSkema(['kategori' => 'Pembinaan', 'kuota' => 1]);
     pbProposal($pengaju, $skema, ['judul' => 'Proposal terhitung kuota', 'status' => 'Dikirim']);
 
-    $this->actingAs($pengaju)->get(route('dosen.cek-kuota'))
-        ->assertOk()
-        ->assertSee('Penuh');
+    $response = $this->actingAs($pengaju)->get(route('dosen.cek-kuota'));
+
+    $response->assertOk();
+    $response->assertDontSee('Penuh');
+    // Satu proposal terkirim terhitung: ketua 1, anggota 0, total 1.
+    expect($response->getContent())->toMatch('/<td class="text-center fw-bold">\s*1\s*<\/td>/');
 });
 
 // --- Bug 6: dropdown laporan kemajuan menampilkan proposal belum Disetujui ---

@@ -321,8 +321,8 @@ test('pu4b: pdf hasil review menyembunyikan nama reviewer dari sesama reviewer',
     $html = view('proposal.admin.hasil-review', ['reviews' => collect([$review->fresh(['reviewer', 'proposal'])]), 'is_pdf' => true])->render();
 
     expect($html)->not->toContain('Reviewer Proposal');
-    expect($html)->toContain('Reviewer:</strong> Reviewer');
-    expect($html)->toContain('<strong>(Reviewer)</strong>');
+    expect($html)->toMatch('/Reviewer:<\/strong>\s*Reviewer/');
+    expect($html)->toMatch('/<strong>\s*\(Reviewer\)\s*<\/strong>/');
 
     // Admin tetap melihat nama reviewer di PDF.
     $this->actingAs($admin);
@@ -355,7 +355,7 @@ test('pu4b: halaman daftar-review menyembunyikan nama co-reviewer dari reviewer'
     // Nama akun yang sedang login ('Reviewer Proposal') tampil di navbar
     // layout, jadi yang diasersi hanya nama co-reviewer di bawah ini.
     $response->assertDontSee('Reviewer Proposal 2');
-    $response->assertSee('<div>Reviewer</div>', false);
+    expect($response->getContent())->toMatch('/<div class="nama-reviewer">\s*Reviewer\s*<\/div>/');
 
     // Admin/LPPM tetap melihat nama reviewer yang di-plotting.
     $response = $this->actingAs($admin)->get(route('monitoring.daftarReview'));

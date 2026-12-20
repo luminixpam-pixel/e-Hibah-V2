@@ -243,12 +243,12 @@ test('b2: form buat proposal menampilkan nama ketua terisi otomatis dari akun lo
         'start_date' => now()->subMonth(),
         'end_date' => now()->addMonth(),
     ]);
-    $pengaju = b2User('pengaju', ['name' => 'Dosen Pengaju']);
+    $pengaju = b2User('pengaju', ['name' => 'Dosen Pengaju', 'nama_lengkap' => 'Dosen Pengaju']);
 
     $this->actingAs($pengaju)->get(route('proposal.create'))
         ->assertOk()
         ->assertSee('id="nama_ketua"', false)
         ->assertSee('value="Dosen Pengaju"', false)
         ->assertSee('readonly', false)
-        ->assertSee('Diisi otomatis dari akun Anda');
+        ->assertSee('Diambil dari nama lengkap di profil Anda');
 });

@@ -176,10 +176,11 @@ test('ub5c: kartu statistik dashboard pengaju menautkan ke daftar proposal', fun
     $response = $this->actingAs($pengaju)->get(route('dashboard.pengaju'));
 
     $response->assertOk();
+    // Tiap kartu menaut ke kelompok yang persis dihitungnya.
     $response->assertSee('<a href="'.route('proposal.index').'" class="pengaju-stat-card stat-proposal">', false);
-    $response->assertSee('<a href="'.route('proposal.index').'" class="pengaju-stat-card stat-draft">', false);
-    $response->assertSee('<a href="'.route('proposal.index').'" class="pengaju-stat-card stat-sent">', false);
-    $response->assertSee('<a href="'.route('proposal.index').'" class="pengaju-stat-card stat-result">', false);
+    $response->assertSee('<a href="'.route('proposal.index', ['kelompok' => 'draft']).'" class="pengaju-stat-card stat-draft">', false);
+    $response->assertSee('<a href="'.route('proposal.index', ['kelompok' => 'proses']).'" class="pengaju-stat-card stat-sent">', false);
+    $response->assertSee('<a href="'.route('proposal.index', ['kelompok' => 'disetujui']).'" class="pengaju-stat-card stat-result">', false);
 });
 
 test('ub5c: kartu statistik dashboard reviewer menautkan ke daftar tugas review', function () {
@@ -188,13 +189,12 @@ test('ub5c: kartu statistik dashboard reviewer menautkan ke daftar tugas review'
     $response = $this->actingAs($reviewer)->get(route('dashboard.reviewer'));
 
     $response->assertOk();
-    // Kartu Total Tugas menaut ke /proposal-perlu-direview — tautan
-    // mati ke dashboard sendiri diperbaiki uji manual #22 Fase A
-    // (4 Des 2026). Kartu Menunggu sudah ke sana; kartu Selesai
-    // tetap ke dashboard (daftar tugas aktif saja).
+    // Kartu Total Tugas dan Menunggu menaut ke daftar perlu direview;
+    // kartu Selesai menaut ke daftar review selesai (bukan dashboard
+    // sendiri).
     $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-total">', false);
     $response->assertSee('<a href="'.route('monitoring.proposalPerluDireview').'" class="review-stat-card stat-pending">', false);
-    $response->assertSee('<a href="'.route('dashboard.reviewer').'" class="review-stat-card stat-completed">', false);
+    $response->assertSee('<a href="'.route('monitoring.reviewSelesai').'" class="review-stat-card stat-completed">', false);
 });
 
 test('ub5c: kartu statistik dashboard dekan menautkan ke halaman yang sesuai + antrean verifikasi fakultas tampil', function () {

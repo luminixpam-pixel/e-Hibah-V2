@@ -78,8 +78,8 @@ test('u11t2: toolbar kalender melipat dan judul dikecilkan', function () {
     $response = $this->actingAs(u11User('admin'))->get(route('monitoring.kalender'));
 
     $response->assertOk();
-    $response->assertSee('.fc .fc-toolbar.fc-header-toolbar { flex-wrap: wrap;', false);
-    $response->assertSee('.fc .fc-toolbar-title { font-size: 1.25rem; }', false);
+    expect($response->getContent())->toMatch('/\.halaman-kalender \.fc \.fc-toolbar\.fc-header-toolbar \{\s*flex-wrap: wrap;/');
+    expect($response->getContent())->toMatch('/\.halaman-kalender \.fc \.fc-toolbar-title \{[^}]*font-size: 21px;/s');
 });
 
 test('u11t3: kolom Fakultas di /riwayat-dosen menampilkan nama fakultas dari relasi, bukan nama prodi', function () {
